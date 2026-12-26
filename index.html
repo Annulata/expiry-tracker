@@ -101,13 +101,30 @@ input[type=file] { width: 100%; padding: 8px 0; }
 #scanner, #confirm, #reading { width: min(560px, calc(100vw - 16px)); max-height: calc(100dvh - 16px); overflow-y: auto; padding: 16px; }
 #scan { width: 100%; min-height: 68px; font-size: 1.3rem; margin-top: 14px; }
 .ways { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 8px; margin-top: 8px; }
-.ways button, #stuck button, #scanner .buttons button, #confirm .buttons button, #fix .buttons button, #mic { min-height: 56px; font-size: 1.05rem; }
+.ways button, #stuck button, #scanner .buttons button, #crop .buttons button, #settings .buttons button, #confirm .buttons button, #fix .buttons button, #mic { min-height: 56px; font-size: 1.05rem; }
 #mic { width: 100%; }
 #where { margin-top: 32px; }
-#tryAgain { width: 100%; margin-top: 10px; }
+#tryAgain, #stuckSnap { width: 100%; margin-top: 10px; }
+#fresh button { width: 100%; margin-top: 8px; }
+.row { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 10px; }
+.row h2 { margin: 0; }
+.tools { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: center; margin-top: 8px; }
+.tools button { min-height: 48px; min-width: 48px; }
+.tools button[aria-pressed=true] { background: var(--main); border-color: var(--main); color: var(--on-main); }
+#zoomNow { min-width: 3em; text-align: center; font-weight: 700; }
+#capture { width: 100%; min-height: 68px; font-size: 1.3rem; margin-top: 8px; }
+#crop, #report, #settings { width: min(560px, calc(100vw - 16px)); max-height: calc(100dvh - 16px); overflow-y: auto; padding: 16px; }
+#cropArea { position: relative; margin: 0 auto 8px; width: fit-content; max-width: 100%; touch-action: none; user-select: none; -webkit-user-select: none; overflow: hidden; }
+#cropImg { display: block; max-width: 100%; max-height: 54dvh; -webkit-touch-callout: none; pointer-events: none; }
+#cropBox { position: absolute; border: 3px solid #fff; outline: 2px solid #000; box-shadow: 0 0 0 9999px rgb(0 0 0 / .5); touch-action: none; }
+#cropBox i { position: absolute; width: 44px; height: 44px; touch-action: none; }
+#cropBox i::after { content: ""; position: absolute; inset: 12px; background: #fff; border: 2px solid #000; border-radius: 50%; }
+#cropBox [data-c=nw] { left: -22px; top: -22px; } #cropBox [data-c=ne] { right: -22px; top: -22px; }
+#cropBox [data-c=sw] { left: -22px; bottom: -22px; } #cropBox [data-c=se] { right: -22px; bottom: -22px; }
+#reportText { white-space: pre-wrap; overflow-wrap: anywhere; font: 12px/1.4 ui-monospace, Consolas, monospace; background: var(--tag); padding: 10px; border-radius: 8px; margin: 10px 0; }
 .thumbs button { padding: 0; border: 0; background: none; }
 input, select { font-size: 16px; }
-.cam { position: relative; background: #000; border-radius: 10px; overflow: hidden; aspect-ratio: 3 / 4; max-height: 52dvh; max-width: 100%; margin: 0 auto; }
+.cam { position: relative; background: #000; border-radius: 10px; overflow: hidden; aspect-ratio: 3 / 4; max-height: 42dvh; max-width: 100%; margin: 0 auto; }
 .cam video { width: 100%; height: 100%; object-fit: cover; display: block; }
 .cam::after { content: ""; position: absolute; inset: 9% 7%; border: 3px solid #fff; border-radius: 12px; box-shadow: 0 0 0 999px rgb(0 0 0 / .35); }
 .cam.good::after { border-color: #5fe08a; }
@@ -139,7 +156,7 @@ input, select { font-size: 16px; }
 #nothing button { margin-top: 12px; }
 
 /* Display controls. Wide screens have an empty corner for them. Narrow ones get their own strip below the list. */
-#look { display: flex; justify-content: flex-end; align-items: center; gap: 8px; }
+#look { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 8px; }
 .pair { display: flex; }
 .pair button:first-child { border-radius: 8px 0 0 8px; }
 .pair button:last-child { border-radius: 0 8px 8px 0; margin-left: -1px; }
@@ -181,6 +198,7 @@ deviceDark.addEventListener("change", showLook);
   <button class="main" id="scan">Scan a packet</button>
   <div class="ways" id="ways"><button id="wayPhoto">Photo</button><button id="wayType">Type</button><button id="waySay">Speak</button></div>
   <p id="tip" class="warn" hidden></p>
+  <p id="fresh" class="warn" hidden>A new version is ready. Your items stay as they are. <button id="freshGo" class="main">Update now</button></p>
   <p id="summary"></p>
   <p id="problem" role="alert" hidden></p>
   <div id="find" role="search" hidden>
@@ -199,6 +217,7 @@ deviceDark.addEventListener("change", showLook);
 <div id="look" role="group" aria-label="Display">
   <div class="pair"><button data-set="light">Light</button><button data-set="dark">Dark</button></div>
   <button id="warm" aria-label="Warm colours">Warm off</button>
+  <button id="openSettings">Settings</button>
 </div>
 
 <dialog id="editor" aria-labelledby="editorTitle">
@@ -240,15 +259,30 @@ deviceDark.addEventListener("change", showLook);
 </dialog>
 
 <dialog id="scanner" aria-labelledby="scanTitle">
-  <h2 id="scanTitle">Scan a packet</h2>
-  <div class="cam" id="cam"><video id="video" playsinline muted></video></div>
+  <div class="row"><h2 id="scanTitle">Scan a packet</h2><button id="openReport">Scan report</button></div>
+  <div class="cam" id="cam"><video id="video" playsinline muted autoplay></video></div>
+  <div class="tools" id="tools"><button id="zoomOut" aria-label="Zoom out">−</button><span id="zoomNow"></span><button id="zoomIn" aria-label="Zoom in">+</button><button id="torch" aria-pressed="false">Torch</button><button id="nextCam">Switch camera</button></div>
   <p id="hint" role="status"></p>
   <p class="soft" id="soFar"></p>
+  <button class="main" id="capture">Capture</button>
   <div id="stuck" hidden><p id="stuckText"></p><button id="tryAgain" class="main" hidden>Try the camera again</button>
+    <button id="stuckSnap" class="main">Use my phone's camera</button>
     <div class="three"><button id="stuckPhoto">Photo</button><button id="stuckType">Type</button><button id="stuckSay">Speak</button></div></div>
   <div class="buttons"><button id="useFound" class="wide" hidden>Use what you found</button><button id="scanCancel" class="wide">Cancel</button></div>
-  <input type="file" id="pick" accept="image/*" multiple hidden>
 </dialog>
+<input type="file" id="pick" accept="image/*" multiple hidden>
+<input type="file" id="snap" accept="image/*" capture="environment" hidden>
+<dialog id="crop" aria-labelledby="cropTitle">
+  <h2 id="cropTitle">Put the box around the date</h2>
+  <div id="cropArea"><img id="cropImg" alt="Your photo"><div id="cropBox"><i data-c="nw"></i><i data-c="ne"></i><i data-c="sw"></i><i data-c="se"></i></div></div>
+  <p class="soft">Drag the corners. Include words like EXP or MFG if they are beside it.</p>
+  <div class="buttons"><button class="main wide" id="cropRead">Read this area</button><button id="cropWhole">Read whole photo</button><button id="cropAgain">Take it again</button><button class="wide" id="cropCancel">Cancel</button></div>
+</dialog>
+<dialog id="report" aria-labelledby="reportTitle"><h2 id="reportTitle">Scan report</h2><p class="soft">Take a screenshot of this if scanning goes wrong. It stays on your phone.</p><pre id="reportText"></pre>
+  <div class="buttons"><button id="reportCopy">Copy</button><button class="main" id="reportClose">Close</button></div></dialog>
+<dialog id="settings" aria-labelledby="settingsTitle"><h2 id="settingsTitle">Settings</h2>
+  <p><strong id="versionText"></strong></p><p class="soft" id="savedText"></p>
+  <div class="buttons"><button class="wide" id="checkUpdate">Check for a new version</button><button class="wide" id="lastReport">Last scan report</button><button class="main wide" id="settingsClose">Close</button></div><p class="soft" id="updateText" role="status"></p></dialog>
 <dialog id="reading" aria-labelledby="readingText"><h2 id="readingText"></h2><p class="soft">This happens on your phone and can take a minute. Your photos aren't sent anywhere.</p><div class="buttons"><button id="readingCancel" class="wide">Cancel</button></div></dialog>
 <dialog id="confirm" aria-labelledby="confirmTitle">
   <h2 id="confirmTitle"></h2>
@@ -261,6 +295,7 @@ deviceDark.addEventListener("change", showLook);
   <div class="field"><label for="cType">Type</label><select id="cType"></select></div>
   <p class="error" id="cError" role="alert"></p>
   <div class="buttons"><button class="main" id="cYes">Yes, save</button><button id="cNo">No, change the date</button>
+    <button class="wide" id="cMade" hidden>Type or say the made date</button><button class="wide" id="cMore">Take a photo of another side</button><button class="wide" id="cCrop">Crop around the date</button>
     <button class="wide" id="cAsk">I can't read it. Save under "Ask me"</button><button class="wide" id="cCancel">Cancel</button></div>
 </dialog>
 
@@ -696,7 +731,8 @@ $("form").onsubmit = async e => {
 
 // ---- Type or say a date ----
 let fixing = null, heardDate = null, listener = null, fixDone = null;
-function openFix(item, done) {
+function openFix(item, done, made) {
+  $("fixTitle").textContent = made ? "What is the made or packed date?" : "What is the expiry date?"; $("fixCant").hidden = !!made;
   fixDone = done || null; fixing = item; heardDate = null;
   $("fixName").textContent = nameOf(item);
   $("heard").hidden = true; $("fixError").textContent = "";
@@ -759,13 +795,13 @@ $("viewerClose").onclick = () => $("viewer").close();
 
 // ---- Reading photos inside the browser ----
 let worker = null, askId = 0; const asks = new Map();
-function ask(message, move = []) {
+function ask(message, move = [], step) {
   if (!worker) {
     worker = new Worker("reader/worker.js");
-    worker.onmessage = e => { const a = asks.get(e.data.id); asks.delete(e.data.id); if (a) e.data.ok ? a.yes(e.data) : a.no(new Error(e.data.error)); };
+    worker.onmessage = e => { const a = asks.get(e.data.id); if (e.data.step) { if (a && a.step) a.step(e.data); return; } asks.delete(e.data.id); if (a) e.data.ok ? a.yes(e.data) : a.no(new Error(e.data.error)); };
     worker.onerror = () => { for (const a of asks.values()) a.no(new Error("The text reader could not start.")); asks.clear(); worker = null; };
   }
-  return new Promise((yes, no) => { const id = ++askId; asks.set(id, { yes, no }); worker.postMessage({ ...message, id }, move); });
+  return new Promise((yes, no) => { const id = ++askId; asks.set(id, { yes, no, step }); worker.postMessage({ ...message, id }, move); });
 }
 // A place on the photo, as the box the page draws.
 function boxFrom(b, shot, text) {
@@ -781,8 +817,8 @@ function bestNames(shots) {
   return { first: all[0] && all[0].clear ? all[0].text : "", list: [...new Set(all.map(n => n.text))].slice(0, 4) };
 }
 // Phone photos are huge. A smaller copy is still sharp enough to read and saves space.
-async function shrink(file) {
-  const bitmap = await createImageBitmap(file), k = Math.min(1, 2400 / Math.max(bitmap.width, bitmap.height)), c = document.createElement("canvas");
+async function shrink(file, long = 2400) {
+  const bitmap = await createImageBitmap(file), k = Math.min(1, long / Math.max(bitmap.width, bitmap.height)), c = document.createElement("canvas");
   c.width = Math.round(bitmap.width * k); c.height = Math.round(bitmap.height * k);
   const g = c.getContext("2d"); g.imageSmoothingQuality = "high"; g.fillStyle = "#fff"; g.fillRect(0, 0, c.width, c.height); g.drawImage(bitmap, 0, 0, c.width, c.height); bitmap.close();
   const blob = await new Promise(r => c.toBlob(r, "image/jpeg", .9));
@@ -825,7 +861,7 @@ async function readShots(shots, onStep) {
   if (!onStep) $("reading").showModal();
   const one = async (i, quick) => {
     const bitmap = await createImageBitmap(shots[i].blob), got = await ask({ bitmap, packet: true, quick, side: i }, [bitmap]);
-    Object.assign(shots[i], { size: got.size, names: got.names });
+    Object.assign(shots[i], { size: got.size, names: got.names, lines: got.lines }); tell({ read: `${got.size.join("x")} in ${(got.ms / 1000).toFixed(1)}s`, texts: got.lines });
     looks[i].push(...got.looks);
     return got.looks.reduce((n, k) => n + k.dates.length * 2 + k.periods.length * 2 + k.kinds.length, 0);
   };
@@ -843,33 +879,129 @@ async function readShots(shots, onStep) {
       await one(i, false); if (run !== readRun) return null;
       if (Dates.decide(looks.flat()).expiry && order.every(o => o === i || !score[o] || looks[o].length > 2)) break;
     }
-    return Dates.decide(looks.flat());
+    return looks.flat();
   } finally { if (run === readRun && !onStep) $("reading").close(); }
 }
-$("readingCancel").onclick = () => { readRun++; $("reading").close(); };
-$("reading").addEventListener("cancel", () => { readRun++; });
+// Stopping ends the reader at once, so the phone doesn't keep working in the background.
+function stopReading() {
+  readRun++;
+  if (worker) { worker.terminate(); worker = null; }
+  for (const a of asks.values()) a.no(new Error("stopped"));
+  asks.clear(); $("reading").close();
+}
+$("readingCancel").onclick = stopReading;
+$("reading").addEventListener("cancel", e => { e.preventDefault(); stopReading(); });
+const stopped = e => e.message === "stopped";
+
+// Everything seen of one packet so far. Photos of different sides are put together here.
+let packet = null;
+const newPacket = item => ({ item: item || null, shots: [], looks: [], name: "", type: "" });
+function conclude(p) {
+  const found = Dates.decide(p.looks);
+  // Print around a rim is cut off in each photo, so try joining photos. This only ever asks, it never decides.
+  if (!found.expiry && !found.loose.length && p.shots.length > 1) {
+    const joined = Dates.rim(p.shots.map(s => s.lines || []));
+    if (joined.length) { found.loose = joined; found.reason = `I joined print from two photos: "${joined[0].joined}". Please check it carefully.`; }
+  }
+  tell({ no: found.no, result: found.expiry ? `expiry ${found.expiry}${found.working ? " (" + found.working + ")" : ""}` : found.reason, made: found.made });
+  return found;
+}
+function showPacket(p, given) {
+  const found = conclude(p);
+  // An item keeps up to 5 photos: the ones with dates first, then the rest, newest first.
+  const need = [found.box, found.madeBox, ...found.loose.map(l => l.box)].filter(Boolean).map(b => b.side);
+  const order = [...new Set([...need, ...p.shots.map((s, i) => i).filter(i => p.shots[i].ref), ...p.shots.map((s, i) => i).reverse()])];
+  const kept = p.item ? p.shots.map((s, i) => i) : order.slice(0, MAX_PHOTOS), move = b => b && kept.includes(b.side) ? { ...b, side: kept.indexOf(b.side) } : null;
+  openConfirm({ item: p.item, shots: kept.map(i => p.shots[i]), found: { ...found, box: move(found.box), madeBox: move(found.madeBox), loose: found.loose.map(l => ({ ...l, box: move(l.box) })) }, given });
+}
 
 async function readItem(item) {
   try {
     if (!await getReader()) return;
     const shots = await Promise.all(item.photos.map(async ref => {
       const r = await fetch(photoUrl(ref)); if (!r.ok) throw new Error("One of the photos could not be opened.");
-      return { url: ref, blob: await r.blob() };
+      return { url: photoUrl(ref), ref, blob: await r.blob() };
     }));
-    const found = await readShots(shots);
-    if (found) openConfirm({ item, shots, found });
-  } catch (e) { problem(e.message); }
+    packet = newPacket(item); newReport("saved photos");
+    await readAll(shots);
+  } catch (e) { if (!stopped(e)) problem(e.message); }
 }
+async function readAll(shots) {
+  const p = packet, got = await readShots(shots);
+  if (!got || p !== packet) return;
+  const from = p.shots.length; p.shots.push(...shots); p.looks.push(...got.map(k => ({ ...k, side: k.side + from })));
+  showPacket(p);
+}
+const badPhoto = e => problem(e.name === "InvalidStateError" || e.name === "EncodingError" ? "That photo can't be opened. Please choose another one." : e.message);
 async function readFiles(files) {
   if (files.length > MAX_PHOTOS) { problem(`Choose up to ${MAX_PHOTOS} photos at a time.`); return; }
-  const shots = [];
+  packet ||= newPacket(); if (!packet.shots.length) newReport("photo");
   try {
-    for (const f of files) { const blob = await shrink(f); shots.push({ url: URL.createObjectURL(blob), blob }); }
-    if (!await getReader()) { drop(shots); return; }
-    const found = await readShots(shots); if (found) openConfirm({ item: null, shots, found }); else drop(shots); }
-  catch (e) { drop(shots); problem(e.name === "InvalidStateError" || e.name === "EncodingError" ? "That photo can't be opened. Please choose another one." : e.message); }
+    const shots = [];
+    for (const f of files) { const blob = await shrink(f, 4000); shots.push({ url: URL.createObjectURL(blob), blob }); }
+    if (!await getReader()) return;
+    if (shots.length === 1) openCrop(shots[0]); else await readAll(shots);
+  } catch (e) { if (!stopped(e)) badPhoto(e); }
 }
-const drop = shots => { for (const s of shots) if (s.url.startsWith("blob:")) URL.revokeObjectURL(s.url); };
+
+// ---- Box around the date ----
+let cropping = null;
+async function openCrop(shot, again) {
+  cropping = { shot, again: again || null, box: { x: .08, y: .32, w: .84, h: .36 } };
+  $("cropImg").src = photoUrl(shot.url); $("cropAgain").hidden = !!again;
+  await $("cropImg").decode().catch(() => {});
+  $("crop").showModal(); drawCrop();
+}
+function drawCrop() { const b = cropping.box; for (const [k, v] of [["left", b.x], ["top", b.y], ["width", b.w], ["height", b.h]]) $("cropBox").style[k] = v * 100 + "%"; }
+$("cropBox").onpointerdown = e => {
+  e.preventDefault(); $("cropBox").setPointerCapture(e.pointerId);
+  const area = $("cropArea").getBoundingClientRect(), c = e.target.dataset.c || "", b0 = { ...cropping.box }, X = e.clientX, Y = e.clientY, small = .05, clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+  $("cropBox").onpointermove = m => {
+    const dx = (m.clientX - X) / area.width, dy = (m.clientY - Y) / area.height, b = { ...b0 };
+    if (!c) { b.x = clamp(b0.x + dx, 0, 1 - b0.w); b.y = clamp(b0.y + dy, 0, 1 - b0.h); }
+    if (c.includes("w")) { b.x = clamp(b0.x + dx, 0, b0.x + b0.w - small); b.w = b0.x + b0.w - b.x; }
+    if (c.includes("e")) b.w = clamp(b0.w + dx, small, 1 - b0.x);
+    if (c.includes("n")) { b.y = clamp(b0.y + dy, 0, b0.y + b0.h - small); b.h = b0.y + b0.h - b.y; }
+    if (c.includes("s")) b.h = clamp(b0.h + dy, small, 1 - b0.y);
+    cropping.box = b; drawCrop();
+  };
+  $("cropBox").onpointerup = $("cropBox").onpointercancel = () => { $("cropBox").onpointermove = null; };
+};
+$("cropRead").onclick = async () => {
+  const { shot, box, again } = cropping, p = packet; $("crop").close();
+  const run = ++readRun; $("readingText").textContent = "Reading the area…"; $("reading").showModal();
+  try {
+    const bitmap = await createImageBitmap(shot.blob), at = again ? p.shots.indexOf(shot) : p.shots.length;
+    const got = await ask({ bitmap, area: box, side: at }, [bitmap], s => { $("readingText").textContent = `Trying it in different ways (${s.step} of ${s.of})…`; });
+    if (run !== readRun || p !== packet) return;
+    // If this area shows a date, it replaces earlier readings of the same photo. If it only shows a shelf life, both are kept.
+    const fresh = Dates.decide(got.looks);
+    if (fresh.expiry || fresh.made || fresh.loose.length) p.looks = p.looks.filter(k => k.side !== at || (k.periods.length && !k.dates.length));
+    p.looks.push(...got.looks);
+    shot.size = got.size; shot.names = got.names;
+    const best = got.seen.map(l => l.map(t => ({ text: t.replace(/~[\d.]+$/, ""), conf: +t.split("~").pop() })));
+    shot.lines = got.lines.concat(best.flat().filter(l => l.conf > .85));
+    if (!again) p.shots.push(shot);
+    tell({ read: `marked area of ${got.size.join("x")}, turned ${got.turn}, in ${(got.ms / 1000).toFixed(1)}s`, texts: got.lines.concat(best.flat()).sort((a, b) => b.conf - a.conf) });
+    // A made date but no expiry: the shelf life may be printed elsewhere on the same photo.
+    const f = Dates.decide(p.looks);
+    if (!f.expiry && !f.period && (f.made || f.loose.length === 1)) {
+      $("readingText").textContent = "I found one date. Looking for the shelf life…";
+      const again2 = await createImageBitmap(shot.blob), rest = await ask({ bitmap: again2, packet: true, side: at }, [again2]);
+      if (run !== readRun || p !== packet) return;
+      p.looks.push(...rest.looks.map(k => ({ ...k, dates: [] })).filter(k => k.periods.length || k.places.length));
+    }
+    $("reading").close(); showPacket(p);
+  } catch (e) { if (run === readRun) $("reading").close(); if (!stopped(e)) problem(e.message); }
+};
+$("cropWhole").onclick = async () => {
+  const { shot, again } = cropping; $("crop").close();
+  if (again) { showPacket(packet); return; }
+  try { await readAll([shot]); } catch (e) { if (!stopped(e)) problem(e.message); }
+};
+$("cropAgain").onclick = () => { $("crop").close(); openScanner(true); };
+$("cropCancel").onclick = () => { $("crop").close(); if (cropping.again) showPacket(packet); };
+const drop = shots => { const saved = new Set(photoUrls.values()); for (const s of shots) if (s.url.startsWith("blob:") && !saved.has(s.url)) URL.revokeObjectURL(s.url); };
 
 // ---- Confirm screen: nothing is saved with a date until the person says yes here ----
 let conf = null;
@@ -877,8 +1009,8 @@ $("cType").append(...Object.entries(TYPES).map(([v, t]) => new Option(t, v)));
 function openConfirm({ item, shots, found, given }) {
   const names = bestNames(shots);
   conf = { item, shots, found, date: given || found.expiry, given: !!given, busy: false };
-  $("cName").value = item && item.name ? item.name : names.first;
-  $("cType").value = item ? item.type : "";
+  $("cName").value = item && item.name ? item.name : packet && packet.name || names.first;
+  $("cType").value = item ? item.type : packet && packet.type || "";
   $("suggest").replaceChildren(...(item && item.name ? [] : names.list.filter(t => t !== $("cName").value)).map(t => {
     const b = el("button", "", t); b.setAttribute("aria-label", "Use the name " + t); b.onclick = () => { $("cName").value = t; }; return b; }));
   $("cError").textContent = "";
@@ -891,11 +1023,14 @@ function drawConfirm() {
   $("confirmTitle").textContent = date ? "Does this match the packet?" : "I need your help with the date";
   const p = el("div", "proof"), left = el("div"), right = el("div");
   if (box) { left.append(boxedPhoto(box, "Photo with the date marked")); right.append(zoomView(box, "Zoomed-in " + box.label.toLowerCase()), el("p", "soft", box.label + ", zoomed in")); p.append(left, right); }
-  else if (shots.length) { const t = el("div", "thumbs"); for (const s of shots) { const i = el("img"); i.src = photoUrl(s.url); i.alt = "Your photo"; t.append(i); } p.className = ""; p.append(t); }
+  else if (shots.length) { const t = el("div", "thumbs"); for (const s of shots) { const i = el("img"); i.src = photoUrl(s.url); i.alt = "Your photo"; const b = el("button"); b.setAttribute("aria-label", "Crop this photo"); b.onclick = () => { keepName(); $("confirm").close(); openCrop(s, true); }; b.append(i); t.append(b); } p.className = ""; p.append(t); }
   $("confirmProof").replaceChildren(p);
   $("confirmDate").textContent = date ? "Expires: " + show(date) : "";
-  $("confirmHow").textContent = given ? "This is the date you gave." : found.how === "worked" && date ? `Worked out: made ${show(found.made)} + ${found.span}.` : found.made ? "Made: " + show(found.made) + "." : "";
+  $("confirmHow").textContent = given ? "This is the date you gave." : found.how === "worked" && date ? found.working + "." : found.made ? "Made: " + show(found.made) + "." : "";
+  if (date && date.length === 7) $("confirmHow").textContent = ($("confirmHow").textContent + ` Only the month is printed, so I'm using its last day, ${lastDay(date).getDate()} ${show(date)}.`).trim();
   let why = date ? "" : found.reason;
+  if (!date && found.place) why += ` The packet says to look at the ${found.place}. Please take a photo there.`;
+  if (!date && Dates.ROUND.includes(found.place)) why += " If the print goes around the rim, take 2 or 3 overlapping photos.";
   if (item && item.checked && item.date && date && item.date !== date) why = `You confirmed ${show(item.date)} before. "Yes" will change it to ${show(date)}.`;
   $("confirmWhy").textContent = why; $("confirmWhy").hidden = !why;
   $("loose").replaceChildren(...(date ? [] : found.loose).map(l => {
@@ -904,15 +1039,24 @@ function drawConfirm() {
     e.onclick = () => { conf.found = { ...found, expiry: l.value, how: "printed", box: l.box, loose: [], reason: "" }; conf.date = l.value; drawConfirm(); };
     m.onclick = () => {
       const next = { ...found, made: l.value, madeBox: l.box, loose: found.loose.filter(o => o !== l && Dates.before(l.value, o.value)), reason: "Now I need the expiry date." };
-      const worked = found.period && Dates.plus(l.value, found.period);
-      if (worked) Object.assign(next, { expiry: worked, how: "worked", box: l.box, loose: [], reason: "" });
+      if (found.period) Object.assign(next, Dates.workOut(l.value, found.period), { how: "worked", box: l.box, loose: [], reason: "" });
       conf.found = next; conf.date = next.expiry; drawConfirm();
     };
     return c;
   }));
   $("cYes").textContent = date ? "Yes, save" : "Type or say the date";
+  $("cMade").hidden = !!date || !found.period; $("cMore").hidden = !!date || !!item; $("cCrop").hidden = !!date || !shots.length;
+  $("cMore").textContent = found.place ? `Take a photo of the ${found.place}` : "Take a photo of another side"; $("cMore").className = found.place ? "main wide" : "wide";
   $("cNo").hidden = !date; $("cAsk").hidden = !!(item && item.checked);
 }
+const keepName = () => { if (packet) { packet.name = $("cName").value; packet.type = $("cType").value; } };
+$("cMore").onclick = () => { keepName(); $("confirm").close(); openScanner(true); };
+$("cCrop").onclick = () => { keepName(); const s = conf.shots[0]; $("confirm").close(); openCrop(s, true); };
+$("cMade").onclick = () => openFix({ name: $("cName").value.trim() || "New item" }, date => {
+  if (!date) return;
+  if (Date.parse(date.length > 7 ? date : date + "-01") > Date.now()) { $("cError").textContent = "The made date can't be in the future."; return; }
+  conf.found = { ...conf.found, made: date, ...Dates.workOut(date, conf.found.period), how: "worked", box: null, loose: [], reason: "" }; conf.date = conf.found.expiry; drawConfirm();
+}, true);
 const changeDate = () => openFix({ name: $("cName").value.trim() || "New item" }, date => {
   if (!date) { finish(null); return; }
   conf.date = date; conf.given = true; drawConfirm();
@@ -930,20 +1074,20 @@ async function finish(date) {
     else { const s = await call("/api/add", { values }); id = conf.made = s.id; accept(s); }
     for (const s of shots) if (!s.ref) {
       if (!s.url.startsWith("blob:")) { s.ref = s.url; continue; }
-      accept(await call("/api/photo?item=" + encodeURIComponent(id), s.blob));
+      accept(await call("/api/photo?item=" + encodeURIComponent(id), await shrink(s.blob)));
       s.ref = items.find(i => i.id === id).photos.at(-1);
     }
     if (shots.length) {
       const all = items.find(i => i.id === id).photos, read = !!found.expiry;
       const box = boxFrom(found.box, found.box && shots[found.box.side], found.how === "worked" ? "Made date" : "Expiry date");
       if (box) box.photo = shots[found.box.side].ref;
-      const saw = [found.made && "made " + show(found.made), read && (found.how === "worked" ? `${found.span} from then, so it expires ${show(found.expiry)}` : "expires " + show(found.expiry))].filter(Boolean).join(", ");
+      const saw = [found.made && found.how !== "worked" && "made " + show(found.made), read && (found.how === "worked" ? found.working : "expires " + show(found.expiry))].filter(Boolean).join(", ");
       accept(await call("/api/reading", { id, reading: { status: read ? "read" : "unclear", made: found.made, expiry: found.expiry, reason: read ? null : found.reason || "I couldn't find the expiry date.",
         saw: saw ? saw[0].toUpperCase() + saw.slice(1) + "." : "", box, noBox: box ? null : "I couldn't find the exact spot.", looked: all } }));
       // "Ask me" was chosen, so the date that was read must not be used.
       if (!date) accept(await call("/api/change", { id, values: { date: null, checked: false } }));
     }
-    const isNew = !conf.item; $("confirm").close(); drop(shots); conf = null;
+    const isNew = !conf.item; $("confirm").close(); drop(packet ? packet.shots : shots); conf = null; packet = null;
     const now = items.find(i => i.id === id);
     if (isNew && !(matches(now, $("search").value) && passes(filter, now))) clearFind();
     toast(date ? `Saved. ${when(daysLeft(date))}` : 'Saved under "Ask me"');
@@ -953,7 +1097,7 @@ async function finish(date) {
 $("cYes").onclick = () => conf.date ? finish(conf.date) : changeDate();
 $("cNo").onclick = changeDate;
 $("cAsk").onclick = () => finish(null);
-$("cCancel").onclick = () => $("confirm").close();
+$("cCancel").onclick = () => { $("confirm").close(); if (packet) drop(packet.shots.filter(s => !s.ref)); packet = null; };
 $("confirm").addEventListener("cancel", e => { if (conf && conf.busy) e.preventDefault(); });
 
 // ---- Live scanner ----
@@ -961,112 +1105,216 @@ const HOW_TO_ALLOW = IPHONE
   ? INSTALLED ? "To allow it: close this app, open it again, tap Scan and choose Allow. If it still doesn't ask, open the iPhone's Settings, find Safari, then Camera, and choose Ask."
     : "To allow it: tap the page button beside the web address, then Website Settings (it may be under the three dots), then Camera, then Allow. Or open the iPhone's Settings, find Safari, then Camera, and choose Ask."
   : "To allow it: tap the icon to the left of the web address, then Permissions, then Camera, then Allow. If it's still blocked, open the phone's Settings, then Apps, Chrome, Permissions, Camera.";
-const STUCK_AFTER = 20000;
-let scan = null;
+const STUCK_AFTER = 8000, CAMERA = "expiry-tracker-camera";
+let scan = null, wantCam = "";
+try { wantCam = localStorage.getItem(CAMERA) || ""; } catch (e) {}
 const hint = text => { if ($("hint").textContent !== text) $("hint").textContent = text; };
 function showStuck(text) { $("stuckText").textContent = text; $("stuck").hidden = false; }
-async function openScanner() {
-  let camera = null;
+
+// ---- Scan report: what happened, in words that fit in a screenshot ----
+let report = {};
+function newReport(how) { report = { how, at: new Date().toLocaleString(), looks: 0, texts: [], no: [], tries: 0 }; }
+function tell(more) { Object.assign(report, more); report.looks++; try { localStorage.setItem("expiry-tracker-report", reportLines()); } catch (e) {} }
+function reportLines() {
+  const r = report, ua = navigator.userAgent, phone = (ua.match(/Android [\d.]+|iPhone OS [\d_]+|Windows NT [\d.]+/) || ["?"])[0] + ", " + (ua.match(/(CriOS|Chrome|Version|SamsungBrowser|EdgA)\/[\d]+/g) || ["?"]).pop();
+  const texts = [...new Set((r.texts || []).filter(t => t.text.trim().length > 1).map(t => `${t.text.trim()} (${Math.round(t.conf * 100)}%)`))];
+  // Lines with digits or date words matter most.
+  texts.sort((a, b) => /\d|EXP|MFG|MFD|PKD|BEST|USE/i.test(b) - /\d|EXP|MFG|MFD|PKD|BEST|USE/i.test(a));
+  return [`Version ${APP_VERSION} | ${r.at || "no scan yet"} | ${r.how || ""}`, phone,
+    r.camera && `Camera: ${r.camera}`, r.video && `Live picture: ${r.video}`, r.extras && `Phone allows: ${r.extras}`,
+    r.sharp !== undefined && `Sharpness: ${r.sharp} now, ${r.best} best (under ${BLURRY} is blurry)`, r.move !== undefined && `Movement: ${r.move}`,
+    `Pictures tried: ${r.tries || 0}`, r.taken && `Captured: ${r.taken}`, r.read && `Last read: ${r.read}`, r.threads && `Reader speed: ${r.threads} thread${r.threads > 1 ? "s" : ""}`, r.error && `Problem: ${r.error}`,
+    `Text read: ${texts.slice(0, 14).join(" | ").slice(0, 700) || "none"}`,
+    r.made && `Made date: ${r.made}`, `Result: ${r.result || "no date accepted yet"}`,
+    r.no && r.no.length && "Turned down: " + r.no.slice(0, 8).map(n => `${n[0]} - ${n[1]}`).join("; ")].filter(Boolean).join("\n");
+}
+function openReport(old) {
+  let text = report.how ? reportLines() : ""; if (old && !text) try { text = localStorage.getItem("expiry-tracker-report") || ""; } catch (e) {}
+  $("reportText").textContent = text || "No scan yet."; $("reportCopy").textContent = "Copy"; $("report").showModal();
+}
+$("openReport").onclick = () => openReport();
+$("reportClose").onclick = () => $("report").close();
+$("reportCopy").onclick = async () => { try { await navigator.clipboard.writeText($("reportText").textContent); $("reportCopy").textContent = "Copied"; } catch (e) { $("reportCopy").textContent = "Couldn't copy"; } };
+
+async function openScanner(more) {
+  if (more !== true || !packet) packet = newPacket();
   if (!CAN_READ) { problem(TOO_OLD); return; }
-  const s = scan = { shots: [], looks: [], started: 0, busy: false, prev: null, best: 0, stream: null, timer: 0, advice: "", adviceTill: 0 };
-  $("stuck").hidden = $("useFound").hidden = true; $("soFar").textContent = ""; $("cam").classList.remove("good"); $("cam").hidden = false; hint("Starting the camera…");
+  newReport("live scan");
+  if (!$("scanner").open) $("scanner").showModal();
+  $("scanTitle").textContent = packet.shots.length ? "Another side" : "Scan a packet";
+  await startCamera();
+}
+async function startCamera() {
+  stopScan();
+  let camera = null;
+  const s = scan = { started: 0, busy: false, prev: null, best: 0, sharp: 0, stream: null, timer: 0, advice: "", adviceTill: 0, frame: null, frames: [], took: false };
+  for (const b of ["stuck", "useFound", "tools"]) $(b).hidden = true;
+  $("soFar").textContent = ""; $("cam").classList.remove("good"); $("cam").hidden = false; $("capture").hidden = false; $("capture").disabled = true; hint("Starting the camera…");
   $("stuckSay").hidden = !CAN_SPEAK; $("tryAgain").hidden = true;
-  $("scanner").showModal();
+  const size = { width: { ideal: 2560 }, height: { ideal: 1440 } };
   try {
     if (!navigator.mediaDevices) throw new Error("none");
-    const [stream] = await Promise.all([camera = navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: "environment" }, width: { ideal: 1920 }, height: { ideal: 1080 } }, audio: false }),
-      downloadReader(n => { if (scan === s) hint(`Getting the text reader, first time only (28 MB): ${n}%`); }).then(() => ask({})).catch(e => { throw Object.assign(e, { reader: true }); })]);
+    const open = video => navigator.mediaDevices.getUserMedia({ video, audio: false });
+    camera = wantCam ? open({ deviceId: { exact: wantCam }, ...size }).catch(e => { if (e.name === "NotAllowedError") throw e; wantCam = ""; return open({ facingMode: { ideal: "environment" }, ...size }); }) : open({ facingMode: { ideal: "environment" }, ...size });
+    const stream = await camera;
     if (scan !== s) { stream.getTracks().forEach(t => t.stop()); return; }
     s.stream = stream; $("video").srcObject = stream; await $("video").play();
-    s.started = performance.now(); hint("Show me the packet"); s.timer = setInterval(() => tick(s), 180);
+    await setUpCamera(s);
+    if (scan !== s) return;
+    // The person can capture straight away, even while the text reader is still loading.
+    $("capture").disabled = false; s.started = performance.now(); s.timer = setInterval(() => tick(s), 150);
+    s.reader = false;
+    downloadReader(n => { if (scan === s) hint(`Getting the text reader, first time only (28 MB): ${n}%`); }).then(() => ask({})).then(a => { s.reader = true; report.threads = a.threads; if (scan === s) { s.started = performance.now(); hint("Point the camera at the date"); } },
+      e => { if (scan === s && !stopped(e)) { report.error = e.message; hint("The text reader could not start"); $("tryAgain").hidden = false; showStuck(e.message); } });
   } catch (e) {
     if (camera) camera.then(c => c.getTracks().forEach(t => t.stop()), () => {});
     if (scan !== s) return;
-    $("cam").hidden = true; $("tryAgain").hidden = false;
-    hint(e.reader ? "The text reader could not start" : e.name === "NotAllowedError" ? "The camera isn't allowed" : "I can't find a camera");
-    showStuck(e.reader ? e.message : e.name === "NotAllowedError" ? HOW_TO_ALLOW : e.name === "NotReadableError" ? "Another app may be using the camera. Close it and try again, or add the item another way." : "You can add the item another way.");
+    tell({ error: `${e.name}: ${e.message}` });
+    $("cam").hidden = $("capture").hidden = true; $("tryAgain").hidden = false;
+    hint(e.name === "NotAllowedError" ? "The camera isn't allowed" : "I can't find a camera");
+    showStuck(e.name === "NotAllowedError" ? HOW_TO_ALLOW : e.name === "NotReadableError" ? "Another app may be using the camera. Close it and try again, or add the item another way." : "You can add the item another way.");
   }
 }
+// Zoom, torch and other back cameras appear only when this phone offers them.
+async function setUpCamera(s) {
+  const track = s.track = s.stream.getVideoTracks()[0], can = track.getCapabilities ? track.getCapabilities() : {}, now = track.getSettings ? track.getSettings() : {};
+  if (can.focusMode && can.focusMode.includes("continuous")) await track.applyConstraints({ advanced: [{ focusMode: "continuous" }] }).catch(() => {});
+  s.zoom = can.zoom && can.zoom.max > can.zoom.min ? { min: can.zoom.min, max: Math.min(can.zoom.max, 8), now: now.zoom || can.zoom.min || 1 } : null;
+  let all = []; try { all = (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === "videoinput"); } catch (e) {}
+  const back = all.filter(d => /back|rear|environment/i.test(d.label)); s.cams = back.length ? back : all.filter(d => !/front|user|facetime|selfie/i.test(d.label));
+  $("zoomIn").hidden = $("zoomOut").hidden = $("zoomNow").hidden = !s.zoom; $("torch").hidden = !can.torch; $("torch").setAttribute("aria-pressed", "false"); $("nextCam").hidden = s.cams.length < 2;
+  $("tools").hidden = !s.zoom && !can.torch && s.cams.length < 2;
+  if (s.zoom) $("zoomNow").textContent = s.zoom.now.toFixed(1) + "x";
+  Object.assign(report, { camera: `${track.label || "no name"} (${now.facingMode || "?"}), ${s.cams.length} back camera${s.cams.length === 1 ? "" : "s"}`, video: `${$("video").videoWidth}x${$("video").videoHeight}`,
+    extras: [s.zoom && `zoom to ${can.zoom.max}x`, can.torch && "torch", can.focusMode && "focus " + can.focusMode.join("/"), "ImageCapture" in window && "full-size photo"].filter(Boolean).join(", ") || "nothing extra" });
+}
+async function setZoom(by) {
+  const s = scan; if (!s || !s.zoom) return;
+  const to = Math.min(s.zoom.max, Math.max(s.zoom.min, s.zoom.now * by));
+  try { await s.track.applyConstraints({ advanced: [{ zoom: to }] }); s.zoom.now = to; $("zoomNow").textContent = to.toFixed(1) + "x"; s.frames = []; } catch (e) {}
+}
+$("zoomIn").onclick = () => setZoom(1.4);
+$("zoomOut").onclick = () => setZoom(1 / 1.4);
+$("torch").onclick = async () => { const on = $("torch").getAttribute("aria-pressed") !== "true"; try { await scan.track.applyConstraints({ advanced: [{ torch: on }] }); $("torch").setAttribute("aria-pressed", on); } catch (e) { $("torch").hidden = true; } };
+$("nextCam").onclick = () => {
+  const s = scan; if (!s || !s.cams || s.cams.length < 2) return;
+  const now = s.track.getSettings().deviceId; wantCam = s.cams[(s.cams.findIndex(c => c.deviceId === now) + 1) % s.cams.length].deviceId;
+  try { localStorage.setItem(CAMERA, wantCam); } catch (e) {}
+  startCamera();
+};
 function stopScan() {
   if (!scan) return;
   clearInterval(scan.timer); if (scan.stream) scan.stream.getTracks().forEach(t => t.stop());
   scan = null; $("video").srcObject = null;
 }
 function closeScanner() { stopScan(); if ($("scanner").open) $("scanner").close(); }
-const eye = document.createElement("canvas"); eye.width = 320; eye.height = 240;
-// How much the picture moved, and how sharp it is.
-function glance(s) {
-  const g = eye.getContext("2d", { willReadFrequently: true }), w = 320, h = 240; g.drawImage($("video"), 0, 0, w, h);
-  const d = g.getImageData(0, 0, w, h).data, now = new Float32Array(w * h);
+
+// How sharp the middle of a picture is, measured at full size so blur can't hide.
+const BLURRY = 25, eye = document.createElement("canvas"); eye.width = eye.height = 360;
+function sharpness(source, W, H, s) {
+  const n = 360, g = eye.getContext("2d", { willReadFrequently: true }), side = Math.min(W, H, 720); g.drawImage(source, (W - side) / 2, (H - side) / 2, side, side, 0, 0, n, n);
+  const d = g.getImageData(0, 0, n, n).data, now = new Float32Array(n * n); let sum = 0, sq = 0, k = 0, move = 0;
   for (let i = 0; i < now.length; i++) now[i] = d[i * 4] * .3 + d[i * 4 + 1] * .59 + d[i * 4 + 2] * .11;
-  let move = 255, sum = 0, sq = 0, n = 0;
-  if (s.prev) { move = 0; for (let i = 0; i < now.length; i += 3) move += Math.abs(now[i] - s.prev[i]); move /= now.length / 3; }
-  for (let y = 24; y < h - 24; y++) for (let x = 24; x < w - 24; x++) { const i = y * w + x, l = 4 * now[i] - now[i - 1] - now[i + 1] - now[i - w] - now[i + w]; sum += l; sq += l * l; n++; }
-  s.prev = now; return { move, sharp: sq / n - (sum / n) ** 2 };
+  if (s) { if (s.prev) { for (let i = 0; i < now.length; i += 5) move += Math.abs(now[i] - s.prev[i]); move /= now.length / 5; } s.prev = now; s.move = move; }
+  for (let y = 1; y < n - 1; y++) for (let x = 1; x < n - 1; x++) { const i = y * n + x, l = 4 * now[i] - now[i - 1] - now[i + 1] - now[i - n] - now[i + n]; sum += l; sq += l * l; k++; }
+  return sq / k - (sum / k) ** 2;
 }
-async function tick(s) {
-  if (scan !== s || document.hidden || !$("video").videoWidth) return;
-  if (performance.now() - s.started > STUCK_AFTER && $("stuck").hidden) {
-    const f = Dates.decide(s.looks); showStuck("I can't find the date yet. Keep turning the packet, or add it another way.");
-    $("useFound").hidden = !(f.loose.length || f.made);
+function copyFrame() { const v = $("video"), c = document.createElement("canvas"); c.width = v.videoWidth; c.height = v.videoHeight; c.getContext("2d").drawImage(v, 0, 0); return c; }
+const toBlob = (c, q = .92) => new Promise(r => c.toBlob(r, "image/jpeg", q));
+// Movement never stops the scan. It always reads the sharpest picture of the last second.
+function tick(s) {
+  const v = $("video"); if (scan !== s || document.hidden || !v.videoWidth || s.took) return;
+  const now = performance.now();
+  if (s.reader && now - s.started > STUCK_AFTER && $("stuck").hidden) {
+    const f = Dates.decide(packet.looks); showStuck("I can't find the date yet. Tap Capture, or use your phone's own camera, which often focuses better.");
+    $("useFound").hidden = !(f.loose.length || f.made || f.period);
   }
-  const { move, sharp } = glance(s);
-  s.best = Math.max(s.best * .985, sharp);
-  if (s.busy) return;
-  if (move > 9) { hint("Hold still"); return; }
-  if (sharp < 40) { hint("Move closer"); return; }
-  if (sharp < s.best * .55) { hint("Hold still"); return; }
-  s.busy = true; hint(s.advice && performance.now() < s.adviceTill ? s.advice : "Reading…");
+  s.sharp = sharpness(v, v.videoWidth, v.videoHeight, s); s.best = Math.max(s.best, s.sharp);
+  Object.assign(report, { sharp: Math.round(s.sharp), best: Math.round(s.best), move: s.move.toFixed(1), video: `${v.videoWidth}x${v.videoHeight}` });
+  if (!s.frame || s.sharp > s.frame.sharp || now - s.frame.at > 1000) s.frame = { sharp: s.sharp, at: now, canvas: copyFrame() };
+  if (s.reader && !s.busy) lookAt(s);
+}
+async function lookAt(s) {
+  const frame = s.frame, p = packet; s.busy = true; s.frame = null; report.tries++;
+  if (performance.now() > s.adviceTill) hint("Reading…");
   try {
-    const v = $("video"), bitmap = await createImageBitmap(v), c = document.createElement("canvas"); c.width = bitmap.width; c.height = bitmap.height; c.getContext("2d").drawImage(bitmap, 0, 0);
-    const side = s.shots.length, got = await ask({ bitmap, packet: true, quick: true, side }, [bitmap]);
-    if (scan !== s) return;
-    const useful = got.looks.some(k => k.dates.length || k.periods.length) || got.names.length > 0;
-    if (useful) {
-      const blob = await new Promise(r => c.toBlob(r, "image/jpeg", .92));
-      if (scan !== s) return;
-      s.shots.push({ blob, size: got.size, names: got.names }); s.looks.push(...got.looks);
+    const bitmap = await createImageBitmap(frame.canvas), side = p.shots.length, got = await ask({ bitmap, packet: true, quick: true, side }, [bitmap]);
+    if (scan !== s || s.took) return;
+    tell({ read: `live ${got.size.join("x")} in ${(got.ms / 1000).toFixed(1)}s`, texts: got.lines });
+    if (got.looks.some(k => k.dates.length || k.periods.length || k.places.length) || got.names.length) {
+      const blob = await toBlob(frame.canvas); if (scan !== s || s.took) return;
+      p.shots.push({ blob, url: URL.createObjectURL(blob), size: got.size, names: got.names, lines: got.lines }); p.looks.push(...got.looks);
     }
-    const f = Dates.decide(s.looks), sides = new Set(s.looks.filter(k => k.dates.some(d => d.value === f.expiry || (f.how === "worked" && d.value === f.made))).map(k => k.side));
-    $("soFar").textContent = [f.made && "Made: " + show(f.made), f.expiry && "Expires: " + show(f.expiry)].filter(Boolean).join("   ");
+    const f = conclude(p), sides = new Set(p.looks.filter(k => k.dates.some(d => d.value === f.expiry || (f.how === "worked" && d.value === f.made))).map(k => k.side));
+    $("soFar").textContent = [f.made && "Made: " + show(f.made), f.span && !f.expiry && "Lasts " + f.span, f.expiry && "Expires: " + show(f.expiry)].filter(Boolean).join("   ");
     $("cam").classList.toggle("good", !!f.expiry);
     // One lucky picture is not enough: two separate pictures must agree.
-    if (f.expiry && sides.size >= 2) { useScan(f); return; }
-    s.advice = f.expiry || s.looks.some(k => k.dates.length) ? "Hold still" : got.texts < 2 || got.height < 16 ? "Move closer" : "Turn the packet slowly";
-    s.adviceTill = performance.now() + 2500; hint(s.advice);
-  } catch (e) { if (scan === s) { closeScanner(); problem("The text reader stopped. " + e.message); } }
+    if (f.expiry && sides.size >= 2) { closeScanner(); showPacket(p); return; }
+    hint(f.place && !f.expiry ? `Now show me the ${f.place}` : f.expiry ? "Almost there, keep it in view" : frame.sharp < BLURRY ? $("zoomIn").hidden ? "Blurry. Move back a little" : "Blurry. Move back a little, then zoom in" : got.texts < 2 || got.height < 16 ? "Move a little closer" : "Turn to the side with the date, or tap Capture");
+    s.adviceTill = performance.now() + 2500;
+  } catch (e) { if (scan === s && !stopped(e)) { report.error = e.message; hint("Tap Capture to take the picture"); s.adviceTill = performance.now() + 4000; } }
   finally { s.busy = false; }
 }
-// Keeps only the pictures that matter: the dates and the best name.
-function useScan(f) {
-  const s = scan, keep = [], add = i => { if (i !== undefined && s.shots[i] && !keep.includes(i)) keep.push(i); };
-  add(f.box && f.box.side); add(f.madeBox && f.madeBox.side); f.loose.forEach(l => add(l.box.side));
-  add(s.shots.map((x, i) => [x.names[0] ? x.names[0].h + (x.names[0].clear ? 1 : 0) : 0, i]).sort((a, b) => b[0] - a[0])[0]?.[1]);
-  const move = b => b && { ...b, side: keep.indexOf(b.side) };
-  const used = keep.slice(0, MAX_PHOTOS), shots = used.map(i => ({ ...s.shots[i], url: URL.createObjectURL(s.shots[i].blob) }));
+// Takes several pictures in a row, plus the camera's own full-size photo where the phone allows it, and keeps the sharpest.
+async function capture() {
+  const s = scan, v = $("video"); if (!s || s.took || !v.videoWidth) return;
+  s.took = true; $("capture").disabled = true; hint("Taking the picture…");
+  let best = s.frame && performance.now() - s.frame.at < 400 ? s.frame : null;
+  for (let i = 0; i < 6; i++) { const c = copyFrame(), sharp = sharpness(c, c.width, c.height); if (!best || sharp > best.sharp) best = { canvas: c, sharp }; await new Promise(r => setTimeout(r, 90)); }
+  let blob = null, how = `sharpest of 6 live pictures, ${best.canvas.width}x${best.canvas.height}, sharpness ${Math.round(best.sharp)}`;
+  if ("ImageCapture" in window) try {
+    const full = await Promise.race([new ImageCapture(s.track).takePhoto(), new Promise((y, n) => setTimeout(() => n(new Error("slow")), 4000))]);
+    const b = await createImageBitmap(full), k = best.canvas.width / b.width, c = document.createElement("canvas"); c.width = best.canvas.width; c.height = Math.round(b.height * k); c.getContext("2d").drawImage(b, 0, 0, c.width, c.height);
+    const sharp = sharpness(c, c.width, c.height);  // compared at the same size
+    if (b.width * b.height >= best.canvas.width * best.canvas.height && sharp > best.sharp * .6) { how = `full-size photo, ${b.width}x${b.height}, sharpness ${Math.round(sharp)}`; blob = await shrink(full, 4000); }
+    b.close();
+  } catch (e) { how += ` (full-size photo failed: ${e.message || e.name})`; }
+  if (scan !== s) return;
+  blob ||= await toBlob(best.canvas, .95);
+  tell({ taken: how });
   closeScanner();
-  openConfirm({ item: null, shots, found: { ...f, box: move(f.box), madeBox: move(f.madeBox), loose: f.loose.map(l => ({ ...l, box: move(l.box) })) } });
+  // The live scan keeps a picture only if it helped, so nothing here is lost.
+  if (!await getReader().catch(e => { problem(e.message); return false; })) return;
+  openCrop({ blob, url: URL.createObjectURL(blob) });
 }
-const NOTHING = { made: null, expiry: null, how: "", box: null, loose: [], reason: "" };
+$("capture").onclick = capture;
+const NOTHING = { made: null, expiry: null, how: "", box: null, loose: [], reason: "", working: "", place: null };
 function byHand(speak) {
-  closeScanner();
-  openFix({ name: "New item" }, given => openConfirm({ item: null, shots: [], found: { ...NOTHING, reason: "No date yet." }, given }));
+  const p = packet; closeScanner();
+  openFix({ name: "New item" }, given => { if (p && p.shots.length) { packet = p; showPacket(p, given); } else openConfirm({ item: null, shots: [], found: { ...NOTHING, reason: "No date yet." }, given }); });
   if (speak) $("mic").click();
 }
 $("scan").onclick = openScanner;
-$("tryAgain").onclick = () => { closeScanner(); openScanner(); };
-$("wayPhoto").onclick = () => $("stuckPhoto").click();
-$("wayType").onclick = () => byHand(false);
-$("waySay").onclick = () => byHand(true);
+$("tryAgain").onclick = startCamera;
+$("wayPhoto").onclick = () => { packet = null; $("stuckPhoto").click(); };
+$("wayType").onclick = () => { packet = null; byHand(false); };
+$("waySay").onclick = () => { packet = null; byHand(true); };
 $("waySay").hidden = !CAN_SPEAK;
-document.addEventListener("visibilitychange", () => { if (document.hidden) closeScanner(); });  // turn the camera off when you leave
-$("scanCancel").onclick = closeScanner;
-$("scanner").addEventListener("close", stopScan);
-$("useFound").onclick = () => useScan(Dates.decide(scan.looks));
+$("scanCancel").onclick = () => { const had = packet && packet.shots.length && packet.looks.length && $("scanTitle").textContent === "Another side"; closeScanner(); if (had) showPacket(packet); else packet = null; };
+$("scanner").addEventListener("cancel", () => stopScan());
+$("useFound").onclick = () => { closeScanner(); showPacket(packet); };
 $("stuckType").onclick = () => byHand(false);
 $("stuckSay").onclick = () => byHand(true);
 $("stuckPhoto").onclick = () => { $("pick").value = ""; $("pick").click(); };
-$("pick").onchange = () => { const f = [...$("pick").files]; if (f.length) { closeScanner(); readFiles(f); } };
+$("stuckSnap").onclick = () => { stopScan(); $("snap").value = ""; $("snap").click(); };
+for (const id of ["pick", "snap"]) $(id).onchange = () => { const f = [...$(id).files]; if (f.length) { closeScanner(); readFiles(f); } };
+// The camera turns off when you leave, and comes back when you return.
+document.addEventListener("visibilitychange", () => { if (document.hidden) stopScan(); else if ($("scanner").open && !scan) startCamera(); });
+
+// ---- Settings and new versions ----
+const APP_VERSION = "2";
+$("openSettings").onclick = () => { $("versionText").textContent = "Version " + APP_VERSION; $("savedText").textContent = `${plural(items.length, "item")} saved on this phone.`; $("updateText").textContent = ""; $("settings").showModal(); };
+$("settingsClose").onclick = () => $("settings").close();
+$("lastReport").onclick = () => openReport(true);
+$("checkUpdate").onclick = async () => {
+  $("updateText").textContent = "Checking…";
+  try {
+    const reg = await navigator.serviceWorker.ready; await reg.update();
+    $("updateText").textContent = reg.installing || reg.waiting ? "A new version is on its way. I'll tell you on the main page when it's ready." : "You have the newest version.";
+  } catch (e) { $("updateText").textContent = "I couldn't check. Please try again when you have internet."; }
+};
+$("freshGo").onclick = () => location.reload();
+if ("serviceWorker" in navigator) navigator.serviceWorker.addEventListener("message", e => { if (e.data === "new-version") { e.source.postMessage("will-ask"); $("fresh").hidden = false; } });
 
 // ---- Start ----
 async function refresh() {

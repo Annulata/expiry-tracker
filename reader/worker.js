@@ -80,7 +80,10 @@ async function read(m, bitmap, b, turned) {
   g.imageSmoothingQuality = "high";
   g.translate(w / 2, REC_H / 2); g.scale(w / b.w, REC_H / b.h); g.rotate(-a); g.translate(-b.cx, -b.cy); g.drawImage(bitmap, 0, 0);
   const t = tensor(g.getImageData(0, 0, w, REC_H).data, w, REC_H, [.5, .5, .5], [.5, .5, .5]);
-  const o = (await m.rec.run({ [m.rec.inputNames[0]]: t }))[m.rec.outputNames[0]], [, T, C] = o.dims, chars = [];
+  return { ...decode(m, (await m.rec.run({ [m.rec.inputNames[0]]: t }))[m.rec.outputNames[0]]), cx: b.cx, cy: b.cy, w: b.w, h: b.h, a };
+}
+function decode(m, o) {
+  const [, T, C] = o.dims, chars = [];
   let prev = 0;
   for (let i = 0; i < T; i++) {
     let k = 0, best = -1; for (let j = 0; j < C; j++) { const v = o.data[i * C + j]; if (v > best) { best = v; k = j; } }
@@ -88,7 +91,7 @@ async function read(m, bitmap, b, turned) {
     else if (k && k === prev) { const l = chars.at(-1); l.p = Math.max(l.p, best); l.x2 = (i + .5) / T; }
     prev = k;
   }
-  return { text: chars.map(q => q.c).join(""), conf: chars.length ? chars.reduce((s, q) => s + q.p, 0) / chars.length : 0, chars, cx: b.cx, cy: b.cy, w: b.w, h: b.h, a };
+  return { text: chars.map(q => q.c).join(""), conf: chars.length ? chars.reduce((s, q) => s + q.p, 0) / chars.length : 0, chars };
 }
 // Safari can't blur a picture by itself, so this does the same thing by hand.
 const CAN_BLUR = "filter" in OffscreenCanvasRenderingContext2D.prototype;
@@ -161,13 +164,110 @@ async function readPacket(bitmap, side, quick) {
   // Small print, such as "24 months from Mfg. Date", needs a larger look.
   if (!quick && !Dates.decide(looks).expiry) for (const size of [1920, 2400]) add(await readPhoto(bitmap, size, 60));
   if (!quick && !looks.some(k => k.dates.length)) { add(await readPhoto(bitmap, 640, 40)); add(await readPhoto(bitmap, 1600, 40, 2)); }
-  return { looks: looks.map(k => ({ side, kinds: k.kinds, dates: k.dates.map(({ line, ...t }) => t), periods: k.periods.map(({ line, ...p }) => p) })), names: Dates.names(base.lines, [bitmap.width, bitmap.height]),
-    texts: base.lines.length, height: base.lines.map(l => l.h).sort((a, b) => a - b)[base.lines.length >> 1] || 0 };
+  return { looks: looks.map(k => ({ side, kinds: k.kinds, no: k.no, places: k.places, dates: k.dates.map(({ line, ...t }) => t), periods: k.periods.map(({ line, ...p }) => p) })), names: Dates.names(base.lines, [bitmap.width, bitmap.height]),
+    texts: base.lines.length, lines: base.lines.map(l => ({ text: l.text, conf: l.conf })), height: base.lines.map(l => l.h).sort((a, b) => a - b)[base.lines.length >> 1] || 0 };
+}
+// ---- Reading the area a person marked ----
+// Straightens one line of print to a steady height, then treats it in one of several ways.
+const WAYS = ["plain", "contrast", "soft", "softer", "dots-dark", "dots-light"];
+function strip(cv, b, flip, way) {
+  const H = 96, w = Math.min(2400, Math.max(96, Math.round(b.w / b.h * H))), c = new OffscreenCanvas(w, H), g = c.getContext("2d", { willReadFrequently: true });
+  g.imageSmoothingQuality = "high"; g.fillStyle = "#888"; g.fillRect(0, 0, w, H);
+  g.translate(w / 2, H / 2); g.scale(w / b.w, H / b.h); g.rotate(-(b.a + (flip ? Math.PI : 0))); g.translate(-b.cx, -b.cy); g.drawImage(cv, 0, 0); g.setTransform(1, 0, 0, 1, 0, 0);
+  if (way === "plain") return c;
+  if (way === "soft") { blurByHand(c, 3); return c; }
+  if (way === "softer") { blurByHand(c, 5); return c; }
+  const img = g.getImageData(0, 0, w, H), d = img.data, n = w * H; let v = new Float32Array(n);
+  for (let i = 0; i < n; i++) v[i] = d[i * 4] * .3 + d[i * 4 + 1] * .59 + d[i * 4 + 2] * .11;
+  v = even(v, w, H, 40);
+  if (way.startsWith("dots")) v = join(v, w, H, 4, way === "dots-dark");
+  for (let i = 0; i < n; i++) d[i * 4] = d[i * 4 + 1] = d[i * 4 + 2] = v[i];
+  g.putImageData(img, 0, 0); blurByHand(c, way === "contrast" ? 1.2 : 2);
+  return c;
+}
+// Evens out shadows and shine, and stretches faint print to full contrast.
+function even(v, w, h, r) {
+  const sum = new Float64Array((w + 1) * (h + 1)), sq = new Float64Array((w + 1) * (h + 1)), out = new Float32Array(w * h), W = w + 1;
+  for (let y = 0; y < h; y++) { let a = 0, b = 0; for (let x = 0; x < w; x++) { const q = v[y * w + x]; a += q; b += q * q; sum[(y + 1) * W + x + 1] = sum[y * W + x + 1] + a; sq[(y + 1) * W + x + 1] = sq[y * W + x + 1] + b; } }
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const x0 = Math.max(0, x - r), x1 = Math.min(w, x + r + 1), y0 = Math.max(0, y - r), y1 = Math.min(h, y + r + 1), k = (x1 - x0) * (y1 - y0), at = t => t[y1 * W + x1] - t[y0 * W + x1] - t[y1 * W + x0] + t[y0 * W + x0];
+    const m = at(sum) / k, sd = Math.sqrt(Math.max(0, at(sq) / k - m * m));
+    out[y * w + x] = Math.max(0, Math.min(255, 128 + (v[y * w + x] - m) / (sd + 6) * 55));
+  }
+  return out;
+}
+// Grows the dots until they touch, then trims them back.
+function join(v, w, h, r, dark) {
+  const pass = (src, low) => { let a = src;
+    for (const [dx, dy] of [[1, 0], [0, 1]]) { const o = new Float32Array(w * h);
+      for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { let q = a[y * w + x];
+        for (let i = -r; i <= r; i++) { const X = x + i * dx, Y = y + i * dy; if (X < 0 || Y < 0 || X >= w || Y >= h) continue; const z = a[Y * w + X]; if (low ? z < q : z > q) q = z; }
+        o[y * w + x] = q; }
+      a = o; } return a; };
+  return pass(pass(v, dark), !dark);
+}
+function grown(bitmap, area, turn, long) {
+  const w = area.w * bitmap.width, h = area.h * bitmap.height, k = Math.min(5, long / Math.max(w, h)), c = Math.abs(Math.cos(turn)), s = Math.abs(Math.sin(turn));
+  const W = Math.max(32, Math.round((w * c + h * s) * k)), H = Math.max(32, Math.round((w * s + h * c) * k)), cv = new OffscreenCanvas(W, H), g = cv.getContext("2d", { willReadFrequently: true });
+  g.imageSmoothingQuality = "high"; g.fillStyle = "#888"; g.fillRect(0, 0, W, H); g.translate(W / 2, H / 2); g.rotate(turn); g.scale(k, k);
+  const cx = (area.x + area.w / 2) * bitmap.width, cy = (area.y + area.h / 2) * bitmap.height;
+  g.beginPath(); g.rect(-w / 2, -h / 2, w, h); g.clip(); g.translate(-cx, -cy); g.drawImage(bitmap, 0, 0);
+  // Back from places in this picture to places in the photo.
+  const back = (x, y) => { const u = (x - W / 2) / k, v = (y - H / 2) / k, C = Math.cos(turn), S = Math.sin(turn); return [u * C + v * S + cx, v * C - u * S + cy]; };
+  return { cv, k, back, turn };
+}
+const QUARTER = Math.PI / 2, level = b => Math.abs(b.a) <= .6 && b.w > b.h * .9;
+async function linesIn(m, p, blur, most) {
+  const W = p.cv.width, H = p.cv.height; let look = p.cv;
+  if (blur) { look = new OffscreenCanvas(W, H); look.getContext("2d").drawImage(p.cv, 0, 0); blurByHand(look, blur); }
+  return (await find(m, look, Math.max(W, H))).filter(level).sort((x, y) => y.w * y.h - x.w * x.h).slice(0, most);
+}
+async function readArea(bitmap, area, side, step) {
+  const m = await load(), began = performance.now(), looks = [], seen = [], wide = Math.max(area.w * bitmap.width, area.h * bitmap.height) / Math.min(area.w * bitmap.width, area.h * bitmap.height) > 3;
+  // Which way up is the print? Try all four and keep the one that reads best.
+  let turn = 0, best = -1; const upright = area.w * bitmap.width < area.h * bitmap.height;
+  for (const t of [0, QUARTER, -QUARTER, Math.PI]) {
+    const p = grown(bitmap, area, t, 560); let score = 0;
+    const boxes = await linesIn(m, p, 1.5, 6);
+    if (wide && upright === (Math.abs(t) === QUARTER)) boxes.push({ cx: p.cv.width / 2, cy: p.cv.height / 2, w: p.cv.width, h: p.cv.height, a: 0 });
+    for (const b of boxes) for (const way of ["plain", "soft"]) { const l = await one(m, strip(p.cv, b, false, way)); if (l.conf > .5) score += l.conf ** 2 * (l.text.match(/[a-z0-9]/gi) || []).length; }
+    if (score > best) { best = score; turn = t; }
+  }
+  const views = [[560, 1.5, 0], [380, 0, 0], [380, 3, 0], [800, 0, 0], [280, 1.5, 0], [560, 3.5, 0], [560, 1.5, .13], [560, 1.5, -.13], [1200, 2.5, 0]];
+  for (let n = 0; n < views.length; n++) {
+    const [long, blur, tilt] = views[n]; if (step) step(n + 1, views.length);
+    const p = grown(bitmap, area, turn + tilt, long), W = p.cv.width, H = p.cv.height, boxes = await linesIn(m, p, blur, 9);
+    // The marked area may itself be one line, such as print pressed into a tube.
+    if (wide && W > H) boxes.push({ cx: W / 2, cy: H / 2, w: W, h: H, a: 0 }, { cx: W / 2, cy: H / 2, w: W, h: H * .72, a: 0 });
+    const reads = WAYS.map(() => []);
+    for (const b of boxes) {
+      const [cx, cy] = p.back(b.cx, b.cy), place = { cx, cy, w: b.w / p.k, h: b.h / p.k, a: b.a - turn - tilt }; let sure = null;
+      for (let i = 0; i < WAYS.length; i++) {
+        const l = sure || await one(m, strip(p.cv, b, false, WAYS[i]));
+        if (!i && l.conf > .95 && !/\d/.test(l.text)) sure = l;  // clear words need no special treatment
+        if (l.text.trim() && l.conf > .4) reads[i].push({ ...l, ...place });
+      }
+    }
+    WAYS.forEach((way, i) => { looks.push({ ...Dates.look(reads[i]), side, way: way + "@" + n }); seen.push(reads[i].map(l => l.text + "~" + l.conf.toFixed(2))); });
+    const f = Dates.decide(looks);
+    if (n >= 2 && (f.expiry || (f.period && n >= 3)) || n >= 3 && performance.now() - began > 30000) break;
+  }
+  return { looks, seen, turn: Math.round(turn * 180 / Math.PI) };
+}
+// Reads one prepared strip.
+async function one(m, c) {
+  const w = Math.round(c.width / 2), s = new OffscreenCanvas(w, REC_H), g = s.getContext("2d", { willReadFrequently: true }); g.imageSmoothingQuality = "high"; g.drawImage(c, 0, 0, w, REC_H);
+  return decode(m, (await m.rec.run({ [m.rec.inputNames[0]]: tensor(g.getImageData(0, 0, w, REC_H).data, w, REC_H, [.5, .5, .5], [.5, .5, .5]) }))[m.rec.outputNames[0]]);
 }
 self.onmessage = async e => {
   const { id, bitmap, long, limit, blur } = e.data;
   try {
-    if (!bitmap) { await load(); postMessage({ id, ok: true }); return; }
+    if (!bitmap) { await load(); postMessage({ id, ok: true, threads: ort.env.wasm.numThreads }); return; }
+    if (e.data.area) {
+      // The box may cut off words like EXP, so take a quick look at the whole photo too.
+      const t = performance.now(), size = [bitmap.width, bitmap.height], whole = await readPacket(bitmap, e.data.side, true), got = await readArea(bitmap, e.data.area, e.data.side, (n, of) => postMessage({ id, step: n, of }));
+      bitmap.close(); postMessage({ id, ok: true, size, ms: Math.round(performance.now() - t), names: whole.names, lines: whole.lines, looks: whole.looks.concat(got.looks.map(({ lines, labels, ...k }) => ({ ...k, dates: k.dates.map(({ line, ...t }) => t), periods: k.periods.map(({ line, ...p }) => p) }))), seen: got.seen, turn: got.turn }); return;
+    }
     if (e.data.packet) {
       const t = performance.now(), size = [bitmap.width, bitmap.height], got = await readPacket(bitmap, e.data.side, e.data.quick);
       bitmap.close(); postMessage({ id, ok: true, size, ms: Math.round(performance.now() - t), ...got }); return;
