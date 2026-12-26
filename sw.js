@@ -1,8 +1,9 @@
 // Keeps a copy of the page on the phone, so it opens without internet.
 // Change VERSION whenever a file below changes. The big reader files have their own copy, so they are downloaded only once.
 "use strict";
-const VERSION = "app-3", READER = "reader-1";
-const APP = ["./", "store.js", "squirrel.js", "manifest.webmanifest", "icon-192.png", "icon-512.png", "reader/dates.js", "reader/worker.js"];
+importScripts("remind.js");
+const VERSION = "app-4", READER = "reader-1";
+const APP = ["./", "store.js", "squirrel.js", "remind.js", "manifest.webmanifest", "icon-192.png", "icon-512.png", "reader/dates.js", "reader/worker.js"];
 self.addEventListener("install", e => e.waitUntil(caches.open(VERSION).then(c => c.addAll(APP.map(u => new Request(u, { cache: "reload" })))).then(() => self.skipWaiting())));
 self.addEventListener("activate", e => e.waitUntil((async () => {
   let old = false;
@@ -17,6 +18,20 @@ self.addEventListener("activate", e => e.waitUntil((async () => {
   await new Promise(r => setTimeout(r, 1800));
 })()));
 self.addEventListener("message", () => {});
+// ---- Reminders ----
+self.addEventListener("push", e => e.waitUntil((async () => {
+  let list; try { list = await Remind.arrived(); } catch (x) { list = [{ title: "Check your dates", body: "Something may expire soon. Tap to see your list.", tag: "check", item: "" }]; }
+  for (const n of list) await self.registration.showNotification(n.title, { body: n.body, tag: n.tag, icon: "icon-192.png", data: { item: n.item } });
+  await Remind.sync().catch(() => {});  // also puts the times right if the phone has moved to another time zone
+})()));
+self.addEventListener("pushsubscriptionchange", e => e.waitUntil(Remind.sync({ force: true }).catch(() => {})));
+self.addEventListener("notificationclick", e => {
+  e.notification.close(); const item = (e.notification.data || {}).item || "";
+  e.waitUntil((async () => {
+    const page = (await self.clients.matchAll({ type: "window" })).find(p => !p.url.includes("preview"));
+    if (page) { await page.focus(); page.postMessage({ open: item }); } else await self.clients.openWindow(self.registration.scope + (item ? "?item=" + encodeURIComponent(item) : ""));
+  })());
+});
 // These two headers let the text reader use several processor cores.
 function safe(r) {
   if (!r || r.status !== 200) return r;

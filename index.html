@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <!-- The page may only talk to its own address, so items and photos can't be sent elsewhere. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' blob:; worker-src 'self' blob:; style-src 'unsafe-inline'; img-src 'self' blob: data:; media-src blob:; connect-src 'self' blob:; manifest-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' blob:; worker-src 'self' blob:; style-src 'unsafe-inline'; img-src 'self' blob: data:; media-src blob:; connect-src 'self' blob: https://reminders.expiry-nudge.workers.dev; manifest-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="description" content="Scan a packet, check its expiry date and keep track of it. Everything stays on your phone.">
 <meta name="apple-mobile-web-app-title" content="Expiry">
 <link rel="manifest" href="manifest.webmanifest">
@@ -74,6 +74,8 @@ fieldset { border: 0; padding: 0; margin: 0 0 8px; min-width: 0; }
 .check input { width: 22px; height: 22px; min-height: 0; }
 .error { color: var(--red); font-weight: 600; }
 .note { margin-top: 6px; }
+.note button { width: 100%; margin-top: 10px; }
+.note > p + p, .note button + p { margin-top: 10px; }
 .thumbs { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
 .thumbs a { padding: 0; }
 .thumbs img { width: 60px; height: 60px; object-fit: cover; border-radius: 6px; border: 1px solid var(--line); display: block; }
@@ -325,6 +327,7 @@ deviceDark.addEventListener("change", showLook);
     <div class="panel"><h2>Look</h2>
       <div id="look" role="group" aria-label="Look"><div class="pair"><button data-set="light">Light</button><button data-set="dark">Dark</button></div><button id="warm" aria-label="Warm colours">Warm off</button></div></div>
     <div class="panel"><h2>Reminders</h2><p id="remText"></p><button id="setReminders">Change reminders</button></div>
+    <div class="panel"><h2>Notifications</h2><div class="note" data-test></div></div>
     <div class="panel"><h2>Who is this for?</h2><p id="whoText"></p><button id="setWho">Change</button></div>
     <div class="panel"><h2>Onboarding</h2><p class="soft">Uses a separate test list. Your items are not touched.</p><button id="startPreview">Preview onboarding</button></div>
     <div class="panel"><h2>Scanning</h2><p class="soft">If a scan goes wrong, this shows what the camera saw.</p><button id="lastReport">Last scan report</button></div>
@@ -432,6 +435,7 @@ deviceDark.addEventListener("change", showLook);
 <dialog id="viewer" aria-label="Photo with the date marked"><div id="viewerBody"></div><button id="viewerClose">Close</button></dialog>
 
 <script src="reader/dates.js"></script>
+<script src="remind.js"></script>
 <script src="store.js"></script>
 <script src="squirrel.js"></script>
 <script>
@@ -460,7 +464,7 @@ const TOO_OLD = IPHONE ? "Reading dates from photos needs iOS 16.4 or newer. Ple
 const call = Store.call;
 function accept(state) {
   // Replies can arrive out of order; never go back to an older list.
-  if (state.items && state.rev >= rev) { items = state.items.filter(i => i.gone !== "deleted"); rev = state.rev; boards = state.boards; settings = state.settings; render(); }
+  if (state.items && state.rev >= rev) { items = state.items.filter(i => i.gone !== "deleted"); rev = state.rev; boards = state.boards; settings = state.settings; render(); syncReminders(); }
   problem("");
 }
 async function change(item, values, message) {
@@ -640,7 +644,7 @@ function itemPage(id) {
     if (settled && n < 0) acts.append(thrown("main"), used()); else acts.append(used(settled ? "main" : ""), thrown());
     out.push(acts);
     const menu = el("div", "menu"), entry = (name, text, side, action) => { const b = btn("", action); b.append(icon(name), text); if (side) b.append(el("span", "", side)); menu.append(b); };
-    entry("Reminder", "Reminders", item.reminders ? `${item.reminders.length} set` : "My usual", () => openReminders(item.id));
+    entry("Reminder", "Reminders", !push.on ? "Off" : item.reminders ? `${item.reminders.length} set` : "My usual", () => openReminders(item.id));
     entry("Move", "Board", boardName(boardOf(item)), () => openMove(item.id));
     entry("Edit", "Change date or name", "", () => openEditor(item));
     entry("Delete", "Added by mistake? Delete", "", () => remove(item, "deleted"));
@@ -792,13 +796,14 @@ function showView(name) {
   const v = $("view" + name); v.classList.remove("enter"); void v.offsetWidth; v.classList.add("enter");
 }
 function openTab(name, top) {
+  if (leaving) { addEventListener("popstate", () => setTimeout(openTab, 60, name, top), { once: true }); return; }
   problem("");
   if (!pages.length && tab) scrolls[tab] = mainEl.scrollTop;
   // Leaves any open pages, and keeps the phone's Back button in step.
   if (pages.length) { const n = pages.length; pages = []; history.go(-n); }
   tab = name; showView(name);
   for (const b of document.querySelectorAll("#tabs [data-tab]")) b.dataset.tab === name ? b.setAttribute("aria-current", "page") : b.removeAttribute("aria-current");
-  if (name === "Settings") { $("versionText").textContent = "Version " + APP_VERSION; $("updateText").textContent = ""; }
+  if (name === "Settings") { $("versionText").textContent = "Version " + APP_VERSION; $("updateText").textContent = ""; checkNote(); }
   if (name === "Home") { homeSaid = ""; renderHome(); }
   mainEl.scrollTop = top ? 0 : scrolls[name] || 0;
 }
@@ -815,8 +820,11 @@ function drawPage() {
   const under = pages.length > 1 ? "Back" : tab;
   $("viewPage").replaceChildren(btn("‹ " + (p.from || under), goBack, "back"), ...body);
 }
-const goBack = () => history.back();
+// Going back takes a moment. A second tap must not step out of the app.
+let leaving = false;
+const goBack = () => { if (!leaving && pages.length) { leaving = true; history.back(); } };
 addEventListener("popstate", e => {
+  leaving = false;
   const n = (e.state && e.state.n) || 0; if (n >= pages.length) return;
   pages.length = n;
   if (n) { showView("Page"); drawPage(); mainEl.scrollTop = pages.at(-1).scroll || 0; } else { const at = scrolls[tab] || 0; openTab(tab); mainEl.scrollTop = at; }
@@ -873,6 +881,78 @@ const openMove = id => openPage(() => {
   return [el("h1", "", `Move ${nameOf(item)} to`), s];
 });
 
+// ---- Notifications ----
+let push = { on: false }, noteBusy = false, noteError = "", noteLast = null, noteTimer;
+const CAN_PUSH = "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
+const BLOCKED = IPHONE ? "Notifications are blocked. Open the iPhone's Settings, tap Notifications, find this app and allow them. Then come back here."
+  : DEVICE === "phone" ? "Notifications are blocked. Open this page in Chrome, tap the button beside the web address, then Permissions, then Notifications, and allow them. Then come back here."
+  : "Notifications are blocked. Click the button beside the web address, find Notifications and allow them. Then come back here.";
+const WHY = {
+  blocked: BLOCKED, offline: "I couldn't reach the reminder service. Check your internet, then try again.", busy: "Too many tries at once. Wait a minute, then try again.",
+  browser: "This browser's notifications don't work with this app yet. Please use Chrome, or Safari on iPhone.", address: "This browser couldn't set up notifications. Check your internet, then try again. If it keeps failing, use Chrome.",
+  slow: "Setting up is taking too long. Check your internet, then tap the button again.",
+  server: "The reminder service had a problem. Please try again in a few minutes."
+};
+const say = t => new Date(t).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+function testResult() {
+  const now = Date.now(), last = noteLast && noteLast.last;
+  if (push.tested) return ["", `The test arrived at ${say(push.tested)}. Everything works.`];
+  if (push.test) {
+    if (now < push.test + 60000) return ["", `A test is coming at about ${say(push.test)}. Close the app now, to see that it still arrives.`];
+    if (last && last.test && last.ok) return ["warn", `The test was sent at ${say(last.at)}, but it hasn't shown up on this ${DEVICE}. Check that the internet is on, battery saver is off, and ${IPHONE ? "this app" : "your browser"} may show notifications in the ${DEVICE}'s settings.`];
+    if (!last || last.why === "later") return ["warn", "The test is late. The notification service is slow, and I'll keep trying."];
+  }
+  if (last && !last.ok) return ["warn", `The last ${last.test ? "test" : "reminder"} couldn't be sent. ` + { gone: `This ${DEVICE}'s notification address stopped working. Turn notifications off, then on again.`, later: "The notification service was busy. I'll keep trying.", refused: "The notification service refused it. Turn notifications off, then on again." }[last.why]];
+  return null;
+}
+function drawNote(box) {
+  const out = [], line = (text, cls = "") => out.push(el("p", cls, text));
+  if (Store.PREVIEW) line("Not available in the preview.", "soft");
+  else if (IPHONE && !INSTALLED) {
+    line("On iPhone, notifications only work from the Home Screen.");
+    const s = el("ul", "where"); s.append(el("li", "", "1. Tap Share, the square with an arrow."), el("li", "", "2. Tap Add to Home Screen."), el("li", "", "3. Open this app from there, then turn on notifications.")); out.push(s);
+    if (items.length) line("The Home Screen app starts with its own empty list. Items saved here in Safari stay in Safari.", "warn");
+  } else if (!CAN_PUSH) line(IPHONE ? "Notifications need iOS 16.4 or newer. Please update the iPhone." : "This browser can't show notifications. Please use Chrome.", "warn");
+  else if (!push.on) {
+    line("Notifications are off.");
+    if (Notification.permission === "denied") line(BLOCKED, "warn"); else if (noteError) line(noteError, "warn");
+    const b = btn(noteBusy ? "Turning on…" : "Turn on notifications", turnOnNotes); b.disabled = noteBusy; out.push(b);
+    line(`To reach you, only this ${DEVICE}'s notification address, a random code and the reminder times go online. Names and photos never do.`, "soft");
+  } else {
+    const r = testResult(), wrong = Notification.permission !== "granted" ? BLOCKED : noteError || WHY[push.error];
+    line(wrong ? "Notifications are on, but there's a problem." : "Notifications are on."); if (wrong) line(wrong, "warn");
+    if ("test" in box.dataset) {
+      if (r && !wrong) line(r[1], r[0]);
+      const b = btn("Send a test in 2 minutes", sendTest); b.disabled = noteBusy || (push.test && Date.now() < push.test); out.push(b, btn("Turn off notifications", turnOffNotes, "quiet"));
+    }
+  }
+  box.replaceChildren(...out);
+}
+function notePanel() { const p = el("div", "panel note"); drawNote(p); return p; }
+const drawNotes = () => { for (const b of document.querySelectorAll(".note")) drawNote(b); };
+async function readNote() { const was = push.on; push = await Remind.info(); drawNotes(); if (was !== push.on && pages.length && !pages.at(-1).still) drawPage(); }
+// Looks at what happened to the last notification, and again while a test is on its way.
+async function checkNote() {
+  if (Store.PREVIEW) { drawNotes(); return; }
+  clearTimeout(noteTimer);
+  try { await readNote(); if (push.on && (tab === "Settings" || push.test)) { noteLast = await Remind.status(); await readNote(); } } catch (e) {}
+  if (push.test && !document.hidden) noteTimer = setTimeout(checkNote, Date.now() < push.test + 30000 ? 5000 : 20000);
+}
+function syncReminders() { if (!Store.PREVIEW && CAN_PUSH) Remind.sync().then(readNote).catch(() => {}); }
+async function noteWork(work) {
+  if (noteBusy) return; noteBusy = true; noteError = ""; drawNotes();
+  try { await work(); } catch (e) { noteError = WHY[e.why] || WHY.server; }
+  noteBusy = false; await readNote().catch(() => {});
+}
+// The browser's own question appears only after this button is tapped.
+const turnOnNotes = () => noteWork(async () => {
+  const answer = await Notification.requestPermission();
+  if (answer === "denied") return; if (answer !== "granted") { noteError = "Nothing was allowed, so notifications are still off."; return; }
+  noteLast = null; await Remind.turnOn(); toast("Notifications are on");
+});
+const turnOffNotes = () => noteWork(async () => { noteLast = null; await Remind.turnOff(); toast("Notifications are off"); });
+const sendTest = () => noteWork(async () => { noteLast = null; await Remind.sync({ test: true }); setTimeout(checkNote, 1000); });
+
 // ---- Reminder choices ----
 function openReminders(id) {
   const item = id && items.find(i => i.id === id), list = structuredClone(item && item.reminders || settings.reminders);
@@ -892,7 +972,7 @@ function openReminders(id) {
     draw();
     const save = async values => { try { if (item) accept(await call("/api/change", { id, values })); else accept(await call("/api/settings", values)); goBack(); toast("Saved"); } catch (e) { error.textContent = "Check the days and time. Days must be a whole number, 0 to 999."; } };
     return [el("h1", "", item ? "Reminders for " + nameOf(item) : "Reminders"), el("p", "soft", item ? `${item.date ? `Expires ${show(item.date)}. ` : ""}Times use this ${DEVICE}'s time zone.` : `These are used for new items. You can change them for any item. Times use this ${DEVICE}'s time zone.`),
-      el("p", "warn", "Notifications are coming in the next update. Your choices are saved for then."), box,
+      notePanel(), box,
       put(el("div", "stack pad"), add, error, btn("Save", () => save({ reminders: list }), "main"), item && item.reminders && btn("Use my usual reminders", () => save({ reminders: null })))];
   }, { still: true });
 }
@@ -1650,7 +1730,7 @@ for (const id of ["pick", "snap"]) $(id).onchange = () => { const f = [...$(id).
 document.addEventListener("visibilitychange", () => { if (document.hidden) stopScan(); else if ($("scanner").open && !scan) startCamera(); });
 
 // ---- Settings and new versions ----
-const APP_VERSION = "3";
+const APP_VERSION = "4";
 $("lastReport").onclick = () => openReport(true);
 $("startPreview").onclick = async () => { try { sessionStorage.removeItem("awake"); } catch (e) {} await Store.wipeTest(); location.href = location.pathname + "?preview=1"; };
 $("leavePreview").onclick = async () => { try { sessionStorage.removeItem("awake"); } catch (e) {} await Store.wipeTest(); location.href = location.pathname; };
@@ -1662,6 +1742,10 @@ $("checkUpdate").onclick = async () => {
     $("updateText").textContent = reg.installing || reg.waiting ? "A new version is on its way. I'll tell you at the top of the page when it's ready." : "You have the newest version.";
   } catch (e) { $("updateText").textContent = "I couldn't check. Please try again when you have internet."; }
 };
+if ("serviceWorker" in navigator) navigator.serviceWorker.addEventListener("message", e => {
+  if (!e.data || typeof e.data.open !== "string" || Store.PREVIEW || document.querySelector("dialog[open]")) return;
+  if (e.data.open && items.some(i => i.id === e.data.open)) { if (!pages.length || pages.at(-1).id !== e.data.open) openItem(e.data.open); } else openTab("Home", true);
+});
 $("freshGo").onclick = () => location.reload();
 if ("serviceWorker" in navigator) navigator.serviceWorker.addEventListener("message", e => { if (e.data === "new-version") { e.source.postMessage("will-ask"); $("fresh").hidden = false; } });
 
@@ -1679,6 +1763,9 @@ async function begin() {
   let awake = false; try { awake = sessionStorage.getItem("awake") === "1"; } catch (e) {}
   // Only someone with an empty list who hasn't been welcomed meets the sleeping squirrel.
   if (!items.length && !settings.first) welcome(awake); else openTab("Home");
+  const wanted = new URLSearchParams(location.search).get("item");
+  if (wanted) { history.replaceState({ n: 0 }, "", location.pathname); if (items.some(i => i.id === wanted)) openItem(wanted); }
+  checkNote(); document.addEventListener("visibilitychange", () => { if (!document.hidden) { syncReminders(); checkNote(); } }); addEventListener("online", syncReminders);
   if ((await call("/api/items")).items.some(i => i.gone === "deleted")) accept(await call("/api/purge"));
   setInterval(refresh, 30000);
   document.addEventListener("visibilitychange", refresh);
@@ -1689,7 +1776,8 @@ async function begin() {
     const waking = () => $("tree") && $("tree").classList.contains("waking");
     if (!IPHONE && !crossOriginIsolated && !sessionStorage.getItem("reloaded")) {
       while (waking()) await new Promise(y => setTimeout(y, 200));
-      if (!items.length && !document.querySelector("dialog[open]")) { sessionStorage.setItem("reloaded", "1"); location.reload(); }
+      if (!items.length && !document.querySelector("dialog[open]")) { sessionStorage.setItem("reloaded", "1"); location.replace(location.pathname + location.search);  // not reload(): Back would then load the page again
+      }
     }
   }
 }

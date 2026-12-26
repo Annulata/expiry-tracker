@@ -1,0 +1,121 @@
+// Works out which reminders are due, and asks the reminder service to wake this phone at those times.
+// Only the phone's notification address, a random code and the times go online. Names, dates and photos never do:
+// the wake-up signal is empty, and this file fills in the item's name on the phone.
+"use strict";
+var Remind = (() => {
+  const SERVER = "https://reminders.expiry-nudge.workers.dev/v1", KEY = "BJmZfDwoylUKcYM8KCshRSurE5DmrIyGxVC7QWkTM814wg_RIXUaXFGXwcLWK57xlb7iKcaae8sSaUgvyogbg5I";
+  const DAY = 864e5, EARLY = 120000, USUAL = [{ days: 5, time: "09:00" }];
+  const inPage = typeof window !== "undefined";
+
+  // ---- The same storage the list uses ----
+  const open = () => new Promise((yes, no) => {
+    const r = indexedDB.open("expiry-tracker", 1);
+    r.onupgradeneeded = () => { r.result.createObjectStore("list"); r.result.createObjectStore("photos"); };
+    r.onsuccess = () => yes(r.result); r.onerror = () => no(r.error);
+  });
+  // Reads the list, and changes only the "push" record beside it.
+  async function edit(work) {
+    const db = await open();
+    try {
+      return await new Promise((yes, no) => {
+        const t = db.transaction("list", "readwrite"), s = t.objectStore("list"), a = s.get("state"), b = s.get("push"); let out;
+        b.onsuccess = () => { try { const p = { on: false, token: "", plan: [], done: {}, ...b.result }; out = work(p, a.result || { items: [] }); s.put(p, "push"); } catch (e) { t.abort(); no(e); } };
+        t.oncomplete = () => yes(out); t.onabort = t.onerror = () => no(t.error || new Error("storage"));
+      });
+    } finally { db.close(); }
+  }
+  const info = () => edit(p => ({ ...p }));
+
+  // ---- What is due, and when ----
+  // A month-only date lasts to the end of that month.
+  function lastDay(date) { const [y, m, d] = date.split("-").map(Number); return d ? new Date(y, m - 1, d) : new Date(y, m, 0); }
+  function entries(state) {
+    const usual = (state.settings && state.settings.reminders) || USUAL, out = new Map();
+    for (const i of state.items) {
+      if (i.gone || !i.checked || !i.date) continue;  // only dates the person has confirmed
+      const e = lastDay(i.date);
+      for (const x of i.reminders || usual) {
+        const [h, m] = x.time.split(":").map(Number), key = [i.id, i.date, x.days, x.time].join("|");
+        out.set(key, { key, id: i.id, t: new Date(e.getFullYear(), e.getMonth(), e.getDate() - x.days, h, m).getTime() });
+      }
+    }
+    return out;
+  }
+  // Keeps reminders still to come, plus any that are due but haven't been shown yet.
+  function plan(p, state, now) {
+    const all = entries(state), keep = new Map();
+    for (const [k, t] of Object.entries(p.done)) if (t < now - 3 * DAY) delete p.done[k];
+    for (const e of p.plan) if (e.t <= now && e.t > now - 2 * DAY && all.has(e.key) && !p.done[e.key]) keep.set(e.key, e);
+    for (const e of all.values()) if (e.t > now && !p.done[e.key]) keep.set(e.key, e);
+    p.plan = [...keep.values()];
+  }
+  function words(item) {
+    const e = lastDay(item.date), n = new Date(), days = Math.round((Date.UTC(e.getFullYear(), e.getMonth(), e.getDate()) - Date.UTC(n.getFullYear(), n.getMonth(), n.getDate())) / DAY);
+    const s = k => k + (k === 1 ? " day" : " days");
+    return (item.name || "An item") + (days < 0 ? ` expired ${s(-days)} ago` : days === 0 ? " expires today" : days === 1 ? " expires tomorrow" : ` expires in ${s(days)}`);
+  }
+  // Called in the background when a signal arrives. Returns the notifications to show.
+  const arrived = () => edit((p, state) => {
+    const now = Date.now(), out = [], all = entries(state), due = p.plan.filter(e => e.t <= now + EARLY && all.has(e.key) && !p.done[e.key]);
+    p.got = now;
+    for (const e of due) p.done[e.key] = e.t;
+    p.plan = p.plan.filter(e => e.t > now + EARLY);
+    const list = [...new Set(due.map(e => e.id))].map(id => state.items.find(i => i.id === id)).sort((a, b) => lastDay(a.date) - lastDay(b.date));
+    if (list.length === 1) out.push({ title: words(list[0]), body: "Tap to see it.", tag: "item-" + list[0].id, item: list[0].id });
+    else if (list.length) out.push({ title: `${list.length} items need a look`, body: list.slice(0, 5).map(words).join("\n") + (list.length > 5 ? `\nand ${list.length - 5} more` : ""), tag: "items-" + now, item: "" });
+    // A real reminder that lands just before the test must not be mistaken for it.
+    if (p.test && now >= p.test - (list.length ? 0 : 60000)) { p.test = 0; p.tested = now; out.push({ title: "The test worked!", body: "Reminders can reach you here, even when the app is closed.", tag: "test", item: "" }); }
+    // Browsers insist that every signal shows something.
+    if (!out.length) out.push({ title: "Nothing to do", body: "A reminder was due, but it's no longer needed.", tag: "none", item: "" });
+    return out;
+  });
+
+  // ---- Talking to the reminder service ----
+  class Trouble extends Error { constructor(why) { super(why); this.why = why; } }
+  async function ask(body) {
+    let r;
+    try { r = await fetch(SERVER, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body), keepalive: true, credentials: "omit", referrerPolicy: "no-referrer", signal: AbortSignal.timeout ? AbortSignal.timeout(20000) : undefined }); }
+    catch (e) { throw new Trouble("offline"); }
+    const d = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Trouble(d.error === "unknown-push-service" ? "browser" : r.status === 429 ? "busy" : "server");
+    return d;
+  }
+  const registration = () => inPage ? navigator.serviceWorker.ready : Promise.resolve(self.registration);
+  async function address(fresh) {
+    const push = (await registration()).pushManager; let sub = await push.getSubscription();
+    if (sub && fresh) { await sub.unsubscribe(); sub = null; }
+    if (!sub) try { sub = await Promise.race([push.subscribe({ userVisibleOnly: true, applicationServerKey: Uint8Array.from(atob(KEY.replace(/-/g, "+").replace(/_/g, "/")), c => c.charCodeAt(0)) }), new Promise((_, no) => setTimeout(no, 45000, new Trouble("slow")))]); }
+      catch (e) { throw e.why ? e : new Trouble(e.name === "NotAllowedError" ? "blocked" : inPage && !navigator.onLine ? "offline" : "address"); }
+    return sub.endpoint;
+  }
+  async function send({ test = false, force = false } = {}) {
+    const now = Date.now(), p = await edit((p, state) => { plan(p, state, now); return { ...p }; });
+    if (!p.on) return;
+    try {
+      if (Notification.permission !== "granted") throw new Trouble("blocked");
+      const times = [...new Set(p.plan.map(e => e.t))].filter(t => t > now - 50000).sort((a, b) => a - b).slice(0, 1000);
+      let endpoint = await address(), sig = endpoint + times.join();
+      if (!test && !force && !p.error && sig === p.sent && now - p.sentAt < DAY) return;
+      let r = await ask({ op: "sync", token: p.token, endpoint, times, test });
+      if (r.dead) { endpoint = await address(true); sig = endpoint + times.join(); r = await ask({ op: "sync", token: p.token, endpoint, times, test }); if (r.dead) throw new Trouble("address"); }
+      await edit(q => { q.sent = sig; q.sentAt = now; q.error = ""; if (test) { q.test = r.test; q.tested = 0; } });
+    } catch (e) { const why = e.why || "server"; await edit(q => { q.error = why; }); if (test || force) throw e; }
+  }
+  // One at a time, so an older list can never replace a newer one.
+  let line = Promise.resolve();
+  const sync = how => { const run = line.then(() => send(how)); line = run.catch(() => {}); return run; };
+
+  async function turnOn() {
+    await edit(p => { p.on = true; p.error = ""; p.token ||= [...crypto.getRandomValues(new Uint8Array(32))].map(b => b.toString(16).padStart(2, "0")).join(""); });
+    try { await sync({ force: true }); } catch (e) { await edit(p => { p.on = false; }); throw e; }
+  }
+  async function turnOff() {
+    const p = await edit(p => { const old = { ...p }; Object.assign(p, { on: false, token: "", sent: "", test: 0, tested: 0, error: "" }); return old; });
+    await line;
+    // Removing the address on the phone is enough by itself: the service then finds it gone and forgets it.
+    const sub = await (await registration()).pushManager.getSubscription(); if (sub) await sub.unsubscribe();
+    if (p.token) await ask({ op: "delete", token: p.token }).catch(() => {});
+  }
+  const status = async () => { const p = await info(); return p.on ? ask({ op: "status", token: p.token }) : null; };
+  return { arrived, sync, turnOn, turnOff, status, info };
+})();
