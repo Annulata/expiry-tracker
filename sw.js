@@ -1,7 +1,7 @@
 // Keeps a copy of the page on the phone, so it opens without internet.
 // Change VERSION whenever a file below changes. The big reader files have their own copy, so they are downloaded only once.
 "use strict";
-const VERSION = "app-2", READER = "reader-1";
+const VERSION = "app-3", READER = "reader-1";
 const APP = ["./", "store.js", "manifest.webmanifest", "icon-192.png", "icon-512.png", "reader/dates.js", "reader/worker.js"];
 self.addEventListener("install", e => e.waitUntil(caches.open(VERSION).then(c => c.addAll(APP.map(u => new Request(u, { cache: "reload" })))).then(() => self.skipWaiting())));
 self.addEventListener("activate", e => e.waitUntil((async () => {

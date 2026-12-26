@@ -18,7 +18,9 @@ const Store = (() => {
   };
   const GOOD = {
     name: v => typeof v === "string" && v.length <= 80, type: v => TYPES.includes(v), date: v => v === null || validDate(v),
-    checked: v => typeof v === "boolean", cant: v => typeof v === "boolean", gone: v => [null, "used", "thrown"].includes(v)
+    checked: v => typeof v === "boolean", cant: v => typeof v === "boolean", gone: v => [null, "used", "thrown", "deleted"].includes(v),
+    // What the person said after removing an item. null means no answer.
+    answer: v => [null, "yes", "no", "expired", "early", "other", "skip"].includes(v), goneAt: v => v === null || !isNaN(Date.parse(v))
   };
   function clean(values) {
     const out = {};
@@ -79,7 +81,15 @@ const Store = (() => {
     if (item.photos.every(p => r.looked.includes(p))) item.needsReading = false;
   });
 
+  // Items deleted as mistakes stay hidden for a while so Undo works, then they and their photos go for good.
+  const purge = () => edit((state, photos) => {
+    const old = state.items.filter(i => i.gone === "deleted" && Date.now() - Date.parse(i.goneAt) > 60000);
+    for (const i of old) for (const p of i.photos) photos.delete(p);
+    state.items = state.items.filter(i => !old.includes(i));
+  });
+
   async function call(path, body) {
+    if (path === "/api/purge") return purge();
     if (path === "/api/items") return all();
     if (path === "/api/add") return add(body.values);
     if (path === "/api/change") return change(body.id, body.values);

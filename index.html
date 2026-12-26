@@ -73,9 +73,6 @@ fieldset { border: 0; padding: 0; margin: 0 0 8px; min-width: 0; }
 .check { display: flex; align-items: center; gap: 10px; font-weight: 400; min-height: 44px; }
 .check input { width: 22px; height: 22px; min-height: 0; }
 .error { color: var(--red); font-weight: 600; }
-#toast { position: fixed; left: 50%; transform: translateX(-50%); bottom: 16px; width: max-content; max-width: calc(100vw - 24px);
-  background: var(--ink); color: var(--bg); border-radius: 10px; padding: 8px 8px 8px 16px; display: flex; gap: 12px; align-items: center; }
-#toast button { background: transparent; color: var(--bg); border-color: currentColor; }
 .note { margin-top: 6px; }
 .thumbs { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
 .thumbs a { padding: 0; }
@@ -99,11 +96,9 @@ input[type=file] { width: 100%; padding: 8px 0; }
 .pairbtn { display: flex; gap: 8px; }
 /* Scanner and confirm screen */
 #scanner, #confirm, #reading { width: min(560px, calc(100vw - 16px)); max-height: calc(100dvh - 16px); overflow-y: auto; padding: 16px; }
-#scan { width: 100%; min-height: 68px; font-size: 1.3rem; margin-top: 14px; }
 .ways { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 8px; margin-top: 8px; }
-.ways button, #stuck button, #scanner .buttons button, #crop .buttons button, #settings .buttons button, #confirm .buttons button, #fix .buttons button, #mic { min-height: 56px; font-size: 1.05rem; }
+.ways button, #stuck button, #scanner .buttons button, #crop .buttons button, #confirm .buttons button, #fix .buttons button, #mic { min-height: 56px; font-size: 1.05rem; }
 #mic { width: 100%; }
-#where { margin-top: 32px; }
 #tryAgain, #stuckSnap { width: 100%; margin-top: 10px; }
 #fresh button { width: 100%; margin-top: 8px; }
 .row { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 10px; }
@@ -113,7 +108,7 @@ input[type=file] { width: 100%; padding: 8px 0; }
 .tools button[aria-pressed=true] { background: var(--main); border-color: var(--main); color: var(--on-main); }
 #zoomNow { min-width: 3em; text-align: center; font-weight: 700; }
 #capture { width: 100%; min-height: 68px; font-size: 1.3rem; margin-top: 8px; }
-#crop, #report, #settings { width: min(560px, calc(100vw - 16px)); max-height: calc(100dvh - 16px); overflow-y: auto; padding: 16px; }
+#crop, #report { width: min(560px, calc(100vw - 16px)); max-height: calc(100dvh - 16px); overflow-y: auto; padding: 16px; }
 #cropArea { position: relative; margin: 0 auto 8px; width: fit-content; max-width: 100%; touch-action: none; user-select: none; -webkit-user-select: none; overflow: hidden; }
 #cropImg { display: block; max-width: 100%; max-height: 54dvh; -webkit-touch-callout: none; pointer-events: none; }
 #cropBox { position: absolute; border: 3px solid #fff; outline: 2px solid #000; box-shadow: 0 0 0 9999px rgb(0 0 0 / .5); touch-action: none; }
@@ -155,19 +150,72 @@ input, select { font-size: 16px; }
 #nothing { margin-top: 24px; }
 #nothing button { margin-top: 12px; }
 
-/* Display controls. Wide screens have an empty corner for them. Narrow ones get their own strip below the list. */
-#look { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 8px; }
-.pair { display: flex; }
+/* One screen at a time, with the tabs below it. Nothing floats over the page, so nothing can hide behind the tabs. */
+body { height: 100vh; height: 100dvh; display: flex; flex-direction: column; overflow: hidden; }
+main { flex: 1; min-height: 0; overflow-y: auto; overflow-x: hidden; width: 100%; max-width: none; padding: 20px max(16px, calc(50% - 324px)) 24px; }
+.panel { display: block; width: 100%; background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 14px; margin-top: 12px; text-align: left; }
+.panel h2 { margin: 0 0 8px; }
+.panel > button { width: 100%; min-height: 56px; margin-top: 10px; }
+.hello { display: flex; align-items: center; gap: 14px; }
+.hello p { font-size: 1.1rem; font-weight: 600; min-width: 0; }
+.pad { margin-top: 14px; }
+.sq { flex: none; display: block; width: 104px; }
+.sq svg { display: block; width: 100%; height: auto; overflow: visible; }
+.stat { display: flex; align-items: center; gap: 14px; }
+.stat b { font-size: 2.2rem; line-height: 1; font-variant-numeric: tabular-nums; }
+.line { display: flex; justify-content: space-between; align-items: center; gap: 10px; width: 100%; min-height: 56px; margin-top: 8px; text-align: left; border-color: var(--line); border-radius: 10px; padding: 10px 14px; }
+.line span:first-child { font-weight: 600; min-width: 0; overflow-wrap: anywhere; }
+.line .tag { flex: none; }
+.counts { display: grid; grid-template-columns: 1fr auto; gap: 6px 12px; margin: 0; }
+.counts dt, .counts dd { margin: 0; }
+.counts dd { font-weight: 700; font-variant-numeric: tabular-nums; text-align: right; }
+.counts .total { font-weight: 700; font-size: 1.15rem; padding-bottom: 4px; }
+.quiet { border-color: transparent; background: none; color: var(--soft); text-decoration: underline; }
+#look { display: grid; grid-template-columns: 2fr 1fr; gap: 8px; }
+#look button { min-height: 56px; }
+.pair { display: grid; grid-template-columns: 1fr 1fr; }
 .pair button:first-child { border-radius: 8px 0 0 8px; }
 .pair button:last-child { border-radius: 0 8px 8px 0; margin-left: -1px; }
 #look button[aria-pressed=true] { background: var(--main); border-color: var(--main); color: var(--on-main); font-weight: 600; }
-@media (min-width: 1180px) { #look { position: fixed; right: 16px; bottom: 16px; } }
-@media (max-width: 1179.98px) {
-  body { height: 100vh; height: 100dvh; display: flex; flex-direction: column; }
-  main { flex: 1; min-height: 0; overflow-y: auto; width: 100%; max-width: none; padding: 20px max(16px, calc(50% - 324px)) 32px; }
-  #look { padding: 7px 16px calc(7px + env(safe-area-inset-bottom)); background: var(--bg); border-top: 1px solid var(--line); }
-  #toast { bottom: 74px; }
+#versionText { font-weight: 700; }
+#bar { flex: none; padding: 0 max(12px, calc(50% - 324px)); }
+#question, #toast { background: var(--card); border: 1px solid var(--edge); border-radius: 12px; padding: 12px; margin: 8px 0; }
+#askText { font-weight: 700; overflow-wrap: anywhere; }
+#askButtons { display: grid; grid-template-columns: repeat(auto-fit, minmax(30%, 1fr)); gap: 8px; margin-top: 10px; }
+#askButtons button { min-height: 52px; }
+#toast { display: flex; align-items: center; gap: 10px; }
+#toastText { flex: 1; min-width: 0; font-weight: 600; }
+#toast .sq { width: 72px; margin: -4px 0; }
+#tabs { flex: none; display: grid; grid-template-columns: repeat(5, 1fr); align-items: stretch; background: var(--card); border-top: 1px solid var(--line); padding: 0 max(4px, calc(50% - 324px)) calc(4px + env(safe-area-inset-bottom)); }
+#tabs button { border: 0; background: none; color: var(--soft); min-height: 56px; padding: 6px 2px 4px; font-size: .8rem; font-weight: 600; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 3px; min-width: 0; }
+#tabs svg { width: 26px; height: 26px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+#tabs [aria-current=page] { color: var(--link); box-shadow: inset 0 3px var(--link); border-radius: 0; }
+#tabs #scan { color: var(--link); }
+#scan i { display: grid; place-items: center; width: 60px; height: 60px; border-radius: 50%; background: var(--main); color: var(--on-main); }
+#scan svg { width: 32px; height: 32px; }
+
+/* The squirrel. Each reaction ends in a still pose and takes under a second. */
+.sq .sHappy, .sq .sCheek, .sq .sWave { display: none; }
+.sq.yes .sEyes, .sq.yes .sAcorn2, .sq.wave .sRest { display: none; }
+.sq.yes .sHappy, .sq.yes .sCheek, .sq.wave .sWave { display: inline; }
+.sq.yes .sAcorn, .sq.wave .sAcorn { visibility: hidden; }
+.sq.next .sHead { transform: rotate(-7deg); }
+.sHead, .sWave, .sAll { transform-box: view-box; }
+.sHead { transform-origin: 52px 66px; } .sWave { transform-origin: 35px 80px; } .sAll { transform-origin: 56px 116px; }
+@media (prefers-reduced-motion: no-preference) {
+  .sq.yes .sAcorn { animation: sTuck .8s ease-in both; }
+  .sq.yes .sCheek { animation: sPuff .8s ease-out both; }
+  .sq.yes .sAll { animation: sHop .8s ease-out both; }
+  .sq.no .sHead { animation: sNod .8s ease-in-out both; }
+  .sq.next .sHead { animation: sTilt .7s ease-out both; }
+  .sq.wave .sWave { animation: sWaving .8s ease-in-out both; }
 }
+@keyframes sTuck { 0% { visibility: visible; transform: none; } 60% { visibility: visible; transform: translate(14px, -29px) scale(.75); } 75%, 100% { visibility: hidden; transform: translate(14px, -29px) scale(.3); } }
+@keyframes sPuff { 0%, 60% { opacity: 0; } 75%, 100% { opacity: 1; } }
+@keyframes sHop { 0%, 65%, 100% { transform: none; } 82% { transform: translateY(-5px); } }
+@keyframes sNod { 0%, 50%, 100% { transform: none; } 25%, 75% { transform: translateY(5px) rotate(3deg); } }
+@keyframes sTilt { 0% { transform: none; } 100% { transform: rotate(-7deg); } }
+@keyframes sWaving { 0%, 100% { transform: none; } 25%, 75% { transform: rotate(18deg); } 50% { transform: rotate(-10deg); } }
 [hidden] { display: none !important; }
 </style>
 <script>
@@ -194,31 +242,58 @@ deviceDark.addEventListener("change", showLook);
 </head>
 <body>
 <main>
-  <h1>Expiry tracker</h1>
-  <button class="main" id="scan">Scan a packet</button>
-  <div class="ways" id="ways"><button id="wayPhoto">Photo</button><button id="wayType">Type</button><button id="waySay">Speak</button></div>
-  <p id="tip" class="warn" hidden></p>
-  <p id="fresh" class="warn" hidden>A new version is ready. Your items stay as they are. <button id="freshGo" class="main">Update now</button></p>
-  <p id="summary"></p>
-  <p id="problem" role="alert" hidden></p>
-  <div id="find" role="search" hidden>
-    <label for="search">Search</label>
-    <input type="search" id="search" placeholder="Product name or code" autocomplete="off" enterkeyhint="search">
-    <div id="filters" role="group" aria-label="Show"></div>
-    <div class="sortrow"><label for="sort">Sort</label>
-      <select id="sort"><option value="expiry">Expiring first</option><option value="added">Newly added</option></select>
-      <button id="clear" hidden>Clear</button></div>
-    <p class="soft" id="shown" role="status"></p>
-    <button id="hiddenExpired" hidden></button>
+  <div id="notes">
+    <p id="problem" role="alert" hidden></p>
+    <p id="tip" class="warn" hidden></p>
+    <p id="fresh" class="warn" hidden>A new version is ready. Your items stay as they are. <button id="freshGo" class="main">Update now</button></p>
   </div>
-  <div id="lists"></div>
-  <p class="soft" id="where">Your items and photos are saved only in this browser, on this phone. Clearing its browsing data deletes them.</p>
+  <section class="view" id="viewHome" aria-labelledby="hHome">
+    <h1 id="hHome">Expiry tracker</h1>
+    <div class="panel hello"><span class="sq" id="homeSquirrel"></span><p id="hello"></p></div>
+    <button class="panel stat" id="homeSaved"><b id="homeSavedN"></b><span id="homeSavedText"></span></button>
+    <div id="homeSoon"></div>
+    <h2>Add a packet another way</h2>
+    <div class="ways" id="ways"><button id="wayPhoto">Photo</button><button id="wayType">Type</button><button id="waySay">Speak</button></div>
+  </section>
+  <section class="view" id="viewItems" aria-labelledby="hItems" hidden>
+    <h1 id="hItems">Items</h1>
+    <p id="summary"></p>
+    <div id="find" role="search" hidden>
+      <label for="search">Search</label>
+      <input type="search" id="search" placeholder="Product name or code" autocomplete="off" enterkeyhint="search">
+      <div id="filters" role="group" aria-label="Show"></div>
+      <div class="sortrow"><label for="sort">Sort</label>
+        <select id="sort"><option value="expiry">Expiring first</option><option value="added">Newly added</option></select>
+        <button id="clear" hidden>Clear</button></div>
+      <p class="soft" id="shown" role="status"></p>
+      <button id="hiddenExpired" hidden></button>
+    </div>
+    <div id="lists"></div>
+  </section>
+  <section class="view" id="viewSaved" aria-labelledby="hSaved" hidden>
+    <h1 id="hSaved">Saved</h1>
+    <div id="savedBody"></div>
+  </section>
+  <section class="view" id="viewSettings" aria-labelledby="hSettings" hidden>
+    <h1 id="hSettings">Settings</h1>
+    <div class="panel"><h2>Look</h2>
+      <div id="look" role="group" aria-label="Look"><div class="pair"><button data-set="light">Light</button><button data-set="dark">Dark</button></div><button id="warm" aria-label="Warm colours">Warm off</button></div></div>
+    <div class="panel"><h2>App version</h2><p id="versionText"></p><button id="checkUpdate">Check for a new version</button><p class="soft" id="updateText" role="status"></p></div>
+    <div class="panel"><h2>Scanning</h2><p class="soft">If a scan goes wrong, this shows what the camera saw.</p><button id="lastReport">Last scan report</button></div>
+    <div class="panel"><h2>Your list</h2><p id="savedText"></p><p class="soft" id="where">Your items, photos and answers are saved only in this browser, on this phone. Clearing its browsing data deletes them.</p></div>
+  </section>
 </main>
-<div id="look" role="group" aria-label="Display">
-  <div class="pair"><button data-set="light">Light</button><button data-set="dark">Dark</button></div>
-  <button id="warm" aria-label="Warm colours">Warm off</button>
-  <button id="openSettings">Settings</button>
+<div id="bar" role="status">
+  <div id="question" hidden><p id="askText"></p><div id="askButtons"></div></div>
+  <div id="toast" hidden><span class="sq" id="toastSquirrel" hidden></span><span id="toastText"></span><button id="toastUndo">Undo</button></div>
 </div>
+<nav id="tabs" aria-label="Main">
+  <button data-tab="Home"><svg viewBox="0 0 24 24"><path d="M4 11.5 12 4l8 7.5V20h-5.5v-5h-5v5H4z"/></svg>Home</button>
+  <button data-tab="Items"><svg viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01"/></svg>Items</button>
+  <button id="scan"><i><svg viewBox="0 0 24 24"><path d="M4 8V4h4M16 4h4v4M20 16v4h-4M8 20H4v-4M7.5 9v6M10.5 9v6M13.5 9v6M16.5 9v6"/></svg></i>Scan</button>
+  <button data-tab="Saved"><svg viewBox="0 0 24 24"><path d="M12 3v2.5M5 10c0-3 3-4.500 7-4.500s7 1.500 7 4.500zM6.500 10c0 5 2.500 8.500 5.500 10.500 3-2 5.500-5.500 5.500-10.500"/></svg>Saved</button>
+  <button data-tab="Settings"><svg viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg>Settings</button>
+</nav>
 
 <dialog id="editor" aria-labelledby="editorTitle">
   <form id="form" novalidate>
@@ -280,9 +355,6 @@ deviceDark.addEventListener("change", showLook);
 </dialog>
 <dialog id="report" aria-labelledby="reportTitle"><h2 id="reportTitle">Scan report</h2><p class="soft">Take a screenshot of this if scanning goes wrong. It stays on your phone.</p><pre id="reportText"></pre>
   <div class="buttons"><button id="reportCopy">Copy</button><button class="main" id="reportClose">Close</button></div></dialog>
-<dialog id="settings" aria-labelledby="settingsTitle"><h2 id="settingsTitle">Settings</h2>
-  <p><strong id="versionText"></strong></p><p class="soft" id="savedText"></p>
-  <div class="buttons"><button class="wide" id="checkUpdate">Check for a new version</button><button class="wide" id="lastReport">Last scan report</button><button class="main wide" id="settingsClose">Close</button></div><p class="soft" id="updateText" role="status"></p></dialog>
 <dialog id="reading" aria-labelledby="readingText"><h2 id="readingText"></h2><p class="soft">This happens on your phone and can take a minute. Your photos aren't sent anywhere.</p><div class="buttons"><button id="readingCancel" class="wide">Cancel</button></div></dialog>
 <dialog id="confirm" aria-labelledby="confirmTitle">
   <h2 id="confirmTitle"></h2>
@@ -300,7 +372,6 @@ deviceDark.addEventListener("change", showLook);
 </dialog>
 
 <dialog id="viewer" aria-label="Photo with the date marked"><div id="viewerBody"></div><button id="viewerClose">Close</button></dialog>
-<div id="toast" role="status" hidden><span></span><button>Undo</button></div>
 
 <script src="reader/dates.js"></script>
 <script src="store.js"></script>
@@ -328,11 +399,11 @@ const TOO_OLD = IPHONE ? "Reading dates from photos needs iOS 16.4 or newer. Ple
 const call = Store.call;
 function accept(state) {
   // Replies can arrive out of order; never go back to an older list.
-  if (state.items && state.rev >= rev) { items = state.items; rev = state.rev; render(); }
+  if (state.items && state.rev >= rev) { items = state.items.filter(i => i.gone !== "deleted"); rev = state.rev; render(); }
   problem("");
 }
 async function change(item, values, message) {
-  const before = Object.fromEntries(Object.keys(values).map(k => [k, item[k]]));
+  const before = Object.fromEntries(Object.keys(values).map(k => [k, item[k] ?? null]));
   try {
     accept(await call("/api/change", { id: item.id, values }));
     toast(message, async () => {
@@ -477,6 +548,7 @@ function card(item) {
   if (item.date) tags.append(el("span", item.checked ? "tag" : "tag unchecked", item.checked ? "Checked" : "Not checked yet"));
   if (item.cant) tags.append(el("span", "tag", "Can't read the date"));
   if (item.gone) tags.append(el("span", "tag", item.gone === "used" ? "Used" : "Thrown away"));
+  if (item.gone) tags.append(el("span", "tag", { yes: "The app helped", no: "The app didn't help", expired: "Expired", early: "Went bad early", other: "Other" }[item.answer] || "Not answered"));
   box.append(tags);
 
   if (item.needsReading && !item.gone) {
@@ -505,7 +577,7 @@ function card(item) {
   } else box.append(...shown);
 
   if (item.gone) {
-    buttons.append(button("Put back", item, () => change(item, { gone: null }, "Put back on the list")));
+    buttons.append(button("Put back", item, () => change(item, { gone: null, answer: null, goneAt: null }, "Put back on the list")));
   } else {
     if (item.date && !item.checked) {
       box.append(el("p", "question", "Does this match the packet?"));
@@ -516,9 +588,10 @@ function card(item) {
     const edit = button("Edit name, type or photos", item, () => openEditor(item));
     if (buttons.children.length % 2 === 0) edit.className = "wide";
     buttons.append(edit,
-      button("Used", item, () => change(item, { gone: "used" }, "Marked as used")),
-      button("Thrown away", item, () => change(item, { gone: "thrown" }, "Marked as thrown away")));
+      button("Used", item, () => remove(item, "used")),
+      button("Thrown away", item, () => remove(item, "thrown")));
   }
+  buttons.append(button("Added by mistake? Delete", item, () => remove(item, "deleted"), "wide quiet"));
   box.append(buttons);
   return box;
 }
@@ -577,6 +650,8 @@ function render() {
   $("summary").textContent = `${dated.filter(isExpired).length} expired, ${dated.filter(isSoon).length} expiring in the next 30 days, ` +
     `${dated.filter(i => !i.checked).length} not checked yet, ${active.length - dated.length} without a date.`;
   $("find").hidden = $("summary").hidden = !items.length;
+  $("savedText").textContent = `${plural(active.length, "item")} on your list, ${items.length - active.length} used or thrown away.`;
+  renderHome(); renderSaved();
   for (const [id, text] of FILTERS) {
     const n = found.filter(i => passes(id, i)).length, b = filterButtons[id];
     b.setAttribute("aria-pressed", id === filter);
@@ -591,7 +666,7 @@ function render() {
   $("hiddenExpired").textContent = `${plural(missed, "expired item")} not shown. Tap to see ${missed === 1 ? "it" : "them"}.`;
 
   lists.replaceChildren();
-  if (!items.length) { lists.append(el("h2", "", "No items yet"), el("p", "", "Tap Scan and show the camera the side of a packet where the dates are printed.")); return; }
+  if (!items.length) { lists.append(el("h2", "", "No items yet"), el("p", "", "Tap Scan below and show the camera the side of a packet where the dates are printed.")); return; }
   const section = (id, title, part, empty) => {
     // Empty headings help on the full list, but only get in the way once it is narrowed.
     if (!part.length && (narrowed || !empty)) return;
@@ -626,15 +701,102 @@ function render() {
   document.querySelector("main").scrollTop = inner;
 }
 
-function toast(text, onUndo) {
+function toast(text, onUndo, pose) {
   clearTimeout(toastTimer);
   undo = onUndo || null;
-  $("toast").firstElementChild.textContent = text;
-  $("toast").lastElementChild.hidden = !undo;
-  $("toast").hidden = false;
+  $("toastText").textContent = text; $("toastUndo").hidden = !undo;
+  $("toastSquirrel").hidden = !pose; if (pose) squirrel($("toastSquirrel"), pose);
+  $("question").hidden = true; $("toast").hidden = false;
   toastTimer = setTimeout(() => { $("toast").hidden = true; }, 7000);
 }
-$("toast").lastElementChild.onclick = () => { $("toast").hidden = true; if (undo) undo(); undo = null; };
+$("toastUndo").onclick = () => { $("toast").hidden = true; if (undo) undo(); undo = null; };
+
+// ---- The squirrel, drawn for this app ----
+const SQUIRREL = `<svg viewBox="0 0 120 120" aria-hidden="true"><g class="sAll">
+<path d="M74 110c22 2 38-12 36-34-1-13-9-17-9-28 0-9 6-14 3-22-4-12-22-14-30-3-8 12 0 22 1 36 1 13-7 20-9 32z" fill="#b8622c"/><path d="M80 101c13-1 20-11 19-24-1-11-9-17-9-29 0-8 4-12 2-17" fill="none" stroke="#dd935a" stroke-width="7" stroke-linecap="round"/>
+<ellipse cx="54" cy="89" rx="25" ry="25" fill="#cf7a3f"/><ellipse cx="51" cy="93" rx="16" ry="19" fill="#fbe6cb"/>
+<ellipse cx="40" cy="112" rx="12" ry="5.500" fill="#b8622c"/><ellipse cx="66" cy="112" rx="12" ry="5.500" fill="#b8622c"/>
+<g class="sHead"><path d="M32 30 29 10q12 3 16 13zM72 30 75 10q-12 3-16 13z" fill="#b8622c"/><path d="M35 25 33 16q6 2 8 7zM69 25 71 16q-6 2-8 7z" fill="#f3b98d"/>
+<path d="M52 18c17 0 28 10 28 25S68 68 52 68 24 58 24 43s11-25 28-25z" fill="#cf7a3f"/><path d="M52 47c9-5 21-3 22 4 0 9-10 15-22 15s-22-6-22-15c1-7 13-9 22-4z" fill="#fbe6cb"/>
+<g class="sCheek"><circle cx="70" cy="54" r="10" fill="#fbe6cb"/><path d="M66 60q5 2 9-1" fill="none" stroke="#dfb68c" stroke-width="2" stroke-linecap="round"/></g>
+<circle cx="32" cy="51" r="4" fill="#f2a88a" opacity=".7"/><circle cx="72" cy="51" r="4" fill="#f2a88a" opacity=".7"/>
+<g class="sEyes"><circle cx="41" cy="41" r="5" fill="#2b1a10"/><circle cx="63" cy="41" r="5" fill="#2b1a10"/><circle cx="42.500" cy="39" r="1.700" fill="#fff"/><circle cx="64.500" cy="39" r="1.700" fill="#fff"/></g>
+<path class="sHappy" d="M36 42q5-6 10 0M58 42q5-6 10 0" fill="none" stroke="#2b1a10" stroke-width="3" stroke-linecap="round"/>
+<path d="M48.500 49h7l-3.500 4z" fill="#2b1a10" stroke="#2b1a10" stroke-linejoin="round"/><path d="M46 56q3 3 6-1 3 4 6 1" fill="none" stroke="#2b1a10" stroke-width="2" stroke-linecap="round"/></g>
+<g class="sAcorn"><path d="M43 85c0 9 5 13 9 15 4-2 9-6 9-15z" fill="#e0a254"/><path d="M41 85c0-6 5-9 11-9s11 3 11 9z" fill="#7a4a21"/><path d="M52 77v-4" stroke="#7a4a21" stroke-width="3" stroke-linecap="round"/></g>
+<path class="sRest" d="M33 79q2 10 11 11" fill="none" stroke="#b8622c" stroke-width="8" stroke-linecap="round"/><path d="M73 79q-3 10-13 11" fill="none" stroke="#b8622c" stroke-width="8" stroke-linecap="round"/>
+<g class="sWave"><path d="M35 80Q20 77 15 62" fill="none" stroke="#b8622c" stroke-width="9" stroke-linecap="round"/><circle cx="14" cy="59" r="6" fill="#cf7a3f"/></g></g></svg>`;
+// pose: "" (sitting), yes, no, next or wave. Drawing it again restarts the movement.
+function squirrel(host, pose = "") { host.className = "sq " + pose; host.innerHTML = SQUIRREL; }
+
+// ---- After an item is used or thrown away ----
+const QUESTIONS = {
+  used: ["Did the app help you use this in time?", [["yes", "Yes"], ["no", "No"], ["skip", "Skip"]]],
+  thrown: ["What happened?", [["expired", "Expired"], ["early", "Went bad early"], ["other", "Other"], ["skip", "Skip"]]]
+};
+const REPLY = { yes: ["yes", "Yay! One more saved."], no: ["no", "Thanks for telling me."], expired: ["next", "It happens. Next time!"], early: ["next", "That's a pity. Next time!"], other: ["wave", "Okay, all done."], skip: ["wave", "Okay, all done."] };
+async function remove(item, gone) {
+  const id = item.id, back = { gone: item.gone ?? null, answer: item.answer ?? null, goneAt: item.goneAt ?? null };
+  // Undo brings the item back and takes the answer away with it.
+  const undoAll = async () => { $("question").hidden = true; try { accept(await call("/api/change", { id, values: back })); } catch (e) { problem(e.message); } };
+  try { accept(await call("/api/change", { id, values: { gone, answer: null, goneAt: new Date().toISOString() } })); } catch (e) { problem(e.message); return; }
+  if (gone === "deleted") { toast("Deleted", undoAll); return; }
+  const [text, choices] = QUESTIONS[gone];
+  clearTimeout(toastTimer); $("toast").hidden = true;
+  $("askText").textContent = `${nameOf(item)}: ${text[0].toLowerCase()}${text.slice(1)}`;
+  $("askButtons").replaceChildren(...choices.map(([value, label]) => { const b = el("button", "", label); b.onclick = async () => {
+    $("question").hidden = true;
+    try { accept(await call("/api/change", { id, values: { answer: value } })); toast(REPLY[value][1], undoAll, REPLY[value][0]); } catch (e) { problem(e.message); }
+  }; return b; }), Object.assign(el("button", "quiet", "Undo"), { onclick: undoAll }));
+  $("question").hidden = false;
+}
+
+// ---- Tabs ----
+let tab = "Home"; const scrolls = {};
+function openTab(name, top) {
+  const main = document.querySelector("main"); scrolls[tab] = main.scrollTop; tab = name;
+  for (const v of document.querySelectorAll(".view")) v.hidden = v.id !== "view" + name;
+  for (const b of document.querySelectorAll("#tabs [data-tab]")) b.dataset.tab === name ? b.setAttribute("aria-current", "page") : b.removeAttribute("aria-current");
+  if (name === "Settings") { $("versionText").textContent = "Version " + APP_VERSION; $("updateText").textContent = ""; }
+  main.scrollTop = top ? 0 : scrolls[name] || 0;
+}
+for (const b of document.querySelectorAll("#tabs [data-tab]")) b.onclick = () => openTab(b.dataset.tab, b.dataset.tab === tab);
+$("homeSaved").onclick = () => openTab("Saved", true);
+function openList(which, id) {
+  $("search").value = ""; $("sort").value = "expiry"; filter = which; render(); openTab("Items", true);
+  const c = id && document.querySelector(`.item[data-id="${id}"]`); if (c) { c.scrollIntoView({ block: "start" }); c.tabIndex = -1; c.focus({ preventScroll: true }); }
+}
+
+function counts() {
+  const of = (gone, answer) => items.filter(i => i.gone === gone && (answer === undefined || (answer === null ? !i.answer || i.answer === "skip" : i.answer === answer))).length;
+  return { saved: of("used", "yes"), used: of("used"), notHelped: of("used", "no"), usedNone: of("used", null), thrown: of("thrown"), expired: of("thrown", "expired"), early: of("thrown", "early"), other: of("thrown", "other"), thrownNone: of("thrown", null) };
+}
+function line(text, tag, cls, action) { const b = el("button", "line"); b.append(el("span", "", text), el("span", "tag " + cls, tag)); b.onclick = action; return b; }
+function renderHome() {
+  const live = items.filter(i => !i.gone), dated = live.filter(i => i.date).sort((a, b) => lastDay(a.date) - lastDay(b.date)), soon = dated.filter(i => passes("soon", i)), over = dated.filter(i => passes("expired", i)), asks = live.filter(i => passes("ask", i)), n = counts().saved;
+  if (!$("homeSquirrel").firstChild) squirrel($("homeSquirrel"));
+  $("hello").textContent = !live.length ? "Hello! Tap Scan below to add your first packet." : soon.length ? `${plural(soon.length, "item")} to use in the next 30 days.` : "Nothing expires in the next 30 days.";
+  $("homeSavedN").textContent = n; $("homeSavedText").textContent = (n === 1 ? "item" : "items") + " saved in time";
+  const box = $("homeSoon"); box.replaceChildren();
+  if (!live.length) return;
+  box.append(el("h2", "", "Expires soon"));
+  if (soon.length) box.append(...soon.slice(0, 5).map(i => line(nameOf(i), when(daysLeft(i.date)), "soon", () => openList("all", i.id)))); else box.append(el("p", "soft", "Nothing in the next 30 days."));
+  if (soon.length > 5) box.append(line("See all of them", String(soon.length), "", () => openList("soon")));
+  if (over.length || asks.length) box.append(el("h2", "", "Needs a look"));
+  if (over.length) box.append(line("Already expired", String(over.length), "expired", () => openList("expired")));
+  if (asks.length) box.append(line("Date needed", String(asks.length), "", () => openList("ask")));
+}
+function renderSaved() {
+  const c = counts(), box = $("savedBody"), top = el("div", "panel hello"), s = el("span", "sq"), words = el("div"); squirrel(s);
+  words.append(el("p", "date", `${plural(c.saved, "item")} saved in time`), el("p", "soft", "Only your \"Yes\" answers are counted here."));
+  top.append(s, words);
+  const table = (title, total, rows) => { const p = el("div", "panel"), d = el("dl", "counts"); d.append(el("dt", "total", title), el("dd", "total", total)); for (const [t, n] of rows) d.append(el("dt", "", t), el("dd", "", n)); p.append(d); return p; };
+  box.replaceChildren(top,
+    table("Used", c.used, [["The app helped", c.saved], ["The app didn't help", c.notHelped]]),
+    table("Thrown away", c.thrown, [["Expired", c.expired], ["Went bad early", c.early], ["Other", c.other]]),
+    table("Not answered", c.usedNone + c.thrownNone, [["Used", c.usedNone], ["Thrown away", c.thrownNone]]),
+    el("p", "soft pad", "Your answers stay on this phone, in this browser. They are never sent anywhere."));
+}
 
 // ---- Day / month / year boxes ----
 function datePicker(host, prefix) {
@@ -1302,15 +1464,13 @@ for (const id of ["pick", "snap"]) $(id).onchange = () => { const f = [...$(id).
 document.addEventListener("visibilitychange", () => { if (document.hidden) stopScan(); else if ($("scanner").open && !scan) startCamera(); });
 
 // ---- Settings and new versions ----
-const APP_VERSION = "2";
-$("openSettings").onclick = () => { $("versionText").textContent = "Version " + APP_VERSION; $("savedText").textContent = `${plural(items.length, "item")} saved on this phone.`; $("updateText").textContent = ""; $("settings").showModal(); };
-$("settingsClose").onclick = () => $("settings").close();
+const APP_VERSION = "3";
 $("lastReport").onclick = () => openReport(true);
 $("checkUpdate").onclick = async () => {
   $("updateText").textContent = "Checking…";
   try {
     const reg = await navigator.serviceWorker.ready; await reg.update();
-    $("updateText").textContent = reg.installing || reg.waiting ? "A new version is on its way. I'll tell you on the main page when it's ready." : "You have the newest version.";
+    $("updateText").textContent = reg.installing || reg.waiting ? "A new version is on its way. I'll tell you at the top of the page when it's ready." : "You have the newest version.";
   } catch (e) { $("updateText").textContent = "I couldn't check. Please try again when you have internet."; }
 };
 $("freshGo").onclick = () => location.reload();
@@ -1321,12 +1481,13 @@ async function refresh() {
   if (document.hidden || busy || document.querySelector("dialog[open]")) return;
   try {
     const state = await call("/api/items");
-    if (state.items && (state.rev !== rev || drawnOn !== new Date().toDateString())) { rev = state.rev; items = state.items; render(); }
+    if (state.items && (state.rev !== rev || drawnOn !== new Date().toDateString())) { accept(state); }
     problem("");
   } catch (e) { problem(e.message); }
 }
 async function begin() {
-  accept(await call("/api/items"));
+  accept(await call("/api/items")); openTab("Home");
+  if ((await call("/api/items")).items.some(i => i.gone === "deleted")) accept(await call("/api/purge"));
   setInterval(refresh, 30000);
   document.addEventListener("visibilitychange", refresh);
   if (IPHONE && !INSTALLED && !items.length) {
