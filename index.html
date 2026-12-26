@@ -95,7 +95,7 @@ input[type=file] { width: 100%; padding: 8px 0; }
 .top { flex-wrap: wrap; }
 .pairbtn { display: flex; gap: 8px; }
 /* Scanner and confirm screen */
-#scanner, #confirm, #reading { width: min(560px, calc(100vw - 16px)); max-height: calc(100dvh - 16px); overflow-y: auto; padding: 16px; }
+#reading { width: min(560px, calc(100vw - 16px)); max-height: calc(100dvh - 16px); overflow-y: auto; padding: 16px; }
 .ways { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 8px; margin-top: 8px; }
 .ways button, #stuck button, #scanner .buttons button, #crop .buttons button, #confirm .buttons button, #fix .buttons button, #mic { min-height: 56px; font-size: 1.05rem; }
 #mic { width: 100%; }
@@ -108,7 +108,7 @@ input[type=file] { width: 100%; padding: 8px 0; }
 .tools button[aria-pressed=true] { background: var(--main); border-color: var(--main); color: var(--on-main); }
 #zoomNow { min-width: 3em; text-align: center; font-weight: 700; }
 #capture { width: 100%; min-height: 68px; font-size: 1.3rem; margin-top: 8px; }
-#crop, #report { width: min(560px, calc(100vw - 16px)); max-height: calc(100dvh - 16px); overflow-y: auto; padding: 16px; }
+#report { width: min(560px, calc(100vw - 16px)); max-height: calc(100dvh - 16px); overflow-y: auto; padding: 16px; }
 #cropArea { position: relative; margin: 0 auto 8px; width: fit-content; max-width: 100%; touch-action: none; user-select: none; -webkit-user-select: none; overflow: hidden; }
 #cropImg { display: block; max-width: 100%; max-height: 54dvh; -webkit-touch-callout: none; pointer-events: none; }
 #cropBox { position: absolute; border: 3px solid #fff; outline: 2px solid #000; box-shadow: 0 0 0 9999px rgb(0 0 0 / .5); touch-action: none; }
@@ -194,28 +194,68 @@ main { flex: 1; min-height: 0; overflow-y: auto; overflow-x: hidden; width: 100%
 #scan i { display: grid; place-items: center; width: 60px; height: 60px; border-radius: 50%; background: var(--main); color: var(--on-main); }
 #scan svg { width: 32px; height: 32px; }
 
-/* The squirrel. Each reaction ends in a still pose and takes under a second. */
-.sq .sHappy, .sq .sCheek, .sq .sWave { display: none; }
-.sq.yes .sEyes, .sq.yes .sAcorn2, .sq.wave .sRest { display: none; }
-.sq.yes .sHappy, .sq.yes .sCheek, .sq.wave .sWave { display: inline; }
-.sq.yes .sAcorn, .sq.wave .sAcorn { visibility: hidden; }
-.sq.next .sHead { transform: rotate(-7deg); }
-.sHead, .sWave, .sAll { transform-box: view-box; }
-.sHead { transform-origin: 52px 66px; } .sWave { transform-origin: 35px 80px; } .sAll { transform-origin: 56px 116px; }
-@media (prefers-reduced-motion: no-preference) {
-  .sq.yes .sAcorn { animation: sTuck .8s ease-in both; }
-  .sq.yes .sCheek { animation: sPuff .8s ease-out both; }
-  .sq.yes .sAll { animation: sHop .8s ease-out both; }
-  .sq.no .sHead { animation: sNod .8s ease-in-out both; }
-  .sq.next .sHead { animation: sTilt .7s ease-out both; }
-  .sq.wave .sWave { animation: sWaving .8s ease-in-out both; }
-}
-@keyframes sTuck { 0% { visibility: visible; transform: none; } 60% { visibility: visible; transform: translate(14px, -29px) scale(.75); } 75%, 100% { visibility: hidden; transform: translate(14px, -29px) scale(.3); } }
-@keyframes sPuff { 0%, 60% { opacity: 0; } 75%, 100% { opacity: 1; } }
-@keyframes sHop { 0%, 65%, 100% { transform: none; } 82% { transform: translateY(-5px); } }
-@keyframes sNod { 0%, 50%, 100% { transform: none; } 25%, 75% { transform: translateY(5px) rotate(3deg); } }
-@keyframes sTilt { 0% { transform: none; } 100% { transform: rotate(-7deg); } }
-@keyframes sWaving { 0%, 100% { transform: none; } 25%, 75% { transform: rotate(18deg); } 50% { transform: rotate(-10deg); } }
+#tabs svg.homeIcon{width:34px;height:34px;margin-bottom:-4px;stroke:none}.homeIcon .gap{fill:var(--card)}
+.talk{display:flex;align-items:center;gap:12px;margin-top:12px}.talk .sq{width:112px}.bubble{position:relative;flex:1;min-width:0;background:var(--card);border:1px solid var(--edge);border-radius:12px;padding:12px 14px;font-weight:600;font-size:1.05rem}
+.bubble::before{content:"";position:absolute;left:-7px;top:50%;width:12px;height:12px;margin-top:-6px;background:inherit;border:solid var(--edge);border-width:0 0 1px 1px;transform:rotate(45deg)}
+#bar .talk{margin:8px 0 0}#bar .talk .sq{width:92px}.answers{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:8px 0}.answers.four{grid-template-columns:1fr 1fr}.answers button{min-height:50px}
+.step{display:flex;flex-direction:column;min-height:100%}.board .pics.n1{display:block}.board .pics.n2{grid-template:1fr/1fr 1fr}.board .pics.n2>:first-child{grid-row:auto}
+.step .big{width:min(210px,52vw);margin:8px auto}.step h1{text-align:center;margin:10px 0 6px}.step .say{text-align:center;font-size:1.1rem}.grow{flex:1}.step .stack{margin-top:16px}
+.stack{display:grid;gap:8px}.stack button{min-height:56px;font-size:1.05rem}.two{display:grid;grid-template-columns:1fr 1fr;gap:8px}.two button{min-height:56px}
+.seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;margin:12px 0}.seg button{border-radius:0;margin-left:-1px}.seg button:first-child{border-radius:8px 0 0 8px}.seg button:last-child{border-radius:0 8px 8px 0}
+.seg [aria-pressed=true],.opts [aria-pressed=true]{background:var(--main);border-color:var(--main);color:var(--on-main);font-weight:600}
+.boards{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:12px}.board{padding:0;text-align:left;overflow:hidden;border-color:var(--line);border-radius:10px;display:flex;flex-direction:column;align-items:stretch}
+.board .pics{display:grid;grid-template-columns:2fr 1fr;grid-template-rows:1fr 1fr;gap:2px;height:104px;background:var(--line)}.board .pics>*{width:100%;height:100%;display:block;min-height:0}.board .pics>:first-child{grid-row:1/3}
+.board .info{padding:10px 12px}.board b{display:block;font-size:1.05rem}.board .tags{margin-bottom:0}.new{min-height:120px;display:grid;place-items:center;border-style:dashed;font-weight:600}
+.opts{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.opts button{min-height:52px}.num{display:grid;grid-template-columns:56px 1fr 56px;gap:8px;align-items:center;text-align:center;font-size:1.15rem;font-weight:700}.num button{min-height:52px;font-size:1.4rem}
+input[type=time],input[type=email],input[type=number]{width:100%;border:1px solid var(--edge);background:var(--card);padding:8px;min-height:48px}.panel .field:last-child{margin-bottom:0}.panel h2+*{margin-top:0}
+.where{list-style:none;margin:12px 0 0;padding:0}.where li{padding:10px 0;border-top:1px solid var(--line)}
+#toast{display:flex;align-items:center;gap:10px;background:var(--card);border:1px solid var(--edge);border-radius:12px;padding:10px 12px;margin:8px 0}#toast .sq{width:84px}#toast b{flex:1;font-weight:600}
+/* One set of sizes for every screen: 8px steps, 56px main buttons, 24px icons. */
+h1{font-size:1.65rem}h2{font-size:1.1rem;margin:28px 0 8px}.stack button,.two button,.ways button{min-height:56px;font-size:1.05rem;font-weight:600}button.main{min-height:60px}
+.ic{display:inline-flex;align-items:center;justify-content:center;gap:8px}.ic svg,.menu svg{width:24px;height:24px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.ways .ic{flex-direction:column;gap:4px;font-size:.95rem;padding:10px 4px;min-height:72px}
+.first .scene{flex:1 1 0;min-height:230px;position:relative;border:0;border-radius:0;background:none;padding:0;width:100%;overflow:hidden}.first .scene>.tree{position:absolute;inset:0}
+.first .skip{position:absolute;right:12px;top:12px;z-index:2;background:var(--card);border-color:var(--line);font-weight:600}
+.sheet{background:var(--card);border-radius:20px 20px 0 0;padding:20px 16px 24px;display:grid;position:relative}.sheet>div{grid-area:1/1;display:flex;flex-direction:column;justify-content:center;gap:12px;min-width:0}.sheet h1,.sheet p{text-align:center}.sheet .off{visibility:hidden}
+.hi{position:absolute;left:50%;top:18px;transform:translateX(-50%);background:var(--card);border:1px solid var(--edge);border-radius:12px;padding:10px 16px;font-weight:700;font-size:1.1rem;white-space:nowrap}
+.prog{flex:1;height:8px;border-radius:4px;background:var(--line);overflow:hidden}.prog i{display:block;height:100%;border-radius:4px;background:var(--main);transform-origin:left}.step .row{gap:16px}
+.rowitem{display:flex;align-items:center;gap:12px;width:100%;text-align:left;border-color:var(--line);border-radius:12px;padding:10px 12px;margin-bottom:8px;min-height:72px}.rowitem>.thumb{width:52px;height:52px;border-radius:8px;flex:none}.rowitem b{display:block;overflow-wrap:anywhere}.rowitem>span:nth-of-type(1){flex:1;min-width:0}.rowitem .tag{flex:none}
+.menu{border:1px solid var(--line);border-radius:12px;background:var(--card);margin-top:16px;overflow:hidden}.menu button{display:flex;align-items:center;gap:12px;width:100%;min-height:56px;border:0;border-radius:0;border-top:1px solid var(--line);text-align:left}.menu button:first-child{border-top:0}.menu button span{margin-left:auto;color:var(--soft)}
+.hero{display:flex;gap:16px;align-items:center;margin:4px 0 16px}.hero>.thumb{width:112px;height:112px;border-radius:12px;flex:none}.hero .date{font-size:1.35rem}
+@media (prefers-reduced-motion:no-preference){:root:not(.still) .enter .bubble,:root:not(.still) .hi{animation:eBubble .25s .12s ease-out backwards}:root:not(.still) .enter .stack,:root:not(.still) .enter .two,:root:not(.still) .enter .heard,:root:not(.still) .in{animation:eUp .3s .15s ease-out backwards}:root:not(.still) .prog i{animation:eFill .3s ease-out}:root:not(.still) button:active{transform:scale(.98)}}
+@keyframes eBubble{0%{opacity:0;scale:.8}70%{scale:1.03}}@keyframes eUp{0%{opacity:0;transform:translateY(16px)}}@keyframes eFill{0%{transform:scaleX(.7)}}
+
+/* Screens that cover the whole phone */
+.full { width: 100vw; max-width: none; height: 100vh; height: 100dvh; max-height: none; margin: 0; border-radius: 0; background: var(--bg); overflow-y: auto; padding: calc(20px + env(safe-area-inset-top)) max(16px, calc(50vw - 324px)) calc(24px + env(safe-area-inset-bottom)) !important; }
+.full .heard { background: var(--heard); }
+.full h1 { min-width: 0; overflow-wrap: anywhere; }
+main { padding-top: calc(20px + env(safe-area-inset-top)); }
+.sticky { position: sticky; bottom: calc(-24px - env(safe-area-inset-bottom)); background: var(--bg); padding: 12px 0 calc(24px + env(safe-area-inset-bottom)); margin-bottom: calc(-24px - env(safe-area-inset-bottom)); z-index: 1; }
+.thumb { display: grid; place-items: center; object-fit: cover; background: var(--tag); color: var(--soft); font-style: normal; font-weight: 700; font-size: 1.3rem; overflow: hidden; min-width: 0; }
+.hero > .thumb { font-size: 2.6rem; }
+.board .pics.n0 { display: grid; grid-template: 1fr / 1fr; background: var(--tag); }
+.board .info .soft { display: block; }
+.back { border: 0; background: none; padding: 8px 0; color: var(--link); font-weight: 600; }
+.board .pics > .thumb { display: grid; width: 100%; height: 100%; }
+#heardOk button { width: 100%; }
+.three label { font-weight: 400; } .three input { text-align: left; }
+.period { display: grid; grid-template-columns: 1fr 2fr; gap: 8px; margin-top: 12px; }
+#hint { min-height: 0; display: block; text-align: left; font-size: 1.05rem; font-weight: 600; }
+#toast[hidden], #question[hidden] { display: none; }
+#bar { padding: 0 max(12px, calc(50% - 324px)); }
+#question { background: none; border: 0; padding: 0; margin: 8px 0; }
+#preview { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 12px; background: var(--amber-bg); color: var(--amber); padding: calc(6px + env(safe-area-inset-top)) 12px 6px; font-weight: 600; font-size: .92rem; }
+#preview button { color: var(--ink); }
+body.welcoming main { padding: 0; } body.welcoming #bar, body.welcoming #tabs { display: none; }
+#viewFirst { min-height: 100%; display: flex; flex-direction: column; } #viewFirst > * { flex: 1; }
+.first { display: flex; flex-direction: column; background: #dcebe5; }
+:root[data-theme=dark] .first { background: #14262a; } :root[data-warm=on] .first { background: #f1e2c4; } :root[data-theme=dark][data-warm=on] .first { background: #2a1e14; }
+.first .skip { top: calc(12px + env(safe-area-inset-top)); } .hi { top: calc(18px + env(safe-area-inset-top)); }
+.sheet { padding: 20px max(16px, calc(50vw - 324px)) calc(24px + env(safe-area-inset-bottom)); }
+.step { padding: calc(20px + env(safe-area-inset-top)) max(16px, calc(50vw - 324px)) calc(24px + env(safe-area-inset-bottom)); min-height: 0; }
+.sheet .where { margin: 0; text-align: left; }
+#viewPage h1:focus { outline: none; }
+.menu p { padding: 12px; }
 [hidden] { display: none !important; }
 </style>
 <script>
@@ -241,35 +281,41 @@ deviceDark.addEventListener("change", showLook);
 </script>
 </head>
 <body>
+<div id="preview" hidden><span>Preview with a test list. Your own items are safe.</span><button id="leavePreview">Leave</button></div>
 <main>
   <div id="notes">
     <p id="problem" role="alert" hidden></p>
     <p id="tip" class="warn" hidden></p>
     <p id="fresh" class="warn" hidden>A new version is ready. Your items stay as they are. <button id="freshGo" class="main">Update now</button></p>
   </div>
-  <section class="view" id="viewHome" aria-labelledby="hHome">
+  <section class="view" id="viewFirst" aria-label="Welcome" hidden></section>
+  <section class="view" id="viewHome" aria-labelledby="hHome" hidden>
     <h1 id="hHome">Expiry tracker</h1>
-    <div class="panel hello"><span class="sq" id="homeSquirrel"></span><p id="hello"></p></div>
+    <div class="talk"><span class="sq" id="homeSquirrel"></span><p class="bubble" id="hello"></p></div>
     <button class="panel stat" id="homeSaved"><b id="homeSavedN"></b><span id="homeSavedText"></span></button>
     <div id="homeSoon"></div>
-    <h2>Add a packet another way</h2>
-    <div class="ways" id="ways"><button id="wayPhoto">Photo</button><button id="wayType">Type</button><button id="waySay">Speak</button></div>
+    <h2>Add another way</h2>
+    <div id="homeWays"></div>
   </section>
   <section class="view" id="viewItems" aria-labelledby="hItems" hidden>
     <h1 id="hItems">Items</h1>
-    <p id="summary"></p>
-    <div id="find" role="search" hidden>
-      <label for="search">Search</label>
-      <input type="search" id="search" placeholder="Product name or code" autocomplete="off" enterkeyhint="search">
-      <div id="filters" role="group" aria-label="Show"></div>
-      <div class="sortrow"><label for="sort">Sort</label>
-        <select id="sort"><option value="expiry">Expiring first</option><option value="added">Newly added</option></select>
-        <button id="clear" hidden>Clear</button></div>
-      <p class="soft" id="shown" role="status"></p>
-      <button id="hiddenExpired" hidden></button>
+    <div class="seg" role="group" aria-label="Show"><button id="segAll">All items</button><button id="segBoards">Boards</button></div>
+    <div id="allItems">
+      <div id="find" role="search" hidden>
+        <label for="search">Search</label>
+        <input type="search" id="search" placeholder="Product name or code" autocomplete="off" enterkeyhint="search">
+        <div id="filters" role="group" aria-label="Filter"></div>
+        <div class="sortrow"><label for="sort">Sort</label>
+          <select id="sort"><option value="expiry">Expiring first</option><option value="added">Newly added</option></select>
+          <button id="clear" hidden>Clear</button></div>
+        <p class="soft" id="shown" role="status"></p>
+        <button id="hiddenExpired" hidden></button>
+      </div>
+      <div id="lists"></div>
     </div>
-    <div id="lists"></div>
+    <div class="boards" id="boards" hidden></div>
   </section>
+  <section class="view" id="viewPage" hidden></section>
   <section class="view" id="viewSaved" aria-labelledby="hSaved" hidden>
     <h1 id="hSaved">Saved</h1>
     <div id="savedBody"></div>
@@ -278,118 +324,133 @@ deviceDark.addEventListener("change", showLook);
     <h1 id="hSettings">Settings</h1>
     <div class="panel"><h2>Look</h2>
       <div id="look" role="group" aria-label="Look"><div class="pair"><button data-set="light">Light</button><button data-set="dark">Dark</button></div><button id="warm" aria-label="Warm colours">Warm off</button></div></div>
-    <div class="panel"><h2>App version</h2><p id="versionText"></p><button id="checkUpdate">Check for a new version</button><p class="soft" id="updateText" role="status"></p></div>
+    <div class="panel"><h2>Reminders</h2><p id="remText"></p><button id="setReminders">Change reminders</button></div>
+    <div class="panel"><h2>Who is this for?</h2><p id="whoText"></p><button id="setWho">Change</button></div>
+    <div class="panel"><h2>Onboarding</h2><p class="soft">Uses a separate test list. Your items are not touched.</p><button id="startPreview">Preview onboarding</button></div>
     <div class="panel"><h2>Scanning</h2><p class="soft">If a scan goes wrong, this shows what the camera saw.</p><button id="lastReport">Last scan report</button></div>
-    <div class="panel"><h2>Your list</h2><p id="savedText"></p><p class="soft" id="where">Your items, photos and answers are saved only in this browser, on this phone. Clearing its browsing data deletes them.</p></div>
+    <div class="panel"><h2>App version</h2><p id="versionText"></p><button id="checkUpdate">Check for a new version</button><p class="soft" id="updateText" role="status"></p></div>
+    <div class="panel"><h2>Your list</h2><p id="savedText"></p><p class="soft" id="where">Items, photos and answers are saved only in this app, on this <span data-device></span>. Clearing the browser's data deletes them.</p></div>
   </section>
 </main>
 <div id="bar" role="status">
-  <div id="question" hidden><p id="askText"></p><div id="askButtons"></div></div>
-  <div id="toast" hidden><span class="sq" id="toastSquirrel" hidden></span><span id="toastText"></span><button id="toastUndo">Undo</button></div>
+  <div id="question" hidden><div class="talk"><span class="sq" id="askSquirrel"></span><p class="bubble" id="askText"></p></div><div class="answers" id="askButtons"></div><button class="quiet" id="askUndo">Undo</button></div>
+  <div id="toast" hidden><span class="sq" id="toastSquirrel" hidden></span><b id="toastText"></b><button id="toastUndo">Undo</button></div>
 </div>
 <nav id="tabs" aria-label="Main">
-  <button data-tab="Home"><svg viewBox="0 0 24 24"><path d="M4 11.5 12 4l8 7.5V20h-5.5v-5h-5v5H4z"/></svg>Home</button>
+  <button data-tab="Home"><span id="homeIcon"></span>Home</button>
   <button data-tab="Items"><svg viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01"/></svg>Items</button>
   <button id="scan"><i><svg viewBox="0 0 24 24"><path d="M4 8V4h4M16 4h4v4M20 16v4h-4M8 20H4v-4M7.5 9v6M10.5 9v6M13.5 9v6M16.5 9v6"/></svg></i>Scan</button>
   <button data-tab="Saved"><svg viewBox="0 0 24 24"><path d="M12 3v2.5M5 10c0-3 3-4.500 7-4.500s7 1.500 7 4.500zM6.500 10c0 5 2.500 8.500 5.500 10.500 3-2 5.500-5.500 5.500-10.500"/></svg>Saved</button>
   <button data-tab="Settings"><svg viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg>Settings</button>
 </nav>
 
-<dialog id="editor" aria-labelledby="editorTitle">
+<dialog id="editor" class="full" aria-labelledby="editorTitle">
   <form id="form" novalidate>
-    <h2 id="editorTitle"></h2>
-    <div class="field">
-      <label for="files">Photos of this item</label>
-      <input type="file" id="files" accept="image/*" multiple>
-      <p class="soft" id="filesHelp"></p>
-    </div>
+    <div class="row"><h1 id="editorTitle">Change date or name</h1><button type="button" id="cancel">Close</button></div>
+    <fieldset class="field"><legend>Expiry date</legend><div class="three" id="editThree"></div><p class="soft note">Leave the day empty if only a month and year are printed.</p></fieldset>
     <div class="field"><label for="name">Item name</label><input type="text" id="name" maxlength="80" autocomplete="off"></div>
-    <div class="field"><label for="type">Type</label><select id="type"></select></div>
-    <div id="addDate">
-      <fieldset id="dateBox"><legend>Expiry date</legend><div class="three" id="addThree"></div></fieldset>
-      <label class="check"><input type="checkbox" id="cant"> I can't read the date</label>
-    </div>
-    <p class="error" id="error" role="alert"></p>
-    <div class="buttons"><button type="button" id="cancel">Cancel</button><button class="main" id="saveItem">Save</button></div>
+    <div class="field"><label for="files">Add photos</label><input type="file" id="files" accept="image/*" multiple><p class="soft" id="filesHelp"></p></div>
+    <div class="stack sticky"><p class="error" id="error" role="alert"></p><button class="main" id="saveItem">Save</button></div>
   </form>
 </dialog>
 
-<dialog id="fix" aria-labelledby="fixTitle">
+<dialog id="photoWay" class="full" aria-labelledby="photoTitle">
+  <div class="row"><h1 id="photoTitle">Photo</h1><button data-close>Close</button></div>
+  <div class="talk"><span class="sq"></span><p class="bubble">Take one of the date side.</p></div>
+  <div class="stack pad"><button class="main" id="photoTake">Take a photo</button><button id="photoPick">Choose from gallery</button></div>
+</dialog>
+
+<dialog id="typing" class="full" aria-labelledby="typeTitle">
+  <form id="typeForm" novalidate>
+    <div class="row"><h1 id="typeTitle">Type</h1><button type="button" data-close>Close</button></div>
+    <div class="talk"><span class="sq"></span><p class="bubble" id="typeSay"></p></div>
+    <fieldset class="pad"><legend id="typeLegend">Expiry date</legend><div class="three" id="typeThree"></div>
+      <p class="soft note">Leave the day empty if only a month and year are printed.</p>
+      <div class="period" id="typePeriod" hidden><div><label for="lastsN">It lasts</label><input type="text" id="lastsN" inputmode="numeric" maxlength="3" autocomplete="off"></div><div><label for="lastsUnit">From that date</label><select id="lastsUnit"><option value="MONTH">months</option><option value="DAY">days</option><option value="YEAR">years</option></select></div></div></fieldset>
+    <button type="button" class="quiet" id="typeMade"></button>
+    <div class="field pad"><label for="tName">Item name</label><input type="text" id="tName" maxlength="80" autocomplete="off" placeholder="You can add this later"></div>
+    <div class="field"><label for="tBoard">Board</label><select id="tBoard"></select></div>
+    <div class="stack sticky"><p class="error" id="typeError" role="alert"></p><button class="main" id="typeSave">Save</button></div>
+  </form>
+</dialog>
+
+<dialog id="fix" class="full" aria-labelledby="fixTitle">
   <form id="fixForm" novalidate>
-    <h2 id="fixTitle">What is the expiry date?</h2>
-    <p class="field" id="fixName"></p>
-    <button type="button" id="mic">🎤 Say the date</button>
-    <p class="soft" id="micHelp">For example, "14 December 2027". Chrome sends your voice to Google to turn it into words. It's free.</p>
+    <div class="row"><h1 id="fixTitle"></h1><button type="button" id="fixCancel">Close</button></div>
+    <p class="soft" id="fixName"></p>
+    <div class="talk"><span class="sq" id="fixSquirrel"></span><p class="bubble" id="fixSay" role="status"></p></div>
     <div class="heard" id="heard" role="status" hidden>
       <p id="heardWords"></p>
       <div id="heardOk"><p class="date" id="heardDate"></p>
-        <div class="buttons"><button type="button" class="main" id="heardSave">Yes, save it</button><button type="button" id="heardNo">No, not that</button></div></div>
+        <button type="button" class="main" id="heardSave"></button></div>
     </div>
-    <fieldset style="margin-top:16px"><legend id="fixOr">Or type it</legend><div class="three" id="fixThree"></div>
-      <p class="soft">If the packet has only a month and year, leave the day as "None".</p></fieldset>
+    <div class="stack pad"><button type="button" id="mic">Say the date</button></div>
+    <p class="soft pad" id="micHelp"></p>
+    <fieldset style="margin-top:20px"><legend id="fixOr">Or type it</legend><div class="three" id="fixThree"></div>
+      <p class="soft note">Leave the day empty if only a month and year are printed.</p></fieldset>
     <p class="error" id="fixError" role="alert"></p>
-    <div class="buttons"><button type="button" class="wide" id="fixCant">Can't read it on the packet either</button>
-      <button type="button" id="fixCancel">Cancel</button><button class="main">Save typed date</button></div>
+    <div class="stack"><button id="fixSave">Use the typed date</button><button type="button" class="quiet" id="fixCant">I can't read it on the packet either</button></div>
   </form>
 </dialog>
 
-<dialog id="scanner" aria-labelledby="scanTitle">
-  <div class="row"><h2 id="scanTitle">Scan a packet</h2><button id="openReport">Scan report</button></div>
-  <div class="cam" id="cam"><video id="video" playsinline muted autoplay></video></div>
+<dialog id="scanner" class="full" aria-labelledby="scanTitle">
+  <div class="row"><h1 id="scanTitle">Scan</h1><button id="scanCancel">Close</button></div>
+  <div class="talk"><span class="sq" id="scanSquirrel"></span><p class="bubble" id="hint" role="status"></p></div>
+  <div class="cam pad" id="cam"><video id="video" playsinline muted autoplay></video></div>
   <div class="tools" id="tools"><button id="zoomOut" aria-label="Zoom out">−</button><span id="zoomNow"></span><button id="zoomIn" aria-label="Zoom in">+</button><button id="torch" aria-pressed="false">Torch</button><button id="nextCam">Switch camera</button></div>
-  <p id="hint" role="status"></p>
   <p class="soft" id="soFar"></p>
-  <button class="main" id="capture">Capture</button>
-  <div id="stuck" hidden><p id="stuckText"></p><button id="tryAgain" class="main" hidden>Try the camera again</button>
-    <button id="stuckSnap" class="main">Use my phone's camera</button>
-    <div class="three"><button id="stuckPhoto">Photo</button><button id="stuckType">Type</button><button id="stuckSay">Speak</button></div></div>
-  <div class="buttons"><button id="useFound" class="wide" hidden>Use what you found</button><button id="scanCancel" class="wide">Cancel</button></div>
+  <div class="stack pad"><button class="main" id="capture">Capture</button><button id="useFound" hidden>Use what you found</button><button class="quiet" id="cantFind">It can't find the date</button></div>
+  <div id="stuck" hidden><p id="stuckText"></p><div class="stack pad"><button id="tryAgain" class="main" hidden>Try the camera again</button>
+    <button id="stuckSnap">Use my <span data-device></span>'s camera</button></div>
+    <div class="ways"><button id="stuckPhoto">Gallery</button><button id="stuckType">Type</button><button id="stuckSay">Speak</button></div></div>
+  <button class="quiet" id="openReport">Scan report</button>
 </dialog>
 <input type="file" id="pick" accept="image/*" multiple hidden>
 <input type="file" id="snap" accept="image/*" capture="environment" hidden>
-<dialog id="crop" aria-labelledby="cropTitle">
-  <h2 id="cropTitle">Put the box around the date</h2>
+<dialog id="crop" class="full" aria-labelledby="cropTitle">
+  <div class="row"><h1 id="cropTitle">Box the date</h1><button id="cropCancel">Close</button></div>
   <div id="cropArea"><img id="cropImg" alt="Your photo"><div id="cropBox"><i data-c="nw"></i><i data-c="ne"></i><i data-c="sw"></i><i data-c="se"></i></div></div>
-  <p class="soft">Drag the corners. Include words like EXP or MFG if they are beside it.</p>
-  <div class="buttons"><button class="main wide" id="cropRead">Read this area</button><button id="cropWhole">Read whole photo</button><button id="cropAgain">Take it again</button><button class="wide" id="cropCancel">Cancel</button></div>
+  <p class="soft">Drag the corners around the date. Include words like EXP or MFG if they are beside it.</p>
+  <div class="stack pad"><button class="main" id="cropRead">Read this area</button><div class="two"><button id="cropWhole">Read whole photo</button><button id="cropAgain">Take it again</button></div></div>
 </dialog>
-<dialog id="report" aria-labelledby="reportTitle"><h2 id="reportTitle">Scan report</h2><p class="soft">Take a screenshot of this if scanning goes wrong. It stays on your phone.</p><pre id="reportText"></pre>
+<dialog id="report" aria-labelledby="reportTitle"><h2 id="reportTitle">Scan report</h2><p class="soft">Take a screenshot of this if scanning goes wrong. It stays on this <span data-device></span>.</p><pre id="reportText"></pre>
   <div class="buttons"><button id="reportCopy">Copy</button><button class="main" id="reportClose">Close</button></div></dialog>
-<dialog id="reading" aria-labelledby="readingText"><h2 id="readingText"></h2><p class="soft">This happens on your phone and can take a minute. Your photos aren't sent anywhere.</p><div class="buttons"><button id="readingCancel" class="wide">Cancel</button></div></dialog>
-<dialog id="confirm" aria-labelledby="confirmTitle">
-  <h2 id="confirmTitle"></h2>
-  <div id="confirmProof"></div>
-  <p class="date" id="confirmDate"></p>
-  <p class="soft" id="confirmHow"></p>
+<dialog id="reading" aria-labelledby="readingText"><h2 id="readingText"></h2><p class="soft">This happens on this <span data-device></span> and can take a minute. Your photos aren't sent anywhere.</p><div class="buttons"><button id="readingCancel" class="wide">Cancel</button></div></dialog>
+<dialog id="confirm" class="full" aria-labelledby="confirmTitle">
+  <div class="row"><h1 id="confirmTitle"></h1><button id="cCancel">Close</button></div>
+  <div class="talk"><span class="sq" id="confirmSquirrel"></span><p class="bubble" id="confirmSay"></p></div>
+  <div class="heard" id="confirmHeard"><p class="soft" id="confirmLabel">Expiry date</p><p class="date" id="confirmDate"></p><p class="soft" id="confirmHow"></p></div>
   <p class="warn" id="confirmWhy"></p>
+  <div id="confirmProof"></div>
   <div id="loose"></div>
-  <div class="field" style="margin-top:12px"><label for="cName">Item name</label><input type="text" id="cName" maxlength="80" autocomplete="off"><div id="suggest"></div></div>
-  <div class="field"><label for="cType">Type</label><select id="cType"></select></div>
-  <p class="error" id="cError" role="alert"></p>
-  <div class="buttons"><button class="main" id="cYes">Yes, save</button><button id="cNo">No, change the date</button>
-    <button class="wide" id="cMade" hidden>Type or say the made date</button><button class="wide" id="cMore">Take a photo of another side</button><button class="wide" id="cCrop">Crop around the date</button>
-    <button class="wide" id="cAsk">I can't read it. Save under "Ask me"</button><button class="wide" id="cCancel">Cancel</button></div>
+  <div class="field pad"><label for="cName">Item name</label><input type="text" id="cName" maxlength="80" autocomplete="off" placeholder="You can add this later"><div id="suggest"></div></div>
+  <div class="field"><label for="cType">Board</label><select id="cType"></select></div>
+  <div class="stack" id="confirmActs"><p class="error" id="cError" role="alert"></p><button class="main" id="cYes"></button><button id="cNo">No, change the date</button><button id="cSay">Say the date</button>
+    <button id="cMade" hidden>Type or say the made date</button><button id="cMore">Take a photo of another side</button><button id="cCrop">Draw a box around it</button><button id="cAsk">Save under "Ask me"</button></div>
 </dialog>
 
 <dialog id="viewer" aria-label="Photo with the date marked"><div id="viewerBody"></div><button id="viewerClose">Close</button></dialog>
 
 <script src="reader/dates.js"></script>
 <script src="store.js"></script>
+<script src="squirrel.js"></script>
 <script>
 "use strict";
 for (const b of document.querySelectorAll("#look [data-set]")) b.onclick = () => setLook({ theme: b.dataset.set });
 document.getElementById("warm").onclick = () => setLook({ warm: look.warm !== true });
 showLook();
 const MONTHS = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
-const TYPES = { "": "Type not set", food: "Food", masala: "Masala", medicine: "Medicine", other: "Other" };
 const MAX_PHOTOS = 5;
 const $ = id => document.getElementById(id);
-let items = [], rev = 0, undo = null, toastTimer, drawnOn = "";
+let items = [], boards = [], settings = {}, rev = 0, undo = null, toastTimer, drawnOn = "";
 
 function problem(text) { $("problem").textContent = text; $("problem").hidden = !text; }
 
 // ---- This phone ----
 const IPHONE = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+// Laptops and tablets say "device", phones say "phone".
+const DEVICE = /iPhone|Android.*Mobile/.test(navigator.userAgent) ? "phone" : "device";
+for (const e of document.querySelectorAll("[data-device]")) e.textContent = DEVICE;
 const INSTALLED = matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
 // Voice typing doesn't work in iPhone apps opened from the Home Screen, even though the browser says it exists.
 const CAN_SPEAK = ("webkitSpeechRecognition" in window || "SpeechRecognition" in window) && !(IPHONE && INSTALLED);
@@ -399,7 +460,7 @@ const TOO_OLD = IPHONE ? "Reading dates from photos needs iOS 16.4 or newer. Ple
 const call = Store.call;
 function accept(state) {
   // Replies can arrive out of order; never go back to an older list.
-  if (state.items && state.rev >= rev) { items = state.items.filter(i => i.gone !== "deleted"); rev = state.rev; render(); }
+  if (state.items && state.rev >= rev) { items = state.items.filter(i => i.gone !== "deleted"); rev = state.rev; boards = state.boards; settings = state.settings; render(); }
   problem("");
 }
 async function change(item, values, message) {
@@ -430,7 +491,7 @@ function show(date) {
 const two = n => String(n).padStart(2, "0");
 const plural = (n, word) => n + " " + word + (n === 1 ? "" : "s");
 function when(n) {
-  if (n < 0) return "Expired " + plural(-n, "day") + " ago";
+  if (n < 0) return plural(-n, "day") + " ago";
   if (n === 0) return "Expires today";
   return plural(n, "day") + " left";
 }
@@ -482,6 +543,23 @@ function el(tag, cls, text) {
   return e;
 }
 const nameOf = item => item.name || "New item";
+const btn = (text, action, cls = "") => { const b = el("button", cls, text); b.type = "button"; b.onclick = action; return b; };
+const put = (e, ...kids) => { e.append(...kids.filter(Boolean)); return e; };
+const ICONS = { Scan: '<path d="M4 8V4h4M16 4h4v4M20 16v4h-4M8 20H4v-4M7.500 9v6M10.500 9v6M13.500 9v6M16.500 9v6"/>', Photo: '<path d="M4 8h3.500L9 5.500h6L16.500 8H20v11H4z"/><circle cx="12" cy="13" r="3.500"/>',
+  Type: '<path d="M4 20l1-4L16 5l3 3L8 19zM14 7l3 3"/>', Speak: '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.500 11.500a6.500 6.500 0 0 0 13 0M12 18v3"/>', Reminder: '<path d="M6 16V11a6 6 0 0 1 12 0v5l1.500 2h-15zM10 20.500h4"/>',
+  Move: '<path d="M4 7h6l2 2h8v10H4zM9 14h6M13 12l2 2-2 2"/>', Edit: '<path d="M4 20l1-4L16 5l3 3L8 19z"/>', Delete: '<path d="M5 7h14M9 7V4.500h6V7M7 7l1 13h8l1-13"/>' };
+function icon(name) { const s = el("span"); s.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true">${ICONS[name]}</svg>`; return s.firstChild; }
+const iconBtn = (name, text, action, cls = "") => { const b = btn("", action, "ic " + cls); b.append(icon(name), text); return b; };
+function talk(pose, text) { const t = el("div", "talk"), s = el("span", "sq"); squirrel(s, pose); t.append(s, el("p", "bubble", text)); return t; }
+const boardOf = item => boards.some(b => b.id === item.board) ? item.board : "";
+const boardName = id => (boards.find(b => b.id === id) || { name: "Unsorted" }).name;
+function fillBoards(select, value) { select.replaceChildren(...boards.map(b => new Option(b.name, b.id)), new Option("Unsorted", "")); select.value = boards.some(b => b.id === value) ? value : ""; }
+function thumb(item) {
+  if (item.photos.length) { const i = el("img", "thumb"); i.src = photoUrl(item.photos[0]); i.alt = ""; return i; }
+  return el("i", "thumb", (item.name.trim()[0] || "?").toUpperCase());
+}
+const clock = time => new Date(2000, 0, 1, ...time.split(":").map(Number)).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+const sayReminder = x => `${x.days === 0 ? "On the day" : plural(x.days, "day") + " before"}, ${clock(x.time)}`;
 function button(text, item, action, cls) {
   const b = el("button", cls, text);
   b.setAttribute("aria-label", text + ": " + nameOf(item));
@@ -534,66 +612,56 @@ function proof(item) {
   return parts;
 }
 
-function card(item) {
-  const box = el("article", "item"), r = item.reading;
-  box.dataset.id = item.id;
-  box.append(el("h3", "", nameOf(item)));
-  const tags = el("div", "tags"), buttons = el("div", "buttons");
-  if (item.date) {
-    const n = daysLeft(item.date), state = n < 0 ? "expired" : n <= 30 ? "soon" : "";
-    box.append(el("p", "date", show(item.date)));
-    if (!item.gone) { if (state) box.classList.add(state); tags.append(el("span", "tag " + state, when(n))); }
-  }
-  tags.append(el("span", "tag", TYPES[item.type]));
-  if (item.date) tags.append(el("span", item.checked ? "tag" : "tag unchecked", item.checked ? "Checked" : "Not checked yet"));
+function row(item) {
+  const b = el("button", "rowitem"), words = el("span"); b.dataset.id = item.id;
+  const n = item.date ? daysLeft(item.date) : null, state = n === null ? "" : n < 0 ? "expired" : n <= 30 ? "soon" : "";
+  words.append(el("b", "", nameOf(item)), el("span", "soft", (item.date ? show(item.date) : "No date yet") + ", " + boardName(boardOf(item))));
+  const tag = item.gone ? el("span", "tag", item.gone === "used" ? "Used" : "Thrown away") : n === null ? el("span", "tag", isWaiting(item) ? "Read photos" : "Ask me") : !item.checked ? el("span", "tag unchecked", "Check date") : el("span", "tag " + state, when(n));
+  b.append(thumb(item), words, tag); b.onclick = () => openItem(item.id); return b;
+}
+function itemPage(id) {
+  const item = items.find(i => i.id === id); if (!item) return null;
+  const out = [], r = item.reading, n = item.date ? daysLeft(item.date) : null, state = n === null ? "" : n < 0 ? "expired" : n <= 30 ? "soon" : "";
+  const hero = el("div", "hero"), words = el("div"), tags = el("div", "tags");
+  words.append(el("h1", "", nameOf(item)), el("p", "date", item.date ? show(item.date) : "No date yet"), tags); words.style.minWidth = 0;
+  if (item.gone) tags.append(el("span", "tag", item.gone === "used" ? "Used" : "Thrown away"), el("span", "tag", { yes: "I helped", no: "I didn't help", expired: "Expired", early: "Went bad early", other: "Other" }[item.answer] || "Not answered"));
+  else if (n !== null) tags.append(el("span", "tag " + state, n < 0 ? "Expired " + when(n) : when(n)));
+  if (item.date && !item.checked) tags.append(el("span", "tag unchecked", "Not checked yet"));
   if (item.cant) tags.append(el("span", "tag", "Can't read the date"));
-  if (item.gone) tags.append(el("span", "tag", item.gone === "used" ? "Used" : "Thrown away"));
-  if (item.gone) tags.append(el("span", "tag", { yes: "The app helped", no: "The app didn't help", expired: "Expired", early: "Went bad early", other: "Other" }[item.answer] || "Not answered"));
-  box.append(tags);
-
-  if (item.needsReading && !item.gone) {
-    box.append(el("p", "warn", "New photos not read yet."));
-    box.append(button("Read the photos", item, () => readItem(item), "main"));
+  hero.append(thumb(item), words); out.push(hero);
+  if (item.gone) { out.push(put(el("div", "stack"), btn("Put back", () => change(item, { gone: null, answer: null, goneAt: null }, "Put back on the list")))); }
+  else {
+    if (n !== null && n < 0) out.push(talk("expired", "This one's date has passed. It happens."));
+    const acts = el("div", "stack pad"), used = (cls = "") => btn("I used it", () => remove(item, "used"), cls), thrown = (cls = "") => btn("Thrown away", () => remove(item, "thrown"), cls);
+    if (item.needsReading) acts.append(el("p", "warn", "New photos not read yet."), btn("Read the photos", () => readItem(item), item.date ? "" : "main"));
+    if (item.date && !item.checked) acts.append(el("p", "question", "Does this match the packet?"), btn("Yes, it matches", () => change(item, { checked: true }, "Date confirmed"), "main"), btn("No, change the date", () => openFix(item)));
+    if (!item.date) { acts.append(btn("Type or say the date", () => openFix(item), item.needsReading ? "" : "main")); if (!item.cant) acts.append(btn("Can't read it", () => change(item, { cant: true }, "Marked as can't read"))); }
+    const settled = item.date && item.checked;
+    if (settled && n < 0) acts.append(thrown("main"), used()); else acts.append(used(settled ? "main" : ""), thrown());
+    out.push(acts);
+    const menu = el("div", "menu"), entry = (name, text, side, action) => { const b = btn("", action); b.append(icon(name), text); if (side) b.append(el("span", "", side)); menu.append(b); };
+    entry("Reminder", "Reminders", item.reminders ? `${item.reminders.length} set` : "My usual", () => openReminders(item.id));
+    entry("Move", "Board", boardName(boardOf(item)), () => openMove(item.id));
+    entry("Edit", "Change date or name", "", () => openEditor(item));
+    entry("Delete", "Added by mistake? Delete", "", () => remove(item, "deleted"));
+    out.push(menu);
   }
-  if (r && r.status === "unclear" && !item.checked) box.append(el("p", "warn", r.reason));
-  if (item.checked && item.date && r && r.expiry && r.expiry !== item.date)
-    box.append(el("p", "warn", `The photo seems to say ${show(r.expiry)}, but I kept the date you gave.`));
-  if (item.note) box.append(el("p", "soft note", "From the photo: " + item.note));
-
+  if (r && r.status === "unclear" && !item.checked) out.push(el("p", "warn", r.reason));
+  if (item.checked && item.date && r && r.expiry && r.expiry !== item.date) out.push(el("p", "warn", `The photo seems to say ${show(r.expiry)}, but I kept the date you gave.`));
+  if (item.note) out.push(el("p", "soft pad", "From the photo: " + item.note));
   if (item.photos.length) {
     const t = el("div", "thumbs");
     item.photos.forEach((ref, i) => {
       const a = el("button"), img = el("img");
       a.setAttribute("aria-label", `Photo ${i + 1} of ${nameOf(item)}, open larger`);
       a.onclick = () => { const big = el("img"); big.src = photoUrl(ref); big.alt = `Photo ${i + 1} of ${nameOf(item)}`; big.style.cssText = "display:block;max-width:100%;max-height:70vh;margin:0 auto 14px"; $("viewerBody").replaceChildren(big); $("viewer").showModal(); };
-      img.src = photoUrl(ref); img.alt = "";
-      a.append(img); t.append(a);
+      img.src = photoUrl(ref); img.alt = ""; a.append(img); t.append(a);
     });
-    box.append(t);
+    out.push(el("h2", "", "Photos"), t);
   }
   const shown = proof(item);
-  if (shown.length && (item.checked || item.gone)) {
-    const d = el("details"); d.append(el("summary", "", "See where I looked"), ...shown); box.append(d);
-  } else box.append(...shown);
-
-  if (item.gone) {
-    buttons.append(button("Put back", item, () => change(item, { gone: null, answer: null, goneAt: null }, "Put back on the list")));
-  } else {
-    if (item.date && !item.checked) {
-      box.append(el("p", "question", "Does this match the packet?"));
-      buttons.append(button("Yes", item, () => change(item, { checked: true }, "Date confirmed"), "main"), button("No", item, () => openFix(item)));
-    } else if (item.date) buttons.append(button("Change date", item, () => openFix(item)));
-    else buttons.append(button("Type or say the date", item, () => openFix(item), "main"));
-    if (!item.date && !item.cant) buttons.append(button("Can't read it", item, () => change(item, { cant: true }, "Marked as can't read")));
-    const edit = button("Edit name, type or photos", item, () => openEditor(item));
-    if (buttons.children.length % 2 === 0) edit.className = "wide";
-    buttons.append(edit,
-      button("Used", item, () => remove(item, "used")),
-      button("Thrown away", item, () => remove(item, "thrown")));
-  }
-  buttons.append(button("Added by mistake? Delete", item, () => remove(item, "deleted"), "wide quiet"));
-  box.append(buttons);
-  return box;
+  if (shown.length) { const d = el("details"); d.open = !item.checked && !item.gone; d.append(el("summary", "", "See where I looked"), ...shown); out.push(d); }
+  return out;
 }
 
 // ---- Search, filter and sort ----
@@ -602,9 +670,6 @@ const FILTERS = [
   ["all", "All", () => true],
   ["soon", "Use soon", i => !!i.date && daysLeft(i.date) >= 0 && daysLeft(i.date) <= 30],
   ["expired", "Expired", i => !!i.date && daysLeft(i.date) < 0],
-  ["food", "Food", i => i.type === "food"],
-  ["masala", "Masala", i => i.type === "masala"],
-  ["medicine", "Medicine", i => i.type === "medicine"],
   ["ask", "Ask me", i => !i.date && !isWaiting(i)]
 ];
 const passes = (id, item) => FILTERS.find(f => f[0] === id)[2](item);
@@ -634,24 +699,22 @@ $("sort").onchange = () => render();
 $("clear").onclick = () => { clearFind(); $("search").focus(); };
 $("hiddenExpired").onclick = () => { $("search").value = ""; filter = "expired"; render(); $("lists").scrollIntoView({ block: "nearest" }); };
 
+const byDate = (a, b) => !a.date - !b.date || (a.date ? lastDay(a.date) - lastDay(b.date) : a.cant - b.cant) || a.name.localeCompare(b.name);
+const isExpired = i => passes("expired", i), isSoon = i => passes("soon", i);
 function render() {
   drawnOn = new Date().toDateString();
-  const lists = $("lists"), scroll = scrollY, inner = document.querySelector("main").scrollTop;
-  const open = new Set([...lists.querySelectorAll("details[open]")].map(d => d.id || d.closest(".item").dataset.id));
-  const byDate = (a, b) => !a.date - !b.date || (a.date ? lastDay(a.date) - lastDay(b.date) : a.cant - b.cant) || a.name.localeCompare(b.name);
+  const lists = $("lists"), main = document.querySelector("main"), inner = main.scrollTop;
+  const open = lists.querySelector("#gone") && lists.querySelector("#gone").open;
   const active = items.filter(i => !i.gone), query = $("search").value, sort = $("sort").value;
-  const dated = active.filter(i => i.date), found = active.filter(i => matches(i, query));
-  const list = found.filter(i => passes(filter, i)).sort(byDate);
-  const isExpired = i => passes("expired", i), isSoon = i => passes("soon", i);
-  // Used or thrown away items follow the search and the type filters, but are never "expired" or "soon".
-  const gone = ["soon", "expired", "ask"].includes(filter) ? [] : items.filter(i => i.gone && matches(i, query) && passes(filter, i));
+  const found = active.filter(i => matches(i, query)), list = found.filter(i => passes(filter, i)).sort(byDate);
+  // Used or thrown away items follow the search, but are never "expired" or "soon".
+  const gone = filter !== "all" ? [] : items.filter(i => i.gone && matches(i, query));
   const narrowed = filter !== "all" || !!query.trim();
 
-  $("summary").textContent = `${dated.filter(isExpired).length} expired, ${dated.filter(isSoon).length} expiring in the next 30 days, ` +
-    `${dated.filter(i => !i.checked).length} not checked yet, ${active.length - dated.length} without a date.`;
-  $("find").hidden = $("summary").hidden = !items.length;
+  $("find").hidden = !items.length;
   $("savedText").textContent = `${plural(active.length, "item")} on your list, ${items.length - active.length} used or thrown away.`;
-  renderHome(); renderSaved();
+  $("whoText").textContent = settings.who || "Not chosen yet"; $("remText").textContent = settings.reminders.map(sayReminder).join("; ") || "None set";
+  renderHome(); renderSaved(); renderBoards();
   for (const [id, text] of FILTERS) {
     const n = found.filter(i => passes(id, i)).length, b = filterButtons[id];
     b.setAttribute("aria-pressed", id === filter);
@@ -666,39 +729,25 @@ function render() {
   $("hiddenExpired").textContent = `${plural(missed, "expired item")} not shown. Tap to see ${missed === 1 ? "it" : "them"}.`;
 
   lists.replaceChildren();
-  if (!items.length) { lists.append(el("h2", "", "No items yet"), el("p", "", "Tap Scan below and show the camera the side of a packet where the dates are printed.")); return; }
-  const section = (id, title, part, empty) => {
-    // Empty headings help on the full list, but only get in the way once it is narrowed.
-    if (!part.length && (narrowed || !empty)) return;
-    const s = el("section"); s.id = id;
-    s.append(el("h2", "", `${title} (${part.length})`));
-    if (part.length) s.append(...part.map(card)); else s.append(el("p", "soft", empty));
-    lists.append(s);
-  };
-  if (!list.length && narrowed) {
-    const box = el("section"), b = el("button", "main", "Clear");
-    box.id = "nothing";
-    box.append(el("p", "", gone.length ? "Nothing on your list matches, but something you used or threw away does. See below." : "Nothing matches your search and filter."), b);
-    b.onclick = $("clear").onclick;
+  const section = (id, title, part) => { if (!part.length) return; const s = el("section"); s.id = id; s.append(el("h2", "", title), ...part.map(row)); lists.append(s); };
+  if (!active.length && !narrowed) lists.append(talk("", "No items yet. Tap Scan to add one."));
+  else if (!list.length) {
+    const box = el("section"); box.id = "nothing";
+    box.append(el("p", "", gone.length ? "Nothing on your list matches, but something you used or threw away does. See below." : "Nothing matches your search and filter."), btn("Clear", $("clear").onclick, "main"));
     lists.append(box);
   } else if (sort === "added") {
     section("newest", "Newly added", list.filter(i => i.added).sort((a, b) => Date.parse(b.added) - Date.parse(a.added)));
     section("noAdded", "Added date not known", list.filter(i => !i.added));
   } else {
     section("waiting", "New photos to read", list.filter(isWaiting));
-    section("expired", "Expired", list.filter(isExpired), "Nothing has expired.");
-    section("soon", "Next 30 days", list.filter(isSoon), "Nothing expires in the next 30 days.");
-    section("later", "Later", list.filter(i => i.date && !isExpired(i) && !isSoon(i)), "Nothing here.");
-    section("ask", "Ask me: date needed", list.filter(i => passes("ask", i)), "Every item has a date.");
+    section("expired", "Expired", list.filter(isExpired));
+    section("soon", "Use soon", list.filter(isSoon));
+    section("later", "Later", list.filter(i => i.date && !isExpired(i) && !isSoon(i)));
+    section("ask", "Ask me: date needed", list.filter(i => passes("ask", i)));
   }
-  if (gone.length) {
-    const d = el("details"); d.id = "gone";
-    d.append(el("summary", "", `Used or thrown away (${gone.length})`), ...gone.map(card));
-    lists.append(d);
-  }
-  for (const d of lists.querySelectorAll("details")) d.open = open.has(d.id || d.closest(".item").dataset.id);
-  scrollTo(0, scroll);
-  document.querySelector("main").scrollTop = inner;
+  if (gone.length) { const d = el("details"); d.id = "gone"; d.append(el("summary", "", `Used or thrown away (${gone.length})`), ...gone.map(row)); d.open = !!open; lists.append(d); }
+  if (pages.length && !pages.at(-1).still) drawPage();
+  main.scrollTop = inner;
 }
 
 function toast(text, onUndo, pose) {
@@ -711,27 +760,9 @@ function toast(text, onUndo, pose) {
 }
 $("toastUndo").onclick = () => { $("toast").hidden = true; if (undo) undo(); undo = null; };
 
-// ---- The squirrel, drawn for this app ----
-const SQUIRREL = `<svg viewBox="0 0 120 120" aria-hidden="true"><g class="sAll">
-<path d="M74 110c22 2 38-12 36-34-1-13-9-17-9-28 0-9 6-14 3-22-4-12-22-14-30-3-8 12 0 22 1 36 1 13-7 20-9 32z" fill="#b8622c"/><path d="M80 101c13-1 20-11 19-24-1-11-9-17-9-29 0-8 4-12 2-17" fill="none" stroke="#dd935a" stroke-width="7" stroke-linecap="round"/>
-<ellipse cx="54" cy="89" rx="25" ry="25" fill="#cf7a3f"/><ellipse cx="51" cy="93" rx="16" ry="19" fill="#fbe6cb"/>
-<ellipse cx="40" cy="112" rx="12" ry="5.500" fill="#b8622c"/><ellipse cx="66" cy="112" rx="12" ry="5.500" fill="#b8622c"/>
-<g class="sHead"><path d="M32 30 29 10q12 3 16 13zM72 30 75 10q-12 3-16 13z" fill="#b8622c"/><path d="M35 25 33 16q6 2 8 7zM69 25 71 16q-6 2-8 7z" fill="#f3b98d"/>
-<path d="M52 18c17 0 28 10 28 25S68 68 52 68 24 58 24 43s11-25 28-25z" fill="#cf7a3f"/><path d="M52 47c9-5 21-3 22 4 0 9-10 15-22 15s-22-6-22-15c1-7 13-9 22-4z" fill="#fbe6cb"/>
-<g class="sCheek"><circle cx="70" cy="54" r="10" fill="#fbe6cb"/><path d="M66 60q5 2 9-1" fill="none" stroke="#dfb68c" stroke-width="2" stroke-linecap="round"/></g>
-<circle cx="32" cy="51" r="4" fill="#f2a88a" opacity=".7"/><circle cx="72" cy="51" r="4" fill="#f2a88a" opacity=".7"/>
-<g class="sEyes"><circle cx="41" cy="41" r="5" fill="#2b1a10"/><circle cx="63" cy="41" r="5" fill="#2b1a10"/><circle cx="42.500" cy="39" r="1.700" fill="#fff"/><circle cx="64.500" cy="39" r="1.700" fill="#fff"/></g>
-<path class="sHappy" d="M36 42q5-6 10 0M58 42q5-6 10 0" fill="none" stroke="#2b1a10" stroke-width="3" stroke-linecap="round"/>
-<path d="M48.500 49h7l-3.500 4z" fill="#2b1a10" stroke="#2b1a10" stroke-linejoin="round"/><path d="M46 56q3 3 6-1 3 4 6 1" fill="none" stroke="#2b1a10" stroke-width="2" stroke-linecap="round"/></g>
-<g class="sAcorn"><path d="M43 85c0 9 5 13 9 15 4-2 9-6 9-15z" fill="#e0a254"/><path d="M41 85c0-6 5-9 11-9s11 3 11 9z" fill="#7a4a21"/><path d="M52 77v-4" stroke="#7a4a21" stroke-width="3" stroke-linecap="round"/></g>
-<path class="sRest" d="M33 79q2 10 11 11" fill="none" stroke="#b8622c" stroke-width="8" stroke-linecap="round"/><path d="M73 79q-3 10-13 11" fill="none" stroke="#b8622c" stroke-width="8" stroke-linecap="round"/>
-<g class="sWave"><path d="M35 80Q20 77 15 62" fill="none" stroke="#b8622c" stroke-width="9" stroke-linecap="round"/><circle cx="14" cy="59" r="6" fill="#cf7a3f"/></g></g></svg>`;
-// pose: "" (sitting), yes, no, next or wave. Drawing it again restarts the movement.
-function squirrel(host, pose = "") { host.className = "sq " + pose; host.innerHTML = SQUIRREL; }
-
 // ---- After an item is used or thrown away ----
 const QUESTIONS = {
-  used: ["Did the app help you use this in time?", [["yes", "Yes"], ["no", "No"], ["skip", "Skip"]]],
+  used: ["Did I help you use this in time?", [["yes", "Yes"], ["no", "No"], ["skip", "Skip"]]],
   thrown: ["What happened?", [["expired", "Expired"], ["early", "Went bad early"], ["other", "Other"], ["skip", "Skip"]]]
 };
 const REPLY = { yes: ["yes", "Yay! One more saved."], no: ["no", "Thanks for telling me."], expired: ["next", "It happens. Next time!"], early: ["next", "That's a pity. Next time!"], other: ["wave", "Okay, all done."], skip: ["wave", "Okay, all done."] };
@@ -743,165 +774,320 @@ async function remove(item, gone) {
   if (gone === "deleted") { toast("Deleted", undoAll); return; }
   const [text, choices] = QUESTIONS[gone];
   clearTimeout(toastTimer); $("toast").hidden = true;
-  $("askText").textContent = `${nameOf(item)}: ${text[0].toLowerCase()}${text.slice(1)}`;
-  $("askButtons").replaceChildren(...choices.map(([value, label]) => { const b = el("button", "", label); b.onclick = async () => {
+  $("askText").textContent = text; squirrel($("askSquirrel"));
+  $("askButtons").className = "answers" + (choices.length > 3 ? " four" : "");
+  $("askButtons").replaceChildren(...choices.map(([value, label]) => btn(label, async () => {
     $("question").hidden = true;
-    try { accept(await call("/api/change", { id, values: { answer: value } })); toast(REPLY[value][1], undoAll, REPLY[value][0]); } catch (e) { problem(e.message); }
-  }; return b; }), Object.assign(el("button", "quiet", "Undo"), { onclick: undoAll }));
-  $("question").hidden = false;
+    try { accept(await call("/api/change", { id, values: { answer: value } })); toast(REPLY[value][1], undoAll, REPLY[value][0]); if (pages.length && pages.at(-1).id === id) goBack(); } catch (e) { problem(e.message); }
+  })));
+  $("askUndo").onclick = undoAll; $("question").hidden = false;
 }
 
-// ---- Tabs ----
-let tab = "Home"; const scrolls = {};
-function openTab(name, top) {
-  const main = document.querySelector("main"); scrolls[tab] = main.scrollTop; tab = name;
+// ---- Tabs and pages ----
+let tab = "Home", pages = []; const scrolls = {}, mainEl = document.querySelector("main");
+$("homeIcon").innerHTML = HOME_ICON;
+function showView(name) {
   for (const v of document.querySelectorAll(".view")) v.hidden = v.id !== "view" + name;
+  document.body.classList.toggle("welcoming", name === "First");
+  const v = $("view" + name); v.classList.remove("enter"); void v.offsetWidth; v.classList.add("enter");
+}
+function openTab(name, top) {
+  problem("");
+  if (!pages.length && tab) scrolls[tab] = mainEl.scrollTop;
+  // Leaves any open pages, and keeps the phone's Back button in step.
+  if (pages.length) { const n = pages.length; pages = []; history.go(-n); }
+  tab = name; showView(name);
   for (const b of document.querySelectorAll("#tabs [data-tab]")) b.dataset.tab === name ? b.setAttribute("aria-current", "page") : b.removeAttribute("aria-current");
   if (name === "Settings") { $("versionText").textContent = "Version " + APP_VERSION; $("updateText").textContent = ""; }
-  main.scrollTop = top ? 0 : scrolls[name] || 0;
+  if (name === "Home") { homeSaid = ""; renderHome(); }
+  mainEl.scrollTop = top ? 0 : scrolls[name] || 0;
 }
 for (const b of document.querySelectorAll("#tabs [data-tab]")) b.onclick = () => openTab(b.dataset.tab, b.dataset.tab === tab);
 $("homeSaved").onclick = () => openTab("Saved", true);
-function openList(which, id) {
-  $("search").value = ""; $("sort").value = "expiry"; filter = which; render(); openTab("Items", true);
-  const c = id && document.querySelector(`.item[data-id="${id}"]`); if (c) { c.scrollIntoView({ block: "start" }); c.tabIndex = -1; c.focus({ preventScroll: true }); }
+// A page opens on top of its tab. The phone's own Back button closes it. "still" pages have boxes to fill in, so they are not redrawn.
+function openPage(draw, more = {}) {
+  problem("");
+  if (pages.length) pages.at(-1).scroll = mainEl.scrollTop; else scrolls[tab] = mainEl.scrollTop;
+  pages.push({ draw, ...more }); history.pushState({ n: pages.length }, ""); showView("Page"); drawPage(); mainEl.scrollTop = 0;
 }
+function drawPage() {
+  const p = pages.at(-1), body = p.draw(); if (!body) { goBack(); return; }
+  const under = pages.length > 1 ? "Back" : tab;
+  $("viewPage").replaceChildren(btn("‹ " + (p.from || under), goBack, "back"), ...body);
+}
+const goBack = () => history.back();
+addEventListener("popstate", e => {
+  const n = (e.state && e.state.n) || 0; if (n >= pages.length) return;
+  pages.length = n;
+  if (n) { showView("Page"); drawPage(); mainEl.scrollTop = pages.at(-1).scroll || 0; } else { const at = scrolls[tab] || 0; openTab(tab); mainEl.scrollTop = at; }
+});
+history.replaceState({ n: 0 }, "");
+const openItem = id => openPage(() => itemPage(id), { id });
+function openList(which) { clearFind(); filter = which; itemsAs("all"); render(); openTab("Items", true); }
+
+// ---- Boards ----
+let showing = "all";
+function itemsAs(which) { showing = which; $("segAll").setAttribute("aria-pressed", which === "all"); $("segBoards").setAttribute("aria-pressed", which === "boards"); $("allItems").hidden = which !== "all"; $("boards").hidden = which !== "boards"; }
+$("segAll").onclick = () => itemsAs("all"); $("segBoards").onclick = () => itemsAs("boards"); itemsAs("all");
+const inBoard = id => items.filter(i => !i.gone && boardOf(i) === id).sort(byDate);
+function renderBoards() {
+  const make = (id, name) => {
+    const list = inBoard(id), soon = list.filter(isSoon).length, over = list.filter(isExpired).length, b = el("button", "board"), pics = el("span"), info = el("span", "info"), tags = el("span", "tags");
+    const seen = [...list].sort((x, y) => !x.photos.length - !y.photos.length).slice(0, 3); pics.className = "pics n" + seen.length; pics.append(...seen.map(thumb)); if (!seen.length) pics.append(el("i", "thumb", ""));
+    if (soon) tags.append(el("span", "tag soon", soon + " soon")); if (over) tags.append(el("span", "tag expired", over + " expired")); if (list.length && !soon && !over) tags.append(el("span", "tag", "All fine"));
+    info.append(el("b", "", name), el("span", "soft", plural(list.length, "item")), tags); b.append(pics, info); b.dataset.board = id; b.onclick = () => openBoard(id); return b;
+  };
+  $("boards").replaceChildren(...boards.map(b => make(b.id, b.name)), ...(inBoard("").length ? [make("", "Unsorted")] : []), btn("+ New board", () => nameBoard(), "new"));
+}
+const openBoard = id => openPage(() => {
+  if (id && !boards.some(b => b.id === id)) return null;
+  const list = inBoard(id), soon = list.filter(isSoon).length, out = [el("h1", "", boardName(id)), el("p", "soft", plural(list.length, "item") + (soon ? `, ${soon} expiring soon` : ""))], rows = el("div", "pad");
+  rows.append(...list.map(row)); if (!list.length) rows.append(el("p", "", "Nothing here yet. Open an item and tap Board to move it here.")); out.push(rows);
+  if (id) { const m = el("div", "menu"), entry = (name, text, action) => { const b = btn("", action); b.append(icon(name), text); m.append(b); }; entry("Edit", "Rename board", () => nameBoard(id)); entry("Delete", "Delete board", () => dropBoard(id)); out.push(m); }
+  return out;
+}, { from: tab === "Items" ? "Boards" : "" });
+function nameBoard(id, then) {
+  openPage(() => {
+    const f = el("div", "field pad"), l = el("label", "", "Board name"), i = el("input"), error = el("p", "error"); i.type = "text"; i.id = l.htmlFor = "boardName"; i.maxLength = 30; i.autocomplete = "off"; i.value = id ? boardName(id) : ""; f.append(l, i, error);
+    const save = btn("Save", async () => { try { const s = await call("/api/board", { op: id ? "rename" : "add", id, name: i.value }); accept(s); if (then) await then(s.board); goBack(); toast(id ? "Board renamed" : "Board added"); } catch (e) { error.textContent = e.message; } }, "main");
+    i.onkeydown = e => { if (e.key === "Enter") save.click(); };
+    return [el("h1", "", id ? "Rename board" : "Name your board"), f, put(el("div", "stack"), save, btn("Cancel", goBack))];
+  }, { still: true });
+  $("boardName").focus();
+}
+function dropBoard(id) {
+  const name = boardName(id), n = inBoard(id).length;
+  openPage(() => [el("h1", "", `Delete "${name}"?`), talk("next", n ? `${n === 1 ? "Its item is" : `Its ${n} items are`} safe. ${n === 1 ? "It moves" : "They move"} to Unsorted.` : "It's empty, so nothing else changes."),
+    put(el("div", "stack pad"), btn("Delete the board", async () => {
+      try {
+        const s = await call("/api/board", { op: "delete", id }); accept(s); history.go(-2);
+        toast("Board deleted", async () => { try { accept(await call("/api/board", { op: "restore", id, name, at: s.at, items: s.moved })); } catch (e) { problem(e.message); } });
+      } catch (e) { problem(e.message); }
+    }, "main"), btn("Keep it", goBack))], { still: true });
+}
+const openMove = id => openPage(() => {
+  const item = items.find(i => i.id === id); if (!item) return null;
+  const now = boardOf(item), s = el("div", "stack pad");
+  for (const [b, name] of [...boards.map(b => [b.id, b.name]), ["", "Unsorted"]]) s.append(btn(name + (b === now ? " (now)" : ""), async () => { if (b !== now) await change(item, { board: b }, "Moved to " + name); goBack(); }));
+  s.append(btn("+ New board", () => nameBoard("", async b => { accept(await call("/api/change", { id, values: { board: b } })); })));
+  return [el("h1", "", `Move ${nameOf(item)} to`), s];
+});
+
+// ---- Reminder choices ----
+function openReminders(id) {
+  const item = id && items.find(i => i.id === id), list = structuredClone(item && item.reminders || settings.reminders);
+  openPage(() => {
+    const box = el("div"), error = el("p", "error"), add = btn("+ Add another reminder", () => { list.push({ days: 1, time: "09:00" }); draw(); });
+    const draw = () => {
+      box.replaceChildren(...list.map((x, k) => {
+        const p = el("div", "panel"), f = el("div", "field"), num = el("div", "num"), n = el("input", "n"), t = el("input"), l = el("label", "", "Time");
+        n.type = "number"; n.min = 0; n.max = 999; n.inputMode = "numeric"; n.value = x.days; n.style.textAlign = "center"; n.setAttribute("aria-label", "Days before it expires"); n.oninput = () => { x.days = n.value === "" ? NaN : Number(n.value); };
+        const step = (text, by, name) => { const b = btn(text, () => { x.days = Math.min(999, Math.max(0, (x.days || 0) + by)); n.value = x.days; }); b.setAttribute("aria-label", name); return b; };
+        num.append(step("−", -1, "Fewer days"), n, step("+", 1, "More days")); f.append(el("label", "", "Days before it expires"), num);
+        t.type = "time"; t.value = x.time; t.oninput = () => { x.time = t.value; }; l.append(t);
+        p.append(f, put(el("div", "field"), l), btn("Remove this reminder", () => { list.splice(k, 1); draw(); }, "quiet")); return p;
+      }));
+      if (!list.length) box.append(el("p", "pad", "No reminders.")); add.hidden = list.length >= 5;
+    };
+    draw();
+    const save = async values => { try { if (item) accept(await call("/api/change", { id, values })); else accept(await call("/api/settings", values)); goBack(); toast("Saved"); } catch (e) { error.textContent = "Check the days and time. Days must be a whole number, 0 to 999."; } };
+    return [el("h1", "", item ? "Reminders for " + nameOf(item) : "Reminders"), el("p", "soft", item ? `${item.date ? `Expires ${show(item.date)}. ` : ""}Times use this ${DEVICE}'s time zone.` : `These are used for new items. You can change them for any item. Times use this ${DEVICE}'s time zone.`),
+      el("p", "warn", "Notifications are coming in the next update. Your choices are saved for then."), box,
+      put(el("div", "stack pad"), add, error, btn("Save", () => save({ reminders: list }), "main"), item && item.reminders && btn("Use my usual reminders", () => save({ reminders: null })))];
+  }, { still: true });
+}
+$("setReminders").onclick = () => openReminders();
+const WHO = ["PG", "Flatmates", "Family", "Just me"];
+async function setWho(who) { try { accept(await call("/api/settings", { who })); return true; } catch (e) { problem(e.message); return false; } }
+$("setWho").onclick = () => openPage(() => [el("h1", "", "Who is this for?"), put(el("div", "two pad"), ...WHO.map(w => { const b = btn(w, async () => { if (await setWho(w)) goBack(); }); b.setAttribute("aria-pressed", w === settings.who); if (w === settings.who) b.classList.add("main"); return b; }))]);
 
 function counts() {
   const of = (gone, answer) => items.filter(i => i.gone === gone && (answer === undefined || (answer === null ? !i.answer || i.answer === "skip" : i.answer === answer))).length;
   return { saved: of("used", "yes"), used: of("used"), notHelped: of("used", "no"), usedNone: of("used", null), thrown: of("thrown"), expired: of("thrown", "expired"), early: of("thrown", "early"), other: of("thrown", "other"), thrownNone: of("thrown", null) };
 }
 function line(text, tag, cls, action) { const b = el("button", "line"); b.append(el("span", "", text), el("span", "tag " + cls, tag)); b.onclick = action; return b; }
+let homeSaid = "";
 function renderHome() {
-  const live = items.filter(i => !i.gone), dated = live.filter(i => i.date).sort((a, b) => lastDay(a.date) - lastDay(b.date)), soon = dated.filter(i => passes("soon", i)), over = dated.filter(i => passes("expired", i)), asks = live.filter(i => passes("ask", i)), n = counts().saved;
-  if (!$("homeSquirrel").firstChild) squirrel($("homeSquirrel"));
-  $("hello").textContent = !live.length ? "Hello! Tap Scan below to add your first packet." : soon.length ? `${plural(soon.length, "item")} to use in the next 30 days.` : "Nothing expires in the next 30 days.";
-  $("homeSavedN").textContent = n; $("homeSavedText").textContent = (n === 1 ? "item" : "items") + " saved in time";
+  const live = items.filter(i => !i.gone), dated = live.filter(i => i.date).sort(byDate), soon = dated.filter(isSoon), over = dated.filter(isExpired), asks = live.filter(i => passes("ask", i) || isWaiting(i)), n = counts().saved, next = soon[0], left = next && daysLeft(next.date);
+  const [pose, text] = !live.length ? ["wave", items.length ? "Hi! Tap Scan to add a packet." : "Hi! Tap Scan to add your first packet."] : next ? ["soon", `${nameOf(next)} expires ${left ? "in " + plural(left, "day") : "today"}. Use it soon?`] : over.length ? ["expired", `${nameOf(over.at(-1))}'s date has passed. It happens.`] : ["", "Nothing expires in the next 30 days."];
+  // The squirrel only reacts again when there is something new to say.
+  if (homeSaid !== pose + text) { homeSaid = pose + text; $("hello").textContent = text; squirrel($("homeSquirrel"), pose); }
+  $("homeSavedN").textContent = n; $("homeSavedText").textContent = (n === 1 ? "item" : "items") + " saved in time"; $("homeSaved").hidden = !items.length;
   const box = $("homeSoon"); box.replaceChildren();
   if (!live.length) return;
-  box.append(el("h2", "", "Expires soon"));
-  if (soon.length) box.append(...soon.slice(0, 5).map(i => line(nameOf(i), when(daysLeft(i.date)), "soon", () => openList("all", i.id)))); else box.append(el("p", "soft", "Nothing in the next 30 days."));
+  if (soon.length) box.append(el("h2", "", "Expires soon"), ...soon.slice(0, 5).map(i => line(nameOf(i), when(daysLeft(i.date)), "soon", () => openItem(i.id))));
   if (soon.length > 5) box.append(line("See all of them", String(soon.length), "", () => openList("soon")));
   if (over.length || asks.length) box.append(el("h2", "", "Needs a look"));
   if (over.length) box.append(line("Already expired", String(over.length), "expired", () => openList("expired")));
-  if (asks.length) box.append(line("Date needed", String(asks.length), "", () => openList("ask")));
+  if (asks.length) box.append(line("Date needed", String(asks.length), "", () => openList(asks.some(i => passes("ask", i)) ? "ask" : "all")));
 }
+let savedSaid = "";
 function renderSaved() {
-  const c = counts(), box = $("savedBody"), top = el("div", "panel hello"), s = el("span", "sq"), words = el("div"); squirrel(s);
-  words.append(el("p", "date", `${plural(c.saved, "item")} saved in time`), el("p", "soft", "Only your \"Yes\" answers are counted here."));
-  top.append(s, words);
+  const c = counts(), box = $("savedBody"), said = JSON.stringify(c); if (said === savedSaid) return; savedSaid = said;
   const table = (title, total, rows) => { const p = el("div", "panel"), d = el("dl", "counts"); d.append(el("dt", "total", title), el("dd", "total", total)); for (const [t, n] of rows) d.append(el("dt", "", t), el("dd", "", n)); p.append(d); return p; };
-  box.replaceChildren(top,
-    table("Used", c.used, [["The app helped", c.saved], ["The app didn't help", c.notHelped]]),
+  box.replaceChildren(talk("", `${plural(c.saved, "item")} saved in time.${c.saved ? " Lovely!" : ""}`), el("p", "soft pad", "Only your \"Yes\" answers count as saved."),
+    table("Used", c.used, [["I helped", c.saved], ["I didn't help", c.notHelped]]),
     table("Thrown away", c.thrown, [["Expired", c.expired], ["Went bad early", c.early], ["Other", c.other]]),
     table("Not answered", c.usedNone + c.thrownNone, [["Used", c.usedNone], ["Thrown away", c.thrownNone]]),
-    el("p", "soft pad", "Your answers stay on this phone, in this browser. They are never sent anywhere."));
+    el("p", "soft pad", `Your answers stay on this ${DEVICE}.`));
+}
+
+// ---- First visit: asleep, awake, first packet, days left, who, where things live ----
+let welcoming = false;
+function ways() { const w = el("div", "ways"); w.append(iconBtn("Photo", "Photo", openPhoto), iconBtn("Type", "Type", () => { packet = null; byHand(false); })); if (CAN_SPEAK) w.append(iconBtn("Speak", "Speak", () => { packet = null; byHand(true); })); return w; }
+$("homeWays").append(ways());
+function showTip() {
+  $("tip").hidden = !IPHONE || INSTALLED || !!items.length || welcoming;
+  $("tip").textContent = "iPhone: before adding items, tap Share, then Add to Home Screen, and open it from there. Otherwise Safari may delete your list if you don't open this page for a while.";
+}
+async function endWelcome() { welcoming = false; try { accept(await call("/api/settings", { first: true })); } catch (e) { problem(e.message); } openTab("Home", true); showTip(); }
+function welcome(awake) {
+  welcoming = true; showView("First");
+  const box = el("div", "first"), scene = btn("", null, "scene"), tree = el("span"), sheet = el("div", "sheet"), one = el("div"), two = el("div", "off"), wakeBtn = btn("Tap to wake me up", null, "main");
+  const addFirst = () => two.replaceChildren(el("h1", "", "Add your first packet"), iconBtn("Scan", "Scan", openScanner, "main"), ways());
+  scene.setAttribute("aria-label", "Wake the squirrel"); scene.append(tree); wakeBtn.id = "wake"; scene.id = "scene"; tree.id = "tree";
+  one.append(el("p", "soft", "This squirrel looks after your packets."), wakeBtn);
+  // On iPhone, Safari and the Home Screen app keep separate lists, so this has to come before the first packet.
+  if (IPHONE && !INSTALLED) {
+    const steps = el("ul", "where"); steps.append(el("li", "", "1. Tap Share, the square with an arrow."), el("li", "", "2. Tap Add to Home Screen."), el("li", "", "3. Open me from there."));
+    two.append(el("h1", "", "First, keep me close"), steps, btn("Stay in Safari for now", () => { addFirst(); two.className = "in"; }));
+  } else addFirst();
+  sheet.append(one, two); box.append(btn("Skip", endWelcome, "quiet skip"), scene, sheet); $("viewFirst").replaceChildren(box);
+  const wake = sleepyTree(tree, () => { one.className = "off"; two.className = "in"; scene.append(el("span", "hi", "Hi!")); scene.setAttribute("aria-label", "The squirrel is awake"); try { sessionStorage.setItem("awake", "1"); } catch (e) {} });
+  scene.onclick = wakeBtn.onclick = wake; if (awake) { wake(); wake(); }
+}
+function step(n, pose, title, say, body, main) {
+  showView("First");
+  const s = el("div", "step"), top = el("div", "row"), bar = el("div", "prog"), fill = el("i"), sq = el("span", "sq big"), grow = el("div", "grow"); fill.style.width = n / 4 * 100 + "%"; bar.append(fill); bar.setAttribute("role", "progressbar"); bar.setAttribute("aria-label", `Step ${n} of 4`);
+  top.append(bar, btn("Skip", endWelcome, "quiet")); squirrel(sq, pose); s.append(top, sq, el("h1", "", title), el("p", "say", say), ...body, grow, put(el("div", "stack"), main)); $("viewFirst").replaceChildren(s); mainEl.scrollTop = 0;
+}
+function afterFirst(date) {
+  const n = date ? daysLeft(date) : 0;
+  step(2, date ? "save" : "next", !date ? "Saved under \"Ask me\"" : n < 0 ? "Expired " + when(n) : when(n), date ? "Saved! I'll keep an eye on it." : "We can add the date later.", [], btn("Next", askWho, "main"));
+}
+const askWho = () => step(3, "", "Who is this for?", "You can change this in Settings.", [put(el("div", "two pad"), ...WHO.map(w => btn(w, async () => { if (await setWho(w)) keepClose(); })))], null);
+function keepClose() {
+  const add = !IPHONE && !INSTALLED && /Android/.test(navigator.userAgent), store = `Your items and photos stay in this app, on this ${DEVICE}.`, body = [];
+  if (add) { const u = el("ul", "where"), li = el("li"); li.append(el("b", "", "In Chrome: "), "tap ⋮, then Add to Home screen."); u.append(li); body.push(u, el("p", "soft", store)); }
+  body.push(el("p", "warn pad", "Clearing the browser's data deletes them."));
+  step(4, "next", add ? "Keep me close" : "Where your items live", add ? "Add this app to your Home Screen." : store, body, btn("Done", endWelcome, "main"));
 }
 
 // ---- Day / month / year boxes ----
 function datePicker(host, prefix) {
-  const make = (id, text, list) => {
-    const d = el("div"), l = el("label", "", text), s = el("select");
-    s.id = l.htmlFor = prefix + id;
-    s.append(...list.map(([v, t]) => new Option(t, v)));
-    d.append(l, s); host.append(d);
-    return s;
-  };
-  const day = make("Day", "Day", [["", "None"], ...Array.from({ length: 31 }, (_, i) => [two(i + 1), i + 1])]);
-  const month = make("Month", "Month", [["", "Choose"], ...MONTHS.map((m, i) => [two(i + 1), m])]);
-  const year = make("Year", "Year", [["", "Choose"], ...Array.from({ length: 31 }, (_, i) => [String(2020 + i), 2020 + i])]);
+  const boxes = [["Day", "DD", 2], ["Month", "MM", 2], ["Year", "YYYY", 4]].map(([id, hintText, len]) => {
+    const l = el("label", "", id), i = el("input"); i.type = "text"; i.inputMode = "numeric"; i.placeholder = hintText; i.maxLength = len; i.autocomplete = "off"; i.id = l.htmlFor = prefix + id;
+    const d = el("div"); d.append(l, i); host.append(d); return i;
+  });
+  const [day, month, year] = boxes;
+  boxes.forEach((b, k) => { b.oninput = () => { b.value = b.value.replace(/\D/g, ""); if (b.value.length === b.maxLength && boxes[k + 1] && document.activeElement === b) boxes[k + 1].focus(); }; });
   return {
-    clear() { day.value = month.value = year.value = ""; },
-    blank: () => !day.value && !month.value && !year.value,
+    clear() { for (const b of boxes) b.value = ""; },
+    set(date) { this.clear(); if (date) [year.value, month.value, day.value] = [...date.split("-"), ""].slice(0, 3); },
+    focus() { day.focus(); },
+    blank: () => boxes.every(b => !b.value),
     // Gives { date } or { error, at }.
     read() {
-      const y = year.value, m = month.value, d = day.value;
-      if (!m) return { error: "Choose the month.", at: month };
-      if (!y) return { error: "Choose the year.", at: year };
-      if (d && Number(d) > new Date(y, Number(m), 0).getDate()) return { error: `${MONTHS[m - 1]} ${y} does not have a day ${Number(d)}.`, at: day };
-      return { date: y + "-" + m + (d ? "-" + d : "") };
+      const d = Number(day.value), m = Number(month.value), y = Number(year.value);
+      if (!month.value) return { error: "Type the month, 1 to 12.", at: month };
+      if (m < 1 || m > 12) return { error: "The month must be 1 to 12.", at: month };
+      if (year.value.length !== 4 || y < 2000 || y > 2099) return { error: "Type the full year, such as 2027.", at: year };
+      if (day.value && (d < 1 || d > new Date(y, m, 0).getDate())) return { error: `${MONTHS[m - 1]} ${y} does not have a day ${d}.`, at: day };
+      return { date: y + "-" + two(m) + (day.value ? "-" + two(d) : "") };
     }
   };
 }
-const addPicker = datePicker($("addThree"), "add"), fixPicker = datePicker($("fixThree"), "fix");
+const editPicker = datePicker($("editThree"), "edit"), fixPicker = datePicker($("fixThree"), "fix"), typePicker = datePicker($("typeThree"), "type");
 
-// ---- Add or edit an item, with photos ----
+// ---- Change an item ----
 let editing = null, busy = false;
-$("type").append(...Object.entries(TYPES).map(([v, t]) => new Option(t, v)));
-const roomFor = item => MAX_PHOTOS - (item ? item.photos.filter(p => p.startsWith("mine/")).length : 0);
-
+const roomFor = item => MAX_PHOTOS - item.photos.filter(p => p.startsWith("mine/")).length;
 function openEditor(item) {
-  editing = item;
-  const room = roomFor(item);
-  $("editorTitle").textContent = item ? "Edit item" : "Add item";
+  editing = item; const room = roomFor(item);
   $("files").value = ""; $("files").disabled = room === 0;
-  $("filesHelp").textContent = room === 0 ? "This item already has 5 added photos." :
-    `Choose up to ${plural(room, "photo")}, such as the front, back, cap or bottom.` + (item ? "" : " With photos, you can leave the rest empty.");
-  $("name").value = item ? item.name : "";
-  $("type").value = item ? item.type : "";
-  $("addDate").hidden = !!item;
-  addPicker.clear(); $("cant").checked = false; $("dateBox").disabled = false;
-  $("error").textContent = "";
-  $("editor").showModal();
+  $("filesHelp").textContent = room === 0 ? "This item already has 5 added photos." : `Choose up to ${plural(room, "photo")}, such as the front, back, cap or bottom.`;
+  $("name").value = item.name; editPicker.set(item.date); $("error").textContent = ""; $("editor").showModal();
 }
 $("cancel").onclick = () => $("editor").close();
 $("editor").addEventListener("cancel", e => { if (busy) e.preventDefault(); });
-$("cant").onchange = () => { $("dateBox").disabled = $("cant").checked; };
-
 $("form").onsubmit = async e => {
   e.preventDefault();
   if (busy) return;
   const fail = (text, at) => { $("error").textContent = text; if (at) at.focus(); };
-  const name = $("name").value.trim(), type = $("type").value, files = [...$("files").files], room = roomFor(editing);
+  const files = [...$("files").files], room = roomFor(editing), values = { name: $("name").value.trim() }, id = editing.id;
   if (files.length > room) return fail(`You can add ${plural(room, "photo")} here, but you chose ${files.length}.`, $("files"));
-  if (!name && !files.length && !(editing && !editing.name)) return fail("Type the item name, or choose photos.", $("name"));
-  const values = { name, type };
-  if (!editing) {
-    values.cant = $("cant").checked;
-    if (!values.cant && !(addPicker.blank() && files.length)) {
-      const got = addPicker.read();
-      if (got.error) return fail(got.error, got.at);
-      values.date = got.date; values.checked = true;
-    }
-  }
+  if (!editPicker.blank()) {
+    const got = editPicker.read(); if (got.error) return fail(got.error, got.at);
+    if (got.date !== editing.date) Object.assign(values, { date: got.date, checked: true, cant: false });
+  } else if (editing.date) return fail("Type the date, or put the old one back.");
   busy = true; $("saveItem").disabled = $("cancel").disabled = true; $("saveItem").textContent = "Saving…"; fail("");
   try {
     const small = [];
     // Open every photo first, so a bad one is caught before anything is saved.
-    for (const f of files) {
-      try { small.push(await shrink(f)); }
-      catch (err) { throw new Error(`"${f.name}" can't be opened. Please choose another photo.`); }
-    }
-    let state = editing ? await call("/api/change", { id: editing.id, values }) : await call("/api/add", { values });
-    const id = editing ? editing.id : state.id;
-    accept(state);
-    editing = items.find(i => i.id === id);
+    for (const f of files) { try { small.push(await shrink(f)); } catch (err) { throw new Error(`"${f.name}" can't be opened. Please choose another photo.`); } }
+    accept(await call("/api/change", { id, values }));
     let saved = 0;
     try { for (const f of small) { accept(await call("/api/photo?item=" + encodeURIComponent(id), f)); saved++; } }
-    catch (err) {
-      $("files").value = ""; editing = items.find(i => i.id === id); $("addDate").hidden = true;
-      throw new Error(`Saved ${saved} of ${files.length} photos. ${err.message} Choose the missing photos again.`);
-    }
+    catch (err) { $("files").value = ""; throw new Error(`Saved ${saved} of ${files.length} photos. ${err.message} Choose the missing photos again.`); }
     $("editor").close();
-    // A new item must never vanish behind a search or filter left on from before.
-    if (id === state.id && !(matches(editing, $("search").value) && passes(filter, editing))) clearFind();
     toast(files.length ? `Saved with ${plural(files.length, "photo")}` : "Saved");
     if (files.length) setTimeout(() => readItem(items.find(i => i.id === id)), 0);
   } catch (err) { fail(err.message); }
   finally { busy = false; $("saveItem").disabled = $("cancel").disabled = false; $("saveItem").textContent = "Save"; }
 };
+for (const b of document.querySelectorAll("[data-close]")) b.onclick = () => b.closest("dialog").close();
+
+// ---- Photo and Type ----
+function openPhoto() { packet = null; squirrel($("photoWay").querySelector(".sq"), "photo"); $("photoWay").showModal(); }
+$("photoTake").onclick = () => { $("snap").value = ""; $("snap").click(); };
+$("photoPick").onclick = () => { $("pick").value = ""; $("pick").click(); };
+let madeOnly = false;
+function drawTyping() {
+  $("typeSay").textContent = madeOnly ? "When was it made, and how long does it last?" : "What date is on the packet?";
+  $("typeLegend").textContent = madeOnly ? "Made or packed date" : "Expiry date"; $("typePeriod").hidden = !madeOnly;
+  $("typeMade").textContent = madeOnly ? "It has an expiry date after all" : "There's no expiry, only a made date"; $("typeSave").textContent = madeOnly ? "Work out the expiry" : "Save";
+}
+function openTyping() {
+  madeOnly = false; typePicker.clear(); $("lastsN").value = ""; $("tName").value = ""; fillBoards($("tBoard"), pages.length && pages.at(-1).board || ""); $("typeError").textContent = "";
+  drawTyping(); squirrel($("typing").querySelector(".sq"), "type"); $("typing").showModal();
+}
+$("typeMade").onclick = () => { madeOnly = !madeOnly; $("typeError").textContent = ""; drawTyping(); };
+$("typeForm").onsubmit = async e => {
+  e.preventDefault(); if (busy) return;
+  const fail = (text, at) => { $("typeError").textContent = text; if (at) at.focus(); }, got = typePicker.read(), name = $("tName").value.trim(), board = $("tBoard").value;
+  if (got.error) return fail(got.error, got.at);
+  if (madeOnly) {
+    const n = Number($("lastsN").value);
+    if (!(Number.isInteger(n) && n > 0)) return fail("Type how long it lasts, such as 24 months.", $("lastsN"));
+    if (Date.parse(got.date.length > 7 ? got.date : got.date + "-01") > Date.now()) return fail("The made date can't be in the future.");
+    // Worked-out dates always go through the check screen.
+    packet = Object.assign(newPacket(), { name, board }); $("typing").close();
+    openConfirm({ item: null, shots: [], found: { ...NOTHING, made: got.date, ...Dates.workOut(got.date, { n, unit: $("lastsUnit").value }), how: "worked" } }); return;
+  }
+  busy = true; $("typeSave").disabled = true;
+  try { const s = await call("/api/add", { values: { name, board, date: got.date, checked: true } }); accept(s); $("typing").close(); saved(s.id, got.date, true); keepSafe(); }
+  catch (err) { fail(err.message); } finally { busy = false; $("typeSave").disabled = false; }
+};
+// Every new item ends here.
+function saved(id, date, isNew) {
+  const now = items.find(i => i.id === id);
+  if (welcoming) { afterFirst(date); return; }
+  if (isNew && !(matches(now, $("search").value) && passes(filter, now))) clearFind();
+  toast(date ? `Saved. ${daysLeft(date) < 0 ? "Expired " : ""}${when(daysLeft(date))}` : 'Saved under "Ask me"', null, date ? "save" : "next");
+}
 
 // ---- Type or say a date ----
-let fixing = null, heardDate = null, listener = null, fixDone = null;
-function openFix(item, done, made) {
-  $("fixTitle").textContent = made ? "What is the made or packed date?" : "What is the expiry date?"; $("fixCant").hidden = !!made;
-  fixDone = done || null; fixing = item; heardDate = null;
-  $("fixName").textContent = nameOf(item);
-  $("heard").hidden = true; $("fixError").textContent = "";
-  fixPicker.clear();
-  $("mic").hidden = $("micHelp").hidden = !CAN_SPEAK;
+let fixing = null, heardDate = null, listener = null, fixDone = null, speaking = false;
+function openFix(item, done, made, speak) {
+  fixDone = done || null; fixing = item; heardDate = null; speaking = !!speak;
+  $("fixTitle").textContent = speak ? "Speak" : made ? "Made date" : "Expiry date"; $("fixCant").hidden = !!made;
+  $("fixName").textContent = item.name || ""; $("heard").hidden = true; $("fixError").textContent = "";
+  $("fixSay").textContent = made ? "When was it made or packed?" : speak ? "Tap the button and say the date." : "What date is on the packet?";
+  squirrel($("fixSquirrel"), speak ? "speak" : "type");
+  fixPicker.set(!made && !speak && item.date || "");
+  $("mic").hidden = $("micHelp").hidden = !CAN_SPEAK; $("mic").className = speak ? "main" : "";
   $("micHelp").textContent = `For example, "14 December 2027". Your voice is sent to ${IPHONE ? "Apple" : "Google"} to turn it into words. It's free.`;
-  $("fixOr").textContent = CAN_SPEAK ? "Or type it" : "Type the date";
+  $("fixOr").textContent = CAN_SPEAK ? "Or type it" : "Type the date"; $("heardSave").textContent = speak ? "Check this date" : "Yes, use this date";
   $("fix").showModal();
 }
 async function saveFix(date) {
@@ -920,14 +1106,14 @@ $("fixCancel").onclick = () => $("fix").close();
 $("fixCant").onclick = async () => { if (fixDone) { const done = fixDone; $("fix").close(); done(null); return; } if (await change(fixing, { date: null, checked: false, cant: true }, "Marked as can't read")) $("fix").close(); else $("fixError").textContent = $("problem").textContent; };
 $("fix").onclose = () => { if (listener) listener.abort(); };
 $("heardSave").onclick = () => { if (heardDate) saveFix(heardDate); };
-$("heardNo").onclick = () => { heardDate = null; $("heard").hidden = true; $("mic").focus(); };
 
 function heard(words) {
   heardDate = spokenDate(words);
   $("heardWords").textContent = `I heard: "${words}"` + (heardDate ? "" : ". That isn't a full date I can use. Say the day, month and full year, or type it.");
   $("heardOk").hidden = !heardDate;
   if (heardDate) $("heardDate").textContent = show(heardDate);
-  $("heard").hidden = false;
+  $("heard").hidden = false; $("mic").className = heardDate || !speaking ? "" : "main";
+  $("fixSay").textContent = heardDate ? "Did I hear that right?" : "Could you say it again?"; squirrel($("fixSquirrel"), heardDate ? "speak" : "notfound");
 }
 $("mic").onclick = () => {
   if (listener) { listener.stop(); return; }
@@ -936,7 +1122,7 @@ $("mic").onclick = () => {
   listener = say;
   say.lang = "en-IN"; say.interimResults = false; say.maxAlternatives = 1;
   heardDate = null; $("heard").hidden = true; $("fixError").textContent = "";
-  $("mic").textContent = "Listening… tap to stop";
+  $("mic").textContent = "Listening. Tap to stop"; $("fixSay").textContent = "I'm listening. Say the date."; squirrel($("fixSquirrel"), "speak");
   say.onresult = e => { if (listener === say) { got = true; heard(e.results[0][0].transcript); } };
   say.onerror = e => {
     if (e.error === "aborted") { got = true; return; }
@@ -948,7 +1134,7 @@ $("mic").onclick = () => {
   };
   say.onend = () => {
     if (listener === say) listener = null;
-    $("mic").textContent = "🎤 Say the date";
+    $("mic").textContent = heardDate ? "Say it again" : "Say the date"; if (!got) $("fixSay").textContent = "Could you say it again?";
     if (!got && $("fix").open) $("fixError").textContent = "I didn't catch that. Try again, or type the date.";
   };
   try { say.start(); } catch (e) { say.onend(); }
@@ -1057,7 +1243,7 @@ const stopped = e => e.message === "stopped";
 
 // Everything seen of one packet so far. Photos of different sides are put together here.
 let packet = null;
-const newPacket = item => ({ item: item || null, shots: [], looks: [], name: "", type: "" });
+const newPacket = item => ({ item: item || null, shots: [], looks: [], name: "", board: "" });
 function conclude(p) {
   const found = Dates.decide(p.looks);
   // Print around a rim is cut off in each photo, so try joining photos. This only ever asks, it never decides.
@@ -1167,12 +1353,11 @@ const drop = shots => { const saved = new Set(photoUrls.values()); for (const s 
 
 // ---- Confirm screen: nothing is saved with a date until the person says yes here ----
 let conf = null;
-$("cType").append(...Object.entries(TYPES).map(([v, t]) => new Option(t, v)));
 function openConfirm({ item, shots, found, given }) {
   const names = bestNames(shots);
   conf = { item, shots, found, date: given || found.expiry, given: !!given, busy: false };
   $("cName").value = item && item.name ? item.name : packet && packet.name || names.first;
-  $("cType").value = item ? item.type : packet && packet.type || "";
+  fillBoards($("cType"), item ? boardOf(item) : packet && packet.board || "");
   $("suggest").replaceChildren(...(item && item.name ? [] : names.list.filter(t => t !== $("cName").value)).map(t => {
     const b = el("button", "", t); b.setAttribute("aria-label", "Use the name " + t); b.onclick = () => { $("cName").value = t; }; return b; }));
   $("cError").textContent = "";
@@ -1181,15 +1366,18 @@ function openConfirm({ item, shots, found, given }) {
 function drawConfirm() {
   const { found, shots, date, given, item } = conf;
   const box = given ? null : boxFrom(found.box, found.box && shots[found.box.side], found.how === "worked" ? "Made date" : "Expiry date");
-  conf.box = box;
-  $("confirmTitle").textContent = date ? "Does this match the packet?" : "I need your help with the date";
+  conf.box = box; const choices = !date && found.loose.length, wantsMade = !date && !choices && !!found.period;
+  $("confirmTitle").textContent = date ? "Check the date" : "No date yet";
+  $("confirmSay").textContent = date ? "Is this date right? Please check it against the packet." : choices ? "I found a date. Which one is it?" : wantsMade ? `It lasts ${found.span || ""}. When was it made?`.replace("  ", " ") : "I can't see the expiry date. Can you help?";
+  const pose = date ? "photo" : "notfound"; if (conf.pose !== pose) { conf.pose = pose; squirrel($("confirmSquirrel"), pose); }
   const p = el("div", "proof"), left = el("div"), right = el("div");
   if (box) { left.append(boxedPhoto(box, "Photo with the date marked")); right.append(zoomView(box, "Zoomed-in " + box.label.toLowerCase()), el("p", "soft", box.label + ", zoomed in")); p.append(left, right); }
   else if (shots.length) { const t = el("div", "thumbs"); for (const s of shots) { const i = el("img"); i.src = photoUrl(s.url); i.alt = "Your photo"; const b = el("button"); b.setAttribute("aria-label", "Crop this photo"); b.onclick = () => { keepName(); $("confirm").close(); openCrop(s, true); }; b.append(i); t.append(b); } p.className = ""; p.append(t); }
   $("confirmProof").replaceChildren(p);
-  $("confirmDate").textContent = date ? "Expires: " + show(date) : "";
+  $("confirmDate").textContent = date ? show(date) : ""; $("confirmLabel").hidden = !date;
   $("confirmHow").textContent = given ? "This is the date you gave." : found.how === "worked" && date ? found.working + "." : found.made ? "Made: " + show(found.made) + "." : "";
   if (date && date.length === 7) $("confirmHow").textContent = ($("confirmHow").textContent + ` Only the month is printed, so I'm using its last day, ${lastDay(date).getDate()} ${show(date)}.`).trim();
+  $("confirmHeard").hidden = !date && !$("confirmHow").textContent;
   let why = date ? "" : found.reason;
   if (!date && found.place) why += ` The packet says to look at the ${found.place}. Please take a photo there.`;
   if (!date && Dates.ROUND.includes(found.place)) why += " If the print goes around the rim, take 2 or 3 overlapping photos.";
@@ -1206,30 +1394,31 @@ function drawConfirm() {
     };
     return c;
   }));
-  $("cYes").textContent = date ? "Yes, save" : "Type or say the date";
-  $("cMade").hidden = !!date || !found.period; $("cMore").hidden = !!date || !!item; $("cCrop").hidden = !!date || !shots.length;
-  $("cMore").textContent = found.place ? `Take a photo of the ${found.place}` : "Take a photo of another side"; $("cMore").className = found.place ? "main wide" : "wide";
-  $("cNo").hidden = !date; $("cAsk").hidden = !!(item && item.checked);
+  $("cYes").textContent = date ? "Yes, save" : "Type the date"; $("cYes").className = wantsMade || !date && found.place ? "" : "main"; $("cSay").hidden = !!date || !CAN_SPEAK;
+  $("cMade").hidden = !!date || !found.period; $("cMade").className = wantsMade ? "main" : ""; $("cMore").hidden = !!date || !!item; $("cCrop").hidden = !!date || !shots.length;
+  $("confirmActs").classList.toggle("sticky", !!date);
+  $("cMore").textContent = found.place ? `Take a photo of the ${found.place}` : "Take a photo of another side"; $("cMore").className = found.place && !wantsMade ? "main" : "";
+  $("cNo").hidden = !date; $("cAsk").hidden = !!date || !!(item && item.checked);
 }
-const keepName = () => { if (packet) { packet.name = $("cName").value; packet.type = $("cType").value; } };
+const keepName = () => { if (packet) { packet.name = $("cName").value; packet.board = $("cType").value; } };
 $("cMore").onclick = () => { keepName(); $("confirm").close(); openScanner(true); };
 $("cCrop").onclick = () => { keepName(); const s = conf.shots[0]; $("confirm").close(); openCrop(s, true); };
-$("cMade").onclick = () => openFix({ name: $("cName").value.trim() || "New item" }, date => {
+$("cMade").onclick = () => openFix({ name: $("cName").value.trim() }, date => {
   if (!date) return;
   if (Date.parse(date.length > 7 ? date : date + "-01") > Date.now()) { $("cError").textContent = "The made date can't be in the future."; return; }
   conf.found = { ...conf.found, made: date, ...Dates.workOut(date, conf.found.period), how: "worked", box: null, loose: [], reason: "" }; conf.date = conf.found.expiry; drawConfirm();
 }, true);
-const changeDate = () => openFix({ name: $("cName").value.trim() || "New item" }, date => {
+const changeDate = speak => openFix({ name: $("cName").value.trim() }, date => {
   if (!date) { finish(null); return; }
   conf.date = date; conf.given = true; drawConfirm();
-});
+}, false, speak === true);
+$("cSay").onclick = () => { changeDate(true); $("mic").click(); };
 async function finish(date) {
   if (conf.busy) return;
-  const name = $("cName").value.trim(), type = $("cType").value, { shots, found } = conf;
-  if (!name) { $("cError").textContent = "Type the item name, or tap one of the suggestions."; $("cName").focus(); return; }
+  const name = $("cName").value.trim(), board = $("cType").value, { shots, found } = conf;
   conf.busy = true; $("cError").textContent = ""; for (const b of ["cYes", "cNo", "cAsk", "cCancel"]) $(b).disabled = true;
   try {
-    const values = { name, type, date, checked: !!date, cant: false };
+    const values = { name, board, date, checked: !!date, cant: false };
     // If a photo fails to save, trying again must not make a second item.
     let id = conf.item ? conf.item.id : conf.made;
     if (id) accept(await call("/api/change", { id, values }));
@@ -1250,14 +1439,12 @@ async function finish(date) {
       if (!date) accept(await call("/api/change", { id, values: { date: null, checked: false } }));
     }
     const isNew = !conf.item; $("confirm").close(); drop(packet ? packet.shots : shots); conf = null; packet = null;
-    const now = items.find(i => i.id === id);
-    if (isNew && !(matches(now, $("search").value) && passes(filter, now))) clearFind();
-    toast(date ? `Saved. ${when(daysLeft(date))}` : 'Saved under "Ask me"');
+    saved(id, date, isNew);
   } catch (e) { $("cError").textContent = e.message; if (conf) conf.busy = false; }
   finally { for (const b of ["cYes", "cNo", "cAsk", "cCancel"]) $(b).disabled = false; }
 }
 $("cYes").onclick = () => conf.date ? finish(conf.date) : changeDate();
-$("cNo").onclick = changeDate;
+$("cNo").onclick = () => changeDate();
 $("cAsk").onclick = () => finish(null);
 $("cCancel").onclick = () => { $("confirm").close(); if (packet) drop(packet.shots.filter(s => !s.ref)); packet = null; };
 $("confirm").addEventListener("cancel", e => { if (conf && conf.busy) e.preventDefault(); });
@@ -1271,7 +1458,8 @@ const STUCK_AFTER = 8000, CAMERA = "expiry-tracker-camera";
 let scan = null, wantCam = "";
 try { wantCam = localStorage.getItem(CAMERA) || ""; } catch (e) {}
 const hint = text => { if ($("hint").textContent !== text) $("hint").textContent = text; };
-function showStuck(text) { $("stuckText").textContent = text; $("stuck").hidden = false; }
+function showStuck(text) { $("stuckText").textContent = text; $("stuck").hidden = false; $("cantFind").hidden = true; squirrel($("scanSquirrel"), "notfound"); }
+const CANT_FIND = "I can't find the date yet. Tap Capture, or use your phone's own camera, which often focuses better.".replace("phone", DEVICE);
 
 // ---- Scan report: what happened, in words that fit in a screenshot ----
 let report = {};
@@ -1303,7 +1491,7 @@ async function openScanner(more) {
   if (!CAN_READ) { problem(TOO_OLD); return; }
   newReport("live scan");
   if (!$("scanner").open) $("scanner").showModal();
-  $("scanTitle").textContent = packet.shots.length ? "Another side" : "Scan a packet";
+  $("scanTitle").textContent = packet.shots.length ? "Another side" : "Scan"; squirrel($("scanSquirrel"), "scan");
   await startCamera();
 }
 async function startCamera() {
@@ -1312,7 +1500,7 @@ async function startCamera() {
   const s = scan = { started: 0, busy: false, prev: null, best: 0, sharp: 0, stream: null, timer: 0, advice: "", adviceTill: 0, frame: null, frames: [], took: false };
   for (const b of ["stuck", "useFound", "tools"]) $(b).hidden = true;
   $("soFar").textContent = ""; $("cam").classList.remove("good"); $("cam").hidden = false; $("capture").hidden = false; $("capture").disabled = true; hint("Starting the camera…");
-  $("stuckSay").hidden = !CAN_SPEAK; $("tryAgain").hidden = true;
+  $("stuckSay").hidden = !CAN_SPEAK; $("tryAgain").hidden = true; $("cantFind").hidden = false; $("stuckSnap").hidden = DEVICE !== "phone";
   const size = { width: { ideal: 2560 }, height: { ideal: 1440 } };
   try {
     if (!navigator.mediaDevices) throw new Error("none");
@@ -1326,7 +1514,7 @@ async function startCamera() {
     // The person can capture straight away, even while the text reader is still loading.
     $("capture").disabled = false; s.started = performance.now(); s.timer = setInterval(() => tick(s), 150);
     s.reader = false;
-    downloadReader(n => { if (scan === s) hint(`Getting the text reader, first time only (28 MB): ${n}%`); }).then(() => ask({})).then(a => { s.reader = true; report.threads = a.threads; if (scan === s) { s.started = performance.now(); hint("Point the camera at the date"); } },
+    downloadReader(n => { if (scan === s) hint(`Getting the text reader, first time only (28 MB): ${n}%`); }).then(() => ask({})).then(a => { s.reader = true; report.threads = a.threads; if (scan === s) { s.started = performance.now(); hint("Find EXP, Expiry or Best before. Hold it in the frame."); } },
       e => { if (scan === s && !stopped(e)) { report.error = e.message; hint("The text reader could not start"); $("tryAgain").hidden = false; showStuck(e.message); } });
   } catch (e) {
     if (camera) camera.then(c => c.getTracks().forEach(t => t.stop()), () => {});
@@ -1388,7 +1576,7 @@ function tick(s) {
   const v = $("video"); if (scan !== s || document.hidden || !v.videoWidth || s.took) return;
   const now = performance.now();
   if (s.reader && now - s.started > STUCK_AFTER && $("stuck").hidden) {
-    const f = Dates.decide(packet.looks); showStuck("I can't find the date yet. Tap Capture, or use your phone's own camera, which often focuses better.");
+    const f = Dates.decide(packet.looks); showStuck(CANT_FIND);
     $("useFound").hidden = !(f.loose.length || f.made || f.period);
   }
   s.sharp = sharpness(v, v.videoWidth, v.videoHeight, s); s.best = Math.max(s.best, s.sharp);
@@ -1443,15 +1631,13 @@ $("capture").onclick = capture;
 const NOTHING = { made: null, expiry: null, how: "", box: null, loose: [], reason: "", working: "", place: null };
 function byHand(speak) {
   const p = packet; closeScanner();
-  openFix({ name: "New item" }, given => { if (p && p.shots.length) { packet = p; showPacket(p, given); } else openConfirm({ item: null, shots: [], found: { ...NOTHING, reason: "No date yet." }, given }); });
+  if (!speak && !(p && p.shots.length)) { openTyping(); return; }
+  openFix({ name: "" }, given => { if (p && p.shots.length) { packet = p; showPacket(p, given); } else openConfirm({ item: null, shots: [], found: { ...NOTHING, reason: "" }, given }); }, false, speak);
   if (speak) $("mic").click();
 }
+$("cantFind").onclick = () => showStuck(CANT_FIND);
 $("scan").onclick = openScanner;
 $("tryAgain").onclick = startCamera;
-$("wayPhoto").onclick = () => { packet = null; $("stuckPhoto").click(); };
-$("wayType").onclick = () => { packet = null; byHand(false); };
-$("waySay").onclick = () => { packet = null; byHand(true); };
-$("waySay").hidden = !CAN_SPEAK;
 $("scanCancel").onclick = () => { const had = packet && packet.shots.length && packet.looks.length && $("scanTitle").textContent === "Another side"; closeScanner(); if (had) showPacket(packet); else packet = null; };
 $("scanner").addEventListener("cancel", () => stopScan());
 $("useFound").onclick = () => { closeScanner(); showPacket(packet); };
@@ -1459,13 +1645,16 @@ $("stuckType").onclick = () => byHand(false);
 $("stuckSay").onclick = () => byHand(true);
 $("stuckPhoto").onclick = () => { $("pick").value = ""; $("pick").click(); };
 $("stuckSnap").onclick = () => { stopScan(); $("snap").value = ""; $("snap").click(); };
-for (const id of ["pick", "snap"]) $(id).onchange = () => { const f = [...$(id).files]; if (f.length) { closeScanner(); readFiles(f); } };
+for (const id of ["pick", "snap"]) $(id).onchange = () => { const f = [...$(id).files]; if (f.length) { closeScanner(); $("photoWay").close(); readFiles(f); } };
 // The camera turns off when you leave, and comes back when you return.
 document.addEventListener("visibilitychange", () => { if (document.hidden) stopScan(); else if ($("scanner").open && !scan) startCamera(); });
 
 // ---- Settings and new versions ----
 const APP_VERSION = "3";
 $("lastReport").onclick = () => openReport(true);
+$("startPreview").onclick = async () => { try { sessionStorage.removeItem("awake"); } catch (e) {} await Store.wipeTest(); location.href = location.pathname + "?preview=1"; };
+$("leavePreview").onclick = async () => { try { sessionStorage.removeItem("awake"); } catch (e) {} await Store.wipeTest(); location.href = location.pathname; };
+$("preview").hidden = !Store.PREVIEW;
 $("checkUpdate").onclick = async () => {
   $("updateText").textContent = "Checking…";
   try {
@@ -1486,18 +1675,22 @@ async function refresh() {
   } catch (e) { problem(e.message); }
 }
 async function begin() {
-  accept(await call("/api/items")); openTab("Home");
+  accept(await call("/api/items"));
+  let awake = false; try { awake = sessionStorage.getItem("awake") === "1"; } catch (e) {}
+  // Only someone with an empty list who hasn't been welcomed meets the sleeping squirrel.
+  if (!items.length && !settings.first) welcome(awake); else openTab("Home");
   if ((await call("/api/items")).items.some(i => i.gone === "deleted")) accept(await call("/api/purge"));
   setInterval(refresh, 30000);
   document.addEventListener("visibilitychange", refresh);
-  if (IPHONE && !INSTALLED && !items.length) {
-    $("tip").textContent = "iPhone: before adding items, tap Share, then Add to Home Screen, and open it from there. Otherwise Safari may delete your list if you don't open this page for a while.";
-    $("tip").hidden = false;
-  }
+  showTip();
   if ("serviceWorker" in navigator) {
     await navigator.serviceWorker.register("sw.js"); await navigator.serviceWorker.ready;
     // One reload on the first visit lets the text reader run faster.
-    if (!IPHONE && !crossOriginIsolated && !items.length && !document.querySelector("dialog[open]") && !sessionStorage.getItem("reloaded")) { sessionStorage.setItem("reloaded", "1"); location.reload(); }
+    const waking = () => $("tree") && $("tree").classList.contains("waking");
+    if (!IPHONE && !crossOriginIsolated && !sessionStorage.getItem("reloaded")) {
+      while (waking()) await new Promise(y => setTimeout(y, 200));
+      if (!items.length && !document.querySelector("dialog[open]")) { sessionStorage.setItem("reloaded", "1"); location.reload(); }
+    }
   }
 }
 // Ask the browser not to clear the list when the phone runs low on space.

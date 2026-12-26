@@ -3,9 +3,20 @@
 const photoUrls = new Map();  // photo name -> address the page can show
 const Store = (() => {
   const TYPES = ["", "food", "masala", "medicine", "other"], MAX = 5;
+  // "Preview onboarding" uses its own list, so it can never touch real items.
+  const TEST = "expiry-tracker-test", PREVIEW = new URLSearchParams(location.search).has("preview"), NAME = PREVIEW ? TEST : "expiry-tracker";
+  const BOARDS = [["medicine", "Medicine"], ["food", "Food"], ["masala", "Masala"], ["cosmetics", "Cosmetics"], ["grocery", "Grocery"]];
+  const blank = () => ({ rev: 0, items: [] });
+  // Lists from version 2 have a type but no boards. Nothing is removed: the type stays, and the board is added beside it.
+  function upgrade(state) {
+    state.boards ||= BOARDS.map(([id, name]) => ({ id, name }));
+    state.settings = { who: "", first: false, reminders: [{ days: 5, time: "09:00" }], ...state.settings };
+    for (const i of state.items) if (i.board === undefined) i.board = state.boards.some(b => b.id === i.type) ? i.type : "";
+    return state;
+  }
   let opening = null;
   const open = () => opening ||= new Promise((yes, no) => {
-    const r = indexedDB.open("expiry-tracker", 1);
+    const r = indexedDB.open(NAME, 1);
     r.onupgradeneeded = () => { r.result.createObjectStore("list"); r.result.createObjectStore("photos"); };
     r.onsuccess = () => { r.result.onversionchange = () => { r.result.close(); opening = null; }; r.result.onclose = () => { opening = null; }; yes(r.result); };
     r.onerror = () => { opening = null; no(new Error("This browser won't let me save anything. If you're in a private window, open the link in a normal one.")); };
@@ -16,11 +27,15 @@ const Store = (() => {
     const [y, m, d] = t.split("-").map(Number);
     return m >= 1 && m <= 12 && (d === undefined || (d >= 1 && d <= new Date(y, m, 0).getDate()));
   };
+  const goodReminders = v => Array.isArray(v) && v.length <= 5 && v.every(x => Number.isInteger(x.days) && x.days >= 0 && x.days <= 999 && /^([01]\d|2[0-3]):[0-5]\d$/.test(x.time));
   const GOOD = {
     name: v => typeof v === "string" && v.length <= 80, type: v => TYPES.includes(v), date: v => v === null || validDate(v),
     checked: v => typeof v === "boolean", cant: v => typeof v === "boolean", gone: v => [null, "used", "thrown", "deleted"].includes(v),
     // What the person said after removing an item. null means no answer.
-    answer: v => [null, "yes", "no", "expired", "early", "other", "skip"].includes(v), goneAt: v => v === null || !isNaN(Date.parse(v))
+    answer: v => [null, "yes", "no", "expired", "early", "other", "skip"].includes(v), goneAt: v => v === null || !isNaN(Date.parse(v)),
+    board: v => typeof v === "string" && v.length <= 20,
+    // null means the person's usual reminders.
+    reminders: v => v === null || goodReminders(v)
   };
   function clean(values) {
     const out = {};
@@ -35,11 +50,11 @@ const Store = (() => {
       let state, extra, wrong = null;
       const get = list.get("state");
       get.onsuccess = () => {
-        try { state = get.result || { rev: 0, items: [] }; extra = work(state, t.objectStore("photos")); state.rev++; list.put(state, "state"); }
+        try { state = upgrade(get.result || blank()); extra = work(state, t.objectStore("photos")); state.rev++; list.put(state, "state"); }
         catch (e) { wrong = e; t.abort(); }
       };
       t.oncomplete = () => yes({ ...state, ...extra });
-      t.onabort = t.onerror = () => no(wrong || new Error(t.error && t.error.name === "QuotaExceededError" ? "This phone is out of space, so that wasn't saved." : "That could not be saved. Please try again."));
+      t.onabort = t.onerror = () => no(wrong || new Error(t.error && t.error.name === "QuotaExceededError" ? "There's no space left here, so that wasn't saved." : "That could not be saved. Please try again."));
     });
   }
   async function all() {
@@ -47,18 +62,19 @@ const Store = (() => {
     return new Promise((yes, no) => {
       const t = db.transaction(["list", "photos"]), s = t.objectStore("list").get("state"), cur = t.objectStore("photos").openCursor();
       cur.onsuccess = () => { const c = cur.result; if (!c) return; if (!photoUrls.has(c.key)) photoUrls.set(c.key, URL.createObjectURL(new Blob([c.value], { type: "image/jpeg" }))); c.continue(); };
-      t.oncomplete = () => yes(s.result || { rev: 0, items: [] });
+      t.oncomplete = () => yes(upgrade(s.result || blank()));
       t.onabort = t.onerror = () => no(new Error("Your list could not be opened. Please reload the page."));
     });
   }
   const find = (state, key) => { const i = state.items.find(x => x.id === key); if (!i) throw new Error("That item was not found."); return i; };
 
+  const known = (state, v) => { if (v.board && !state.boards.some(b => b.id === v.board)) v.board = ""; return v; };
   const add = values => edit(state => {
-    const item = { id: "own-" + id(), name: "", type: "", date: null, checked: false, cant: false, gone: null, note: "", photos: [], needsReading: false, reading: null, added: new Date().toISOString(), ...clean(values) };
+    const item = { id: "own-" + id(), name: "", type: "", date: null, checked: false, cant: false, gone: null, note: "", photos: [], needsReading: false, reading: null, added: new Date().toISOString(), board: "", ...known(state, clean(values)) };
     state.items.push(item);
     return { id: item.id };
   });
-  const change = (key, values) => edit(state => { Object.assign(find(state, key), clean(values)); });
+  const change = (key, values) => edit(state => { Object.assign(find(state, key), known(state, clean(values))); });
   async function photo(key, blob) {
     const ref = `mine/${key}-${id()}.jpg`;
     const bytes = await blob.arrayBuffer();  // plain bytes: Safari sometimes refuses to save photo files directly
@@ -88,7 +104,31 @@ const Store = (() => {
     state.items = state.items.filter(i => !old.includes(i));
   });
 
+  const SETTINGS = { who: v => ["", "PG", "Flatmates", "Family", "Just me"].includes(v), first: v => typeof v === "boolean", reminders: goodReminders };
+  const settings = values => edit(state => { for (const [k, v] of Object.entries(values)) { if (!SETTINGS[k] || !SETTINGS[k](v)) throw new Error("That setting could not be saved."); state.settings[k] = v; } });
+  // Deleting a board never deletes items: they move to Unsorted. Undo sends back "restore" with the same board and items.
+  const board = ({ op, id: key, name, at, items: ids }) => edit(state => {
+    name = (name || "").trim().slice(0, 30);
+    if (op === "add" || op === "rename" || op === "restore") {
+      if (!name) throw new Error("Type a name for the board.");
+      if (name.toLowerCase() === "unsorted" || state.boards.some(b => b.id !== key && b.name.toLowerCase() === name.toLowerCase())) throw new Error("You already have a board with that name.");
+    }
+    if (op === "add") { const b = { id: "b-" + id(), name }; state.boards.push(b); return { board: b.id }; }
+    if (op === "restore") { state.boards.splice(at, 0, { id: key, name }); for (const i of state.items) if (ids.includes(i.id) && !i.board) i.board = key; return; }
+    const n = state.boards.findIndex(b => b.id === key); if (n < 0) throw new Error("That board was not found.");
+    if (op === "rename") { state.boards[n].name = name; return; }
+    const moved = state.items.filter(i => i.board === key); for (const i of moved) i.board = "";
+    state.boards.splice(n, 1); return { at: n, moved: moved.map(i => i.id) };
+  });
+  // Only ever empties the test list.
+  async function wipeTest() {
+    if (PREVIEW && opening) { (await opening).close(); opening = null; }
+    await new Promise(done => { const d = indexedDB.deleteDatabase(TEST); d.onsuccess = d.onerror = d.onblocked = done; });
+  }
+
   async function call(path, body) {
+    if (path === "/api/settings") return settings(body);
+    if (path === "/api/board") return board(body);
     if (path === "/api/purge") return purge();
     if (path === "/api/items") return all();
     if (path === "/api/add") return add(body.values);
@@ -97,5 +137,5 @@ const Store = (() => {
     if (path.startsWith("/api/photo?item=")) return photo(decodeURIComponent(path.slice(16)), body);
     throw new Error("Not found.");
   }
-  return { call };
+  return { call, wipeTest, PREVIEW };
 })();
