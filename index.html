@@ -1249,10 +1249,10 @@ function lockNow() {
   if (!Secret.isOpen()) return; Secret.lock(); $("viewer").close(); $("viewerBody").replaceChildren();
   // Closed pages stay in memory until the next one opens, so names and photos are wiped here.
   if (!pages.length) $("viewPage").replaceChildren();
-  if (pages.some(p => p.secret)) { wantSecret = true; $("viewPage").replaceChildren(); openTab(tab); }
+  if (pages.some(p => p.secret)) { $("viewPage").replaceChildren(); openTab(tab); }
 }
 // Locks as soon as the app is left, even for the camera. An item being added from here still goes here: Save asks for the unlock again.
-document.addEventListener("visibilitychange", () => { if (document.hidden && !fingerBusy) lockNow(); });
+document.addEventListener("visibilitychange", () => { if (document.hidden && !fingerBusy) { if (pages.some(p => p.secret)) wantSecret = true; lockNow(); } });
 addEventListener("pagehide", lockNow);
 document.addEventListener("click", e => { if (e.isTrusted && !e.target.closest("dialog")) wantSecret = false; }, true);
 // Leaving the board's pages locks it too.
@@ -2249,7 +2249,7 @@ for (const id of ["pick", "snap"]) $(id).onchange = () => { const f = [...$(id).
 document.addEventListener("visibilitychange", () => { if (document.hidden) stopScan(); else if ($("scanner").open && !scan) startCamera(); });
 
 // ---- Settings and new versions ----
-const APP_VERSION = "5, part 4";
+const APP_VERSION = "5";
 $("lastReport").onclick = () => openReport(true);
 $("startPreview").onclick = async () => { try { sessionStorage.removeItem("awake"); } catch (e) {} await Store.wipeTest(); location.href = location.pathname + "?preview=1"; };
 $("leavePreview").onclick = async () => { try { sessionStorage.removeItem("awake"); } catch (e) {} await Store.wipeTest(); location.href = location.pathname; };
