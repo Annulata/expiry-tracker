@@ -27,7 +27,9 @@ const Store = (() => {
     const [y, m, d] = t.split("-").map(Number);
     return m >= 1 && m <= 12 && (d === undefined || (d >= 1 && d <= new Date(y, m, 0).getDate()));
   };
-  const goodReminders = v => Array.isArray(v) && v.length <= 5 && v.every(x => Number.isInteger(x.days) && x.days >= 0 && x.days <= 999 && /^([01]\d|2[0-3]):[0-5]\d$/.test(x.time));
+  const goodReminders = v => Array.isArray(v) && v.length <= 5 && v.every(x => Number.isInteger(x.days) && x.days >= 0 && x.days <= 4000 && /^([01]\d|2[0-3]):[0-5]\d$/.test(x.time)
+    && (x.unit === undefined || ["d", "w", "m"].includes(x.unit) && Number.isInteger(x.n) && x.n >= 0 && x.n <= 4000)
+    && (!x.every || Array.isArray(x.every) && Number.isInteger(x.every[0]) && x.every[0] >= 1 && x.every[0] <= 999 && ["d", "w", "m"].includes(x.every[1])));
   const GOOD = {
     name: v => typeof v === "string" && v.length <= 80, type: v => TYPES.includes(v), date: v => v === null || validDate(v),
     checked: v => typeof v === "boolean", cant: v => typeof v === "boolean", gone: v => [null, "used", "thrown", "deleted"].includes(v),

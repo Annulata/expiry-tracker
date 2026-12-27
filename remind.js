@@ -2,6 +2,22 @@
 // This file sends only the phone's notification address, a random code, the time zone and the reminder times.
 // The wake-up signal is empty, and the item's name is filled in here, on the phone. (Groups have their own file: groups.js.)
 "use strict";
+// A reminder is {days, time}: that many days before the last day. unit "m" with n means whole months before instead.
+// every: [2, "w"] repeats it every 2 weeks (d, w or m) until the last day. Days are counted in UTC so clock changes can't move them.
+var Steps = (() => {
+  const D = 86400000, last = t => { const [y, m, d] = t.split("-").map(Number); return d ? Date.UTC(y, m - 1, d) : Date.UTC(y, m, 0); };
+  // The 31st becomes the 30th, 29th or 28th in shorter months.
+  const months = (t, n) => { const a = new Date(t), y = a.getUTCFullYear(), m = a.getUTCMonth() + n; return Date.UTC(y, m, Math.min(a.getUTCDate(), new Date(Date.UTC(y, m + 1, 0)).getUTCDate())); };
+  const first = (x, date) => x.unit === "m" ? Math.round((last(date) - months(last(date), -x.n)) / D) : x.days;
+  // Every day it falls on, as days before the last day, from "from" days before onwards.
+  function all(x, date, from = Infinity, most = 60) {
+    const end = last(date), start = end - first(x, date) * D, out = []; if (!x.every) return [first(x, date)];
+    const [n, u] = x.every;
+    for (let k = 0; k < 5000 && out.length < most; k++) { const at = u === "m" ? months(start, k * n) : start + k * n * (u === "w" ? 7 : 1) * D; if (at > end) break; const before = Math.round((end - at) / D); if (before <= from) out.push(before); }
+    return out;
+  }
+  return { all, first, last };
+})();
 var Remind = (() => {
   const SERVER = "https://reminders.expiry-nudge.workers.dev/v1", KEY = "BJmZfDwoylUKcYM8KCshRSurE5DmrIyGxVC7QWkTM814wg_RIXUaXFGXwcLWK57xlb7iKcaae8sSaUgvyogbg5I";
   const DAY = 864e5, EARLY = 120000, USUAL = [{ days: 5, time: "09:00" }];
@@ -30,27 +46,35 @@ var Remind = (() => {
   // ---- What is due, and when ----
   // A month-only date lasts to the end of that month.
   function lastDay(date) { const [y, m, d] = date.split("-").map(Number); return d ? new Date(y, m - 1, d) : new Date(y, m, 0); }
+  // The moments a list of reminders falls on, on this phone's clock, from three days ago onwards. A long repeat gives its next 60;
+  // more are added every time one arrives.
+  function moments(list, date) {
+    const e = lastDay(date), n = new Date(), left = Math.round((Date.UTC(e.getFullYear(), e.getMonth(), e.getDate()) - Date.UTC(n.getFullYear(), n.getMonth(), n.getDate())) / DAY), out = [];
+    for (const x of list) { const [h, m] = x.time.split(":").map(Number); for (const days of Steps.all(x, date, left + 3)) out.push({ days, time: x.time, t: new Date(e.getFullYear(), e.getMonth(), e.getDate() - days, h, m).getTime() }); }
+    return out;
+  }
+  const next = (list, date, now = Date.now()) => { const t = moments(list, date).map(x => x.t).filter(t => t > now); return t.length ? Math.min(...t) : 0; };
+  // What a group needs: whole days before, the time, and the repeat.
+  const forGroup = (list, date) => list.map(x => ({ days: Steps.first(x, date), time: x.time, ...(x.every ? { every: x.every } : {}) }));
   function entries(state) {
     const usual = (state.settings && state.settings.reminders) || USUAL, out = new Map();
     for (const i of state.items) {
       if (i.gone || i.sample || !i.checked || !i.date) continue;  // only dates the person has confirmed
-      const e = lastDay(i.date);
-      for (const x of i.reminders || usual) {
-        const [h, m] = x.time.split(":").map(Number), key = [i.id, i.date, x.days, x.time].join("|");
+      for (const { days, time, t } of moments(i.reminders || usual, i.date)) {
+        const key = [i.id, i.date, days, time].join("|");
         const group = i.shared && state.groups.find(g => g.g === i.group);
         // Once a group has a shared item, the group's own times wake every phone, this one too.
-        out.set(key, { key, id: i.id, via: !!(group && group.sent[i.id]), t: new Date(e.getFullYear(), e.getMonth(), e.getDate() - x.days, h, m).getTime() });
+        out.set(key, { key, id: i.id, via: !!(group && group.sent[i.id]), t });
       }
     }
     // The Secret board gives only a date and times. Its names are locked, and this file can't read them.
     for (const i of state.secret) if (i.date && !i.off) {
-      const e = lastDay(i.date);
-      for (const x of i.reminders || usual) { const [h, m] = x.time.split(":").map(Number), key = ["s", i.id, i.date, x.days, x.time].join("|"); out.set(key, { key, id: "s|" + i.id, t: new Date(e.getFullYear(), e.getMonth(), e.getDate() - x.days, h, m).getTime() }); }
+      for (const { days, time, t } of moments(i.reminders || usual, i.date)) { const key = ["s", i.id, i.date, days, time].join("|"); out.set(key, { key, id: "s|" + i.id, t }); }
     }
     // What others share with this person.
     for (const g of state.groups) for (const i of g.items || []) if (i.s && i.o !== g.me) {
-      const e = lastDay(i.d), id = ["g", g.g, i.id].join("|");
-      for (const x of i.r) { const [h, m] = x.time.split(":").map(Number), key = [id, i.d, x.days, x.time].join("|"); out.set(key, { key, id, via: true, t: new Date(e.getFullYear(), e.getMonth(), e.getDate() - x.days, h, m).getTime() }); }
+      const id = ["g", g.g, i.id].join("|");
+      for (const { days, time, t } of moments(i.r, i.d)) { const key = [id, i.d, days, time].join("|"); out.set(key, { key, id, via: true, t }); }
     }
     return out;
   }
@@ -144,5 +168,5 @@ var Remind = (() => {
     if (p.token) await ask({ op: "delete", token: p.token }).catch(() => {});
   }
   const status = async () => { const p = await info(); return p.on ? ask({ op: "status", token: p.token }) : null; };
-  return { arrived, sync, turnOn, turnOff, status, info };
+  return { next, forGroup, arrived, sync, turnOn, turnOff, status, info };
 })();

@@ -295,6 +295,19 @@ body { background-image: var(--pat, none); background-size: 120px 120px; }
 #lockTurnOn { width: 100%; min-height: 72px; font-size: 1.2rem; font-weight: 600; margin: 14px 0; }
 #lockTurnOn[hidden] { display: none; }
 .stack.pad + div > .rowitem:first-child { margin-top: 12px; }
+.alarm { display: flex; gap: 10px; align-items: flex-start; background: var(--red-bg); color: var(--red); border: 2px solid currentColor; border-radius: 10px; padding: 12px; margin: 10px 0; font-weight: 600; }
+.alarm svg { width: 24px; height: 24px; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.alarm span { min-width: 0; }
+.next { font-weight: 600; margin: 10px 0; }
+.picks { display: flex; flex-wrap: wrap; gap: 8px; }
+.picks button { min-height: 48px; padding: 8px 14px; }
+.picks .wide { width: 100%; }
+#cRemNext .next, #cRemNext .soft { margin: 0; text-align: center; }
+#cRemNext .alarm { margin: 0; }
+.picks [aria-pressed=true] { background: var(--main); border-color: var(--main); color: var(--on-main); font-weight: 600; }
+.amount { display: grid; grid-template-columns: 88px 1fr; gap: 8px; align-items: end; margin-top: 12px; }
+.amount input { text-align: center; }
+.rem .field { margin: 12px 0 0; }
 button.withicon { display: flex; align-items: center; justify-content: center; gap: 8px; }
 button.withicon svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 #viewJoin { padding-top: 44px; }
@@ -523,11 +536,9 @@ const Join = (() => {
     <div class="field pad" id="cWhere" hidden><label for="cGroup">Who is it for?</label><select id="cGroup"></select>
       <div class="seg" id="cShare" role="group" aria-label="Who gets reminded" hidden><button type="button" id="cMine">Mine</button><button type="button" id="cShared">Shared</button></div>
       <p class="soft note" id="cShareSay" role="status"></p></div>
-    <div class="field"><label for="cRem">Reminder</label><select id="cRem"></select>
-      <div class="period" id="cRemOne" hidden><div><label for="cRemDays">Days before</label><input type="text" id="cRemDays" inputmode="numeric" maxlength="3" autocomplete="off"></div><div><label for="cRemTime">Time</label><input type="time" id="cRemTime"></div></div>
-      <p class="soft note" id="cRemSay" role="status"></p><div id="cRemOff"></div></div>
+    <div class="field rem" role="group" aria-labelledby="cRemName"><b id="cRemName">Reminder</b><div id="cRem"></div><div id="cRemOff"></div></div>
   </div>
-  <div class="stack" id="confirmActs"><p class="error" id="cError" role="alert"></p><button class="main" id="cYes"></button><button id="cSay">Say the date</button>
+  <div class="stack" id="confirmActs"><div id="cRemNext"></div><p class="error" id="cError" role="alert"></p><button class="main" id="cYes"></button><button id="cSay">Say the date</button>
     <button id="cMade" hidden>Type or say the made date</button><button id="cMore">Take a photo of another side</button><button id="cCrop">Draw a box around it</button><button id="cAsk">Save under "Ask me"</button></div>
 </dialog>
 
@@ -669,6 +680,7 @@ const ICONS = { Scan: '<path d="M4 8V4h4M16 4h4v4M20 16v4h-4M8 20H4v-4M7.500 9v6
   Bell: '<path d="M6 16V11a6 6 0 0 1 12 0v5l1.500 2h-15zM10 20.500h4"/>',
   Swatch: '<path d="M4 5.5l2-2 2 2 2-2 2 2 2-2 2 2 2-2 2 2v13l-2 2-2-2-2 2-2-2-2 2-2-2-2 2-2-2z"/><path d="M9 9.5h.01M15 9.5h.01M12 12.5h.01M9 15.5h.01M15 15.5h.01" stroke-width="2.6"/>',
   Finger: '<path d="M6 18c1-2 1.5-4 1.5-6.5a4.5 4.5 0 0 1 9 0c0 3-.5 5.5-1.5 8M12 11.5c0 3.5-.7 6-2 8.5M4 14.5c.3-1 .5-2 .5-3a7.5 7.5 0 0 1 15 0c0 2-.1 3.5-.5 5"/>',
+  Warn: '<path d="M12 4l9 16H3zM12 10v4.5M12 17.2h.01"/>',
   Lock: '<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3M12 15v2"/>',
   People: '<circle cx="9" cy="8" r="3.500"/><path d="M3 20c0-4 2.500-6 6-6s6 2 6 6M15.500 5a3.500 3.500 0 0 1 0 6.500M17.500 14.500c2.500.700 3.500 2.700 3.500 5.500"/>',
   Move: '<path d="M4 7h6l2 2h8v10H4zM9 14h6M13 12l2 2-2 2"/>', Edit: '<path d="M4 20l1-4L16 5l3 3L8 19z"/>', Delete: '<path d="M5 7h14M9 7V4.500h6V7M7 7l1 13h8l1-13"/>' };
@@ -683,7 +695,14 @@ function thumb(item) {
   return el("i", "thumb", (item.name.trim()[0] || "?").toUpperCase());
 }
 const clock = time => new Date(2000, 0, 1, ...time.split(":").map(Number)).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
-const sayReminder = x => `${x.days === 0 ? "On the day" : plural(x.days, "day") + " before"}, ${clock(x.time)}`;
+const UNIT = { d: "day", w: "week", m: "month" };
+const sayEvery = e => !e ? "" : `every ${e[0] === 1 ? UNIT[e[1]] : plural(e[0], UNIT[e[1]])}`;
+const sayReminder = x => { const n = x.unit ? x.n : x.days, u = UNIT[x.unit || "d"]; return `${x.days === 0 ? "On the day" : plural(n, u) + " before"}, ${clock(x.time)}${x.every ? ", then " + sayEvery(x.every) : ""}`; };
+const sayMoment = t => { const d = new Date(t); return `${d.toLocaleDateString("en-GB", { weekday: "short" })}, ${d.getDate()} ${MONTHS[d.getMonth()].slice(0, 3)} ${d.getFullYear()} at ${say(t)}`; };
+// The next reminder for a list and a date. null for the list means "my usual".
+const nextReminder = (list, date) => date ? Remind.next(list || settings.reminders, date) : 0;
+// Every warning looks the same: red, with a sign and words.
+function alarm(text) { const p = el("p", "alarm"); p.append(icon("Warn"), el("span", "", text)); p.setAttribute("role", "alert"); return p; }
 function button(text, item, action, cls) {
   const b = el("button", cls, text);
   b.setAttribute("aria-label", text + ": " + nameOf(item));
@@ -743,6 +762,13 @@ function row(item) {
   const tag = item.gone ? el("span", "tag", item.gone === "used" ? "Used" : "Thrown away") : n === null ? el("span", "tag", isWaiting(item) ? "Read photos" : "Ask me") : !item.checked ? el("span", "tag unchecked", "Check date") : el("span", "tag " + state, when(n));
   b.append(thumb(item), words, tag); b.onclick = () => openItem(item.id); return b;
 }
+// "Next reminder: Fri, 1 Jan 2027 at 9:00 AM" on an item's page, or a red note when none will come.
+function nextLine(list, date, fix) {
+  const t = nextReminder(list, date), any = (list || settings.reminders).length;
+  if (t) return [el("p", "next", "Next reminder: " + sayMoment(t)), ...(push.on || Store.PREVIEW ? [] : [el("p", "warn", "Notifications are off, so it can't reach you yet. Settings turns them on.")])];
+  if (daysLeft(date) < 0 || !any) return [el("p", "soft pad", "No reminder is set.")];
+  return [alarm("No more reminders: the time has passed."), put(el("div", "stack"), btn("Set another reminder", fix))];
+}
 function itemPage(id) {
   const item = items.find(i => i.id === id); if (!item) return null;
   if (item.sample) {
@@ -757,6 +783,7 @@ function itemPage(id) {
   if (item.date && !item.checked) tags.append(el("span", "tag unchecked", "Not checked yet"));
   if (item.cant) tags.append(el("span", "tag", "Can't read the date"));
   hero.append(thumb(item), words); out.push(hero);
+  if (!item.gone && item.date && item.checked) out.push(...nextLine(item.reminders, item.date, () => openReminders(item.id)));
   if (item.gone) { out.push(put(el("div", "stack"), btn("Put back", () => change(item, { gone: null, answer: null, goneAt: null }, "Put back on the list")))); }
   else {
     if (n !== null && n < 0) out.push(talk("expired", "This one's date has passed. It happens."));
@@ -768,7 +795,7 @@ function itemPage(id) {
     if (settled && n < 0) acts.append(thrown("main"), used()); else acts.append(used(settled ? "main" : ""), thrown());
     out.push(acts);
     const menu = el("div", "menu"), entry = (name, text, side, action) => { const b = btn("", action); b.append(icon(name), text); if (side) b.append(el("span", "", side)); menu.append(b); };
-    entry("Reminder", "Reminders", !push.on ? "Off" : item.reminders ? `${item.reminders.length} set` : "My usual", () => openReminders(item.id));
+    entry("Reminder", "Reminders", !item.reminders ? "My usual" : !item.reminders.length ? "None" : item.reminders.length > 1 ? `${item.reminders.length} set` : sayReminder(item.reminders[0]), () => openReminders(item.id));
     entry("Move", "Move to another board", boardName(boardOf(item)), () => openMove(item.id));
     if (groups.length || item.group) entry("People", "Who is it for?", groupOf(item) ? `${groupOf(item).name}, ${item.shared ? "shared" : "mine"}` : "For me", () => openWhere(item.id));
     entry("Edit", "Change date or name", "", () => openEditor(item));
@@ -1362,8 +1389,8 @@ const openSecretBoard = () => openPage(() => {
 const openSecretItem = id => openPage(() => {
   const i = Secret.list().find(x => x.id === id); if (!i) return null;
   const set = async (values, text) => { try { await Secret.change(id, values); drawPage(); syncReminders(); toast(text); } catch (e) { problem(secretWhy(e)); } };
-  const h = el("div", "hero"), w = el("div"), tags = el("div", "tags"); w.style.minWidth = 0; tags.append(dayTag(i)); w.append(el("h1", "", nameOf(i)), el("p", "date", i.date ? show(i.date) : "No date yet"), tags); h.append(secretThumb(i), w);
-  const out = [h, put(el("div", "stack pad"), ...(i.gone ? [btn("Put back", () => set({ gone: null }, "Put back"))] : [btn("I used it", () => set({ gone: "used" }, "Marked as used"), "main"), btn("Thrown away", () => set({ gone: "thrown" }, "Marked as thrown away"))]))];
+  const h = el("div", "hero"), w = el("div"), tags = el("div", "tags"), more = !i.gone && i.date ? nextLine(i.reminders, i.date, () => openSecretEdit(id)) : []; w.style.minWidth = 0; tags.append(dayTag(i)); w.append(el("h1", "", nameOf(i)), el("p", "date", i.date ? show(i.date) : "No date yet"), tags); h.append(secretThumb(i), w);
+  const out = [h, ...more, put(el("div", "stack pad"), ...(i.gone ? [btn("Put back", () => set({ gone: null }, "Put back"))] : [btn("I used it", () => set({ gone: "used" }, "Marked as used"), "main"), btn("Thrown away", () => set({ gone: "thrown" }, "Marked as thrown away"))]))];
   const menu = el("div", "menu"), entry = (name, text, side, action) => { const b = btn("", action); b.append(icon(name), text); if (side) b.append(el("span", "", side)); menu.append(b); };
   if (!i.gone) entry("Edit", "Change name, date or reminder", i.reminders ? i.reminders.length ? "" : "No reminder" : "", () => openSecretEdit(id));
   entry("Move", "Move to another board", "Secret board", () => openMoveOut(id));
@@ -1372,16 +1399,14 @@ const openSecretItem = id => openPage(() => {
   return out;
 }, { secret: true, board: "secret", id: "s|" + id });
 function openSecretEdit(id) {
-  const i = Secret.list().find(x => x.id === id), three = el("div", "three"), pick = datePicker(three, "s"), set = el("fieldset", "pad"), f = el("div", "field pad"), l = el("label", "", "Item name"), n = el("input"), g = el("div", "field"), gl = el("label", "", "Reminder"), sel = el("select"), own = el("div", "period"), days = el("input"), time = el("input"), error = el("p", "error");
+  const i = Secret.list().find(x => x.id === id), three = el("div", "three"), pick = datePicker(three, "s"), set = el("fieldset", "pad"), f = el("div", "field pad"), l = el("label", "", "Item name"), n = el("input"), g = el("div", "field"), rem = el("div"), error = el("p", "error");
   set.append(el("legend", "", "Expiry date"), three, el("p", "soft note", "Leave the day empty if only a month and year are printed.")); pick.set(i.date);
   n.type = "text"; n.maxLength = 80; n.autocomplete = "off"; n.id = l.htmlFor = "sName"; n.value = i.name; f.append(l, n);
-  sel.id = gl.htmlFor = "sRem"; sel.append(new Option("My usual: " + (settings.reminders.map(sayReminder).join("; ") || "none set"), "usual"), new Option("Choose days and time", "own"), new Option("No reminder", "none")); const x = i.reminders && i.reminders[0]; sel.value = !i.reminders ? "usual" : x ? "own" : "none";
-  days.type = "text"; days.inputMode = "numeric"; days.maxLength = 3; days.value = x ? x.days : 5; days.id = "sDays"; time.type = "time"; time.value = x ? x.time : "09:00"; time.id = "sTime";
-  for (const [t, e] of [["Days before", days], ["Time", time]]) { const d = el("div"), y = el("label", "", t); y.htmlFor = e.id; d.append(y, e); own.append(d); } own.hidden = sel.value !== "own"; sel.onchange = () => { own.hidden = sel.value !== "own"; }; g.append(gl, sel, own);
+  g.className = "field rem"; g.append(el("b", "", "Reminder"), rem); const choice = reminderChoice(rem, "sRem", () => { error.textContent = ""; }); choice.set(i.reminders, i.date); three.addEventListener("input", () => choice.draw(pick.read().date || null));
   openPage(() => !Secret.isOpen() ? null : [el("h1", "", "Change item"), set, f, g, put(el("div", "stack pad"), error, btn("Save", async () => {
     const d = pick.read(); if (d.error && !(pick.blank() && !i.date)) { error.textContent = d.error; d.at.focus(); return; }
-    if (sel.value === "own" && !(/^\d{1,3}$/.test(days.value.trim()) && time.value)) { error.textContent = "Fill in the days and the time."; return; }
-    try { await Secret.change(id, { name: n.value.trim(), date: d.date || null, reminders: sel.value === "usual" ? null : sel.value === "none" ? [] : [{ days: Number(days.value), time: time.value }] }); goBack(); syncReminders(); toast("Saved"); } catch (e) { error.textContent = secretWhy(e); }
+    const got = choice.read(d.date || null); if (got.why) { error.textContent = got.why; return; }
+    try { await Secret.change(id, { name: n.value.trim(), date: d.date || null, reminders: got.value }); goBack(); syncReminders(); toast("Saved." + (got.t ? " Next reminder: " + sayMoment(got.t) : "")); } catch (e) { error.textContent = secretWhy(e); }
   }, "main"), btn("Cancel", goBack))], { still: true, secret: true });
 }
 async function finishSecret(name, date, reminders) {
@@ -1390,7 +1415,7 @@ async function finishSecret(name, date, reminders) {
   try {
     const blobs = []; for (const s of conf.shots) blobs.push(await shrink(s.blob));
     await Secret.add({ name, date, reminders }, blobs); $("confirm").close(); drop(packet ? packet.shots : conf.shots); conf = null; packet = null; wantSecret = false; $("cName").value = ""; for (const x of ["suggest", "confirmProof", "confirmDate"]) $(x).replaceChildren();
-    if (pages.length && !pages.at(-1).still) drawPage(); if (!pages.some(p => p.secret)) lockNow(); syncReminders(); keepSafe(); toast("Saved in your Secret board", null, "save");
+    if (pages.length && !pages.at(-1).still) drawPage(); if (!pages.some(p => p.secret)) lockNow(); syncReminders(); keepSafe(); const at = date && nextReminder(reminders, date); toast("Saved in your Secret board." + (at ? " Next reminder: " + sayMoment(at) : ""), null, "save");
   } catch (e) { $("cError").textContent = secretWhy(e); if (conf) conf.busy = false; } finally { $("cYes").disabled = false; }
 }
 async function makeSecret(id) {
@@ -1496,25 +1521,24 @@ const openLost = () => openPage(() => [el("h1", "", "Forgot your PIN?"), el("p",
 
 // ---- Reminder choices ----
 function openReminders(id) {
-  const item = id && items.find(i => i.id === id), list = structuredClone(item && item.reminders || settings.reminders);
+  const item = id && items.find(i => i.id === id), date = item && item.date, list = structuredClone(item && item.reminders || settings.reminders); let made = [], many = 0;
   openPage(() => {
-    const box = el("div"), error = el("p", "error"), add = btn("+ Add another reminder", () => { list.push({ days: 1, time: "09:00" }); draw(); });
+    const box = el("div"), error = el("p", "error"), add = btn("+ Add another reminder", () => { keep(); list.push(makeRule(1, "d", "09:00")); draw(); });
+    const keep = () => made.forEach((r, k) => { list[k] = r.read() || list[k]; });
+    // With a date, each reminder shows when it comes next, or a red warning if its time has passed.
+    const check = (r, out) => { const x = r.read(), t = x && date && nextReminder([x], date); out.replaceChildren(...(!x ? [alarm("Fill in the numbers and the time.")] : !date ? [] : t ? [el("p", "next", "Next reminder: " + sayMoment(t))] : [alarm(daysLeft(date) < 0 ? "This has already expired. Remove this reminder." : "That time has already passed. Pick another time, or remove it.")])); return x && (!date || t); };
     const draw = () => {
-      box.replaceChildren(...list.map((x, k) => {
-        const p = el("div", "panel"), f = el("div", "field"), num = el("div", "num"), n = el("input", "n"), t = el("input"), l = el("label", "", "Time");
-        n.type = "number"; n.min = 0; n.max = 999; n.inputMode = "numeric"; n.value = x.days; n.style.textAlign = "center"; n.setAttribute("aria-label", "Days before it expires"); n.oninput = () => { x.days = n.value === "" ? NaN : Number(n.value); };
-        const step = (text, by, name) => { const b = btn(text, () => { x.days = Math.min(999, Math.max(0, (x.days || 0) + by)); n.value = x.days; }); b.setAttribute("aria-label", name); return b; };
-        num.append(step("−", -1, "Fewer days"), n, step("+", 1, "More days")); f.append(el("label", "", "Days before it expires"), num);
-        t.type = "time"; t.value = x.time; t.oninput = () => { x.time = t.value; }; l.append(t);
-        p.append(f, put(el("div", "field"), l), btn("Remove this reminder", () => { list.splice(k, 1); draw(); }, "quiet")); return p;
+      made = []; box.replaceChildren(...list.map((x, k) => {
+        const p = el("div", "panel"), out = el("div"), r = ruleBoxes(x, () => { error.textContent = ""; check(r, out); }, "r" + many++); made.push(r); r.ok = () => check(r, out); r.ok();
+        p.append(r.box, out, btn("Remove this reminder", () => { keep(); list.splice(k, 1); draw(); }, "quiet")); return p;
       }));
       if (!list.length) box.append(el("p", "pad", "No reminders.")); add.hidden = list.length >= 5;
     };
     draw();
-    const save = async values => { try { if (item) accept(await call("/api/change", { id, values })); else accept(await call("/api/settings", values)); goBack(); toast("Saved"); } catch (e) { error.textContent = "Check the days and time. Days must be a whole number, 0 to 999."; } };
-    return [el("h1", "", item ? "Reminders for " + nameOf(item) : "Reminders"), el("p", "soft", item ? `${item.date ? `Expires ${show(item.date)}. ` : ""}Times use this ${DEVICE}'s time zone.` : `These are used for new items. You can change them for any item. Times use this ${DEVICE}'s time zone.`),
+    const save = async values => { try { if (item) accept(await call("/api/change", { id, values })); else accept(await call("/api/settings", values)); goBack(); const t = item && date && nextReminder(items.find(i => i.id === id).reminders, date); toast("Saved." + (t ? " Next reminder: " + sayMoment(t) : "")); } catch (e) { error.textContent = e.message; } };
+    return [el("h1", "", item ? "Reminders for " + nameOf(item) : "Usual reminders"), el("p", "soft", item ? date ? `Expires ${show(date)}.` : "It has no date yet, so nothing is sent until it does." : "Used for every item, unless you choose something else for it."),
       notePanel(), box,
-      put(el("div", "stack pad"), add, error, btn("Save", () => save({ reminders: list }), "main"), item && item.reminders && btn("Use my usual reminders", () => save({ reminders: null })))];
+      put(el("div", "stack pad"), add, error, btn("Save", () => { if (made.map(r => r.ok()).includes(false) || made.some(r => !r.ok())) { error.textContent = "One of the reminders needs a change first."; return; } save({ reminders: made.map(r => r.read()) }); }, "main"), item && item.reminders && btn("Use my usual reminders", () => save({ reminders: null })))];
   }, { still: true });
 }
 $("setReminders").onclick = () => openReminders();
@@ -1713,7 +1737,8 @@ function saved(id, date, isNew) {
   const now = items.find(i => i.id === id);
   if (welcoming) { afterFirst(date); return; }
   if (isNew && !(matches(now, $("search").value) && passes(filter, now))) clearFind();
-  toast(date ? `Saved. ${daysLeft(date) < 0 ? "Expired " : ""}${when(daysLeft(date))}` : 'Saved under "Ask me"', null, date ? "save" : "next");
+  const at = date && nextReminder(now.reminders, date);
+  toast(date ? `Saved. ${daysLeft(date) < 0 ? "Expired " : ""}${when(daysLeft(date))}.${at ? ` Next reminder: ${sayMoment(at)}` : " No reminder."}` : 'Saved under "Ask me"', null, date ? "save" : "next");
 }
 
 // ---- Type or say a date ----
@@ -2079,35 +2104,77 @@ function guessBoard() {
 $("cName").oninput = guessBoard;
 $("cType").onchange = () => { conf.boardChosen = true; $("cGuess").hidden = true; drawShare(); };
 
+// ---- Choosing a reminder ----
+const QUICK = [["1 day", 1, "d"], ["5 days", 5, "d"], ["1 week", 1, "w"], ["1 month", 1, "m"]];
+const makeRule = (n, unit, time, every) => ({ days: n * { d: 1, w: 7, m: 30 }[unit], time, n, unit, ...(every ? { every } : {}) });
+const whole = (t, min) => /^\d{1,3}$/.test(t.trim()) && Number(t) >= min ? Number(t) : null;
+// One reminder: how long before, what time, and an optional repeat. Calls "changed" after every tap.
+function ruleBoxes(rule, changed, id, before = [], after = [], picked = () => {}) {
+  let live = true; const box = el("div", "rem"), n0 = rule.unit ? rule.n : rule.days, u0 = rule.unit || "d", v = { n: String(n0), u: u0, time: rule.time, every: rule.every ? "x" : "", en: rule.every ? String(rule.every[0]) : "2", eu: rule.every ? rule.every[1] : "w" };
+  let custom = !QUICK.some(q => q[1] === n0 && q[2] === u0); if (rule.every && rule.every[0] === 1 && rule.every[1] !== "d") v.every = rule.every[1];
+  const units = (value, on, name) => { const s = el("select"); for (const [k, t] of [["d", "days"], ["w", "weeks"], ["m", "months"]]) s.append(new Option(t, k)); s.value = value; s.setAttribute("aria-label", name); s.onchange = () => on(s.value); return s; };
+  const amount = (value, on, name, key) => { const i = el("input"); i.type = "text"; i.inputMode = "numeric"; i.maxLength = 3; i.value = value; i.id = id + key; i.setAttribute("aria-label", name); i.oninput = () => { i.value = i.value.replace(/\D/g, ""); on(i.value); }; return i; };
+  const picks = el("div", "picks"), own = el("div", "amount"), more = el("div", "period"), rep = el("div", "amount"), t = el("input"), every = el("select");
+  const quick = [], draw = () => { quick.forEach((b, k) => b.setAttribute("aria-pressed", live && (k < QUICK.length ? !custom && v.n === String(QUICK[k][1]) && v.u === QUICK[k][2] : custom))); own.hidden = !live || !custom; more.hidden = !live; rep.hidden = !live || v.every !== "x"; }, went = () => { picked(); draw(); changed(); };
+  for (const [text, n, u] of QUICK) quick.push(btn(text, () => { custom = false; v.n = String(n); v.u = u; went(); }));
+  const n = amount(v.n, x => { v.n = x; changed(); }, "How many", "N"), u = units(v.u, x => { v.u = x; changed(); }, "Days, weeks or months before");
+  quick.push(btn("Custom", () => { custom = true; n.value = v.n; u.value = v.u; went(); n.focus(); n.select(); })); picks.append(...before, ...quick, ...after); for (const o of u.options) o.textContent += " before"; own.append(n, u);
+  t.type = "time"; t.value = v.time; t.id = id + "Time"; t.oninput = () => { v.time = t.value; changed(); };
+  for (const [k, text] of [["", "Don't repeat"], ["w", "Every week"], ["m", "Every month"], ["x", "Every…"]]) every.append(new Option(text, k)); every.value = v.every; every.id = id + "Every"; every.onchange = () => { v.every = every.value; went(); };
+  const a = el("div"), b = el("div"), la = el("label", "", "Time"), lb = el("label", "", "Repeat until it expires"); la.htmlFor = t.id; lb.htmlFor = every.id; a.append(la, t); b.append(lb, every); more.append(a, b);
+  rep.append(amount(v.en, x => { v.en = x; changed(); }, "Repeat every how many", "EN"), units(v.eu, x => { v.eu = x; changed(); }, "Days, weeks or months between")); box.append(picks, own, more, rep); draw();
+  // Gives undefined when a box isn't filled in properly.
+  return { box, live(on) { live = on; draw(); }, read() { const n = whole(v.n, 0), en = v.every === "x" ? whole(v.en, 1) : 1; if (n === null || en === null || !v.time || n * { d: 1, w: 7, m: 30 }[v.u] > 3900) return undefined; return makeRule(n, v.u, v.time, v.every ? [en, v.every === "x" ? v.eu : v.every] : null); } };
+}
+// The earliest reminder that can still be sent, at the usual time of day. If even today's has passed, the next half hour today.
+function nextPossible(date) {
+  const left = daysLeft(date), time = (settings.reminders[0] || { time: "09:00" }).time; if (left < 0) return null;
+  const today = Remind.next([{ days: left, time }], date); if (today) return makeRule(left, "d", time);
+  if (left > 0) return makeRule(left - 1, "d", time);
+  const t = new Date(Math.ceil((Date.now() + 600000) / 1800000) * 1800000); return t.getDate() === new Date().getDate() ? makeRule(0, "d", [t.getHours(), t.getMinutes()].map(x => String(x).padStart(2, "0")).join(":")) : null;
+}
+// The whole choice: my usual, one of my own, or none. read(date) gives { value } to save, or { why } when it can't be saved yet.
+function reminderChoice(box, id, changed, said = el("div")) {
+  let how = "usual", keep = null, rule = null, date = null;
+  let first = [], last = []; const mine = el("div"); said.setAttribute("role", "status"); box.replaceChildren(mine, ...(said.isConnected ? [] : [said]));
+  const make = x => { rule = ruleBoxes(x, () => { say(); changed(); }, id, first, last, () => { how = "own"; draw(); }); mine.replaceChildren(rule.box); };
+  const read = d => {
+    const old = d && daysLeft(d) < 0;
+    if (how === "none") return { value: [], text: "No reminder for this one." };
+    if (how === "usual") {
+      if (!d) return { value: null, text: "" };
+      if (old) return { value: null, text: "This has already expired, so there's no reminder." };
+      if (!settings.reminders.length) return { value: null, text: "You haven't set usual reminders, so there's no reminder." };
+      const t = nextReminder(null, d); if (t) return { value: null, t };
+      const x = nextPossible(d); return x ? { value: [x], t: nextReminder([x], d), text: "Your usual time has passed, so I picked the next one that's possible." } : { value: [], text: "It's too late today for a reminder." };
+    }
+    const one = how === "keep" ? null : rule.read(), list = how === "keep" ? keep : one && [one];
+    if (!list) return { why: "Fill in the reminder's numbers and time." };
+    if (!d) return { value: list, text: "" };
+    if (old) return { why: "This has already expired. Choose \"No reminder\" to save it." };
+    const t = nextReminder(list, d); return t ? { value: list, t } : { why: "That reminder time has already passed. Pick another time, or \"No reminder\"." };
+  };
+  const say = () => { const r = read(date); said.replaceChildren(...(r.why ? [alarm(r.why)] : [r.text && el("p", "soft note", r.text), r.t && el("p", "next", "Next reminder: " + sayMoment(r.t))].filter(Boolean))); return r; };
+  const draw = () => { for (const b of [...first, ...last]) b.setAttribute("aria-pressed", b.dataset.how === how); rule.live(how === "own"); say(); };
+  return { read, draw: d => { date = d; draw(); }, how: () => how,
+    set(list, d) { keep = list && list.length ? list : null; how = !list ? "usual" : !list.length ? "none" : list.length === 1 ? "own" : "keep"; date = d;
+      const pick = (k, t, cls = "") => { const b = btn(t, () => { how = k; draw(); changed(); }, cls); b.dataset.how = k; return b; };
+      first = [pick("usual", "My usual: " + (settings.reminders.map(sayReminder).join("; ") || "none"), "wide"), ...(keep && keep.length > 1 ? [pick("keep", "Now: " + keep.map(sayReminder).join("; "), "wide")] : [])]; last = [pick("none", "No reminder")];
+      make(list && list.length === 1 ? list[0] : makeRule(5, "d", (settings.reminders[0] || { time: "09:00" }).time)); draw(); },
+    choose(x) { how = "own"; make(x); draw(); } };
+}
+
 // ---- The reminder on that screen ----
-function fillReminder(item) {
-  const own = item && item.reminders, usual = settings.reminders.map(sayReminder).join("; ") || "none set";
-  $("cRem").replaceChildren(new Option("My usual: " + usual, "usual"), ...(own && own.length ? [new Option("Now: " + own.map(sayReminder).join("; "), "keep")] : []), new Option("Choose days and time", "own"), new Option("No reminder", "none"));
-  $("cRem").value = !own ? "usual" : own.length ? "keep" : "none"; $("cRemDays").value = 5; $("cRemTime").value = "09:00"; $("cRemOne").hidden = true;
-}
-// What will be saved: null means "my usual". Gives undefined when the boxes aren't filled in properly.
-function chosenReminder() {
-  const how = $("cRem").value, days = $("cRemDays").value.trim();
-  if (how === "usual") return null; if (how === "none") return []; if (how === "keep") return conf.item.reminders;
-  return /^\d{1,3}$/.test(days) && $("cRemTime").value ? [{ days: Number(days), time: $("cRemTime").value }] : undefined;
-}
+const cRem = reminderChoice($("cRem"), "cRem", () => { $("cError").textContent = ""; sayReminderTime(); }, $("cRemNext"));
+const fillReminder = item => cRem.set(item && item.reminders, conf.date);
 function sayReminderTime() {
-  const own = chosenReminder(), date = conf.date, out = $("cRemSay"); let text = "";
-  if (own === undefined) text = "Fill in the days and the time.";
-  else if (date) {
-    const list = own || settings.reminders, e = lastDay(date), at = list.map(x => new Date(e.getFullYear(), e.getMonth(), e.getDate() - x.days, ...x.time.split(":").map(Number))).filter(t => t > Date.now()).sort((a, b) => a - b)[0];
-    if (at) text = `I'll remind you on ${at.toLocaleDateString([], { weekday: "short" })}, ${at.getDate()} ${MONTHS[at.getMonth()]} ${at.getFullYear()} at ${say(at)}.`;
-    else if (list.length) text = daysLeft(date) < 0 ? "This date has passed, so there's no reminder to send." : "That reminder time has already passed. Choose fewer days.";
-  }
-  out.textContent = text;
-  const off = $("cRemOff"), wants = own === undefined || (own || settings.reminders).length > 0; off.replaceChildren();
+  cRem.draw(conf.date); const own = cRem.read(conf.date).value;
+  const off = $("cRemOff"), wants = own === undefined || (own || settings.reminders).length > 0 && !(conf.date && daysLeft(conf.date) < 0); off.replaceChildren();
   if (!wants || push.on || Store.PREVIEW) return;
   if (IPHONE && !INSTALLED) off.append(el("p", "warn", "Reminders need the Home Screen app on iPhone. Settings shows how."));
   else if (!CAN_PUSH || Notification.permission === "denied") off.append(el("p", "warn", "Notifications can't reach you yet. Settings shows why."));
   else { const b = btn(noteBusy ? "Turning on…" : "Turn on notifications", turnOnNotes); b.disabled = noteBusy; off.append(el("p", "warn", noteError || "Notifications are off, so this can't reach you yet."), b); }
 }
-$("cRem").onchange = () => { $("cError").textContent = ""; $("cRemOne").hidden = $("cRem").value !== "own"; sayReminderTime(); if ($("cRem").value === "own") $("cRemDays").focus(); };
-$("cRemDays").oninput = () => { $("cRemDays").value = $("cRemDays").value.replace(/\D/g, ""); $("cError").textContent = ""; sayReminderTime(); }; $("cRemTime").oninput = () => { $("cError").textContent = ""; sayReminderTime(); };
 const keepName = () => { if (packet) { packet.name = $("cName").value; packet.board = conf.boardChosen ? $("cType").value : ""; } };
 $("cMore").onclick = () => { keepName(); $("confirm").close(); openScanner(true); };
 $("cCrop").onclick = () => { keepName(); const s = conf.shots[0]; $("confirm").close(); openCrop(s, true); };
@@ -2123,8 +2190,8 @@ const changeDate = speak => openFix({ name: $("cName").value.trim() }, date => {
 $("cSay").onclick = () => { changeDate(true); $("mic").click(); };
 async function finish(date) {
   if (conf.busy) return;
-  const name = $("cName").value.trim(), board = $("cType").value, reminders = chosenReminder(), { shots, found } = conf;
-  if (reminders === undefined) { $("cError").textContent = "Fill in the reminder's days and time, or choose another reminder."; $("cRemDays").focus(); return; }
+  const name = $("cName").value.trim(), board = $("cType").value, rem = cRem.read(date), reminders = rem.value, { shots, found } = conf;
+  if (rem.why) { $("cRem").scrollIntoView({ block: "center" }); return; }
   if (board === "secret") { await finishSecret(name, date, reminders); return; }
   conf.busy = true; $("cError").textContent = ""; for (const b of ["cYes", "cNo", "cAsk", "cCancel"]) $(b).disabled = true;
   try {
@@ -2365,7 +2432,7 @@ for (const id of ["pick", "snap"]) $(id).onchange = () => { const f = [...$(id).
 document.addEventListener("visibilitychange", () => { if (document.hidden) stopScan(); else if ($("scanner").open && !scan) startCamera(); });
 
 // ---- Settings and new versions ----
-const APP_VERSION = "6, part 1b";
+const APP_VERSION = "6, part 2";
 $("lastReport").onclick = () => openReport(true);
 $("startPreview").onclick = async () => { try { sessionStorage.removeItem("awake"); } catch (e) {} await Store.wipeTest(); location.href = location.pathname + "?preview=1"; };
 $("leavePreview").onclick = async () => { try { sessionStorage.removeItem("awake"); } catch (e) {} await Store.wipeTest(); location.href = location.pathname; };
