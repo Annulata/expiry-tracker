@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <!-- The page may only talk to its own address, so items and photos can't be sent elsewhere. -->
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' blob:; worker-src 'self' blob:; style-src 'unsafe-inline'; img-src 'self' blob: data:; media-src blob:; connect-src 'self' blob: https://reminders.expiry-nudge.workers.dev; manifest-src 'self'; base-uri 'none'; form-action 'none'">
-<meta name="description" content="Scan a packet, check its expiry date and keep track of it. Everything stays on your phone.">
+<meta name="description" content="Scan a packet, check its expiry date and keep track of it. Photos stay on your phone.">
 <meta name="apple-mobile-web-app-title" content="Expiry">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png">
@@ -240,6 +240,14 @@ main { padding-top: calc(20px + env(safe-area-inset-top)); }
 .board .pics.n0 { display: grid; grid-template: 1fr / 1fr; background: var(--tag); }
 .board .info .soft { display: block; }
 .back { border: 0; background: none; padding: 8px 0; color: var(--link); font-weight: 600; }
+.strip { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0 4px; }
+.strip button { border-radius: 22px; max-width: 100%; overflow-wrap: anywhere; }
+.strip [aria-pressed=true], .two [aria-pressed=true], .stack [aria-pressed=true] { background: var(--main); border-color: var(--main); color: var(--on-main); font-weight: 600; }
+.told { background: var(--amber-bg); color: var(--amber); padding: 12px; border-radius: 8px; margin: 12px 0; }
+.told b { display: block; }
+.person { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 0; border-top: 1px solid var(--line); overflow-wrap: anywhere; }
+.person > span { min-width: 0; }
+.rowitem .tags { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; flex: none; }
 .board .pics > .thumb { display: grid; width: 100%; height: 100%; }
 #heardOk button { width: 100%; }
 .three label { font-weight: 400; } .three input { text-align: left; }
@@ -303,6 +311,7 @@ deviceDark.addEventListener("change", showLook);
   </section>
   <section class="view" id="viewItems" aria-labelledby="hItems" hidden>
     <h1 id="hItems">Items</h1>
+    <div class="strip" id="sections" role="group" aria-label="Section"></div>
     <div class="seg" role="group" aria-label="Show"><button id="segAll">All items</button><button id="segBoards">Boards</button></div>
     <div id="allItems">
       <div id="find" role="search" hidden>
@@ -330,11 +339,12 @@ deviceDark.addEventListener("change", showLook);
       <div id="look" role="group" aria-label="Look"><div class="pair"><button data-set="light">Light</button><button data-set="dark">Dark</button></div><button id="warm" aria-label="Warm colours">Warm off</button></div></div>
     <div class="panel"><h2>Reminders</h2><p id="remText"></p><button id="setReminders">Change reminders</button></div>
     <div class="panel"><h2>Notifications</h2><div class="note" data-test></div></div>
+    <div class="panel"><h2>Groups</h2><p id="groupText"></p><button id="openGroups">See groups</button></div>
     <div class="panel"><h2>Who is this for?</h2><p id="whoText"></p><button id="setWho">Change</button></div>
     <div class="panel"><h2>Onboarding</h2><p class="soft">Uses a separate test list. Your items are not touched.</p><button id="startPreview">Preview onboarding</button></div>
     <div class="panel"><h2>Scanning</h2><p class="soft">If a scan goes wrong, this shows what the camera saw.</p><button id="lastReport">Last scan report</button></div>
     <div class="panel"><h2>App version</h2><p id="versionText"></p><button id="checkUpdate">Check for a new version</button><p class="soft" id="updateText" role="status"></p></div>
-    <div class="panel"><h2>Your list</h2><p id="savedText"></p><p class="soft" id="where">Items, photos and answers are saved only in this app, on this <span data-device></span>. Clearing the browser's data deletes them.</p></div>
+    <div class="panel"><h2>Your list</h2><p id="savedText"></p><p class="soft" id="where">Photos, answers and everything under "For me" are saved only in this app, on this <span data-device></span>. Items you put in a group are also online, so its members can see their names and dates. Clearing the browser's data deletes what is saved here.</p></div>
   </section>
 </main>
 <div id="bar" role="status">
@@ -429,6 +439,9 @@ deviceDark.addEventListener("change", showLook);
   <div id="cRest">
     <div class="field pad"><label for="cName">Item name</label><input type="text" id="cName" maxlength="80" autocomplete="off" placeholder="You can add this later"><div id="suggest"></div></div>
     <div class="field pad"><label for="cType">Board <span class="soft" id="cGuess" hidden>(my suggestion)</span></label><select id="cType"></select></div>
+    <div class="field pad" id="cWhere" hidden><label for="cGroup">Who is it for?</label><select id="cGroup"></select>
+      <div class="seg" id="cShare" role="group" aria-label="Who gets reminded" hidden><button type="button" id="cMine">Mine</button><button type="button" id="cShared">Shared</button></div>
+      <p class="soft note" id="cShareSay" role="status"></p></div>
     <div class="field"><label for="cRem">Reminder</label><select id="cRem"></select>
       <div class="period" id="cRemOne" hidden><div><label for="cRemDays">Days before</label><input type="text" id="cRemDays" inputmode="numeric" maxlength="3" autocomplete="off"></div><div><label for="cRemTime">Time</label><input type="time" id="cRemTime"></div></div>
       <p class="soft note" id="cRemSay" role="status"></p><div id="cRemOff"></div></div>
@@ -440,6 +453,7 @@ deviceDark.addEventListener("change", showLook);
 <dialog id="viewer" aria-label="Photo with the date marked"><div id="viewerBody"></div><button id="viewerClose">Close</button></dialog>
 
 <script src="reader/dates.js"></script>
+<script src="groups.js"></script>
 <script src="remind.js"></script>
 <script src="store.js"></script>
 <script src="squirrel.js"></script>
@@ -556,6 +570,7 @@ const btn = (text, action, cls = "") => { const b = el("button", cls, text); b.t
 const put = (e, ...kids) => { e.append(...kids.filter(Boolean)); return e; };
 const ICONS = { Scan: '<path d="M4 8V4h4M16 4h4v4M20 16v4h-4M8 20H4v-4M7.500 9v6M10.500 9v6M13.500 9v6M16.500 9v6"/>', Photo: '<path d="M4 8h3.500L9 5.500h6L16.500 8H20v11H4z"/><circle cx="12" cy="13" r="3.500"/>',
   Type: '<path d="M4 20l1-4L16 5l3 3L8 19zM14 7l3 3"/>', Speak: '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.500 11.500a6.500 6.500 0 0 0 13 0M12 18v3"/>', Reminder: '<path d="M6 16V11a6 6 0 0 1 12 0v5l1.500 2h-15zM10 20.500h4"/>',
+  People: '<circle cx="9" cy="8" r="3.500"/><path d="M3 20c0-4 2.500-6 6-6s6 2 6 6M15.500 5a3.500 3.500 0 0 1 0 6.500M17.500 14.500c2.500.700 3.500 2.700 3.500 5.500"/>',
   Move: '<path d="M4 7h6l2 2h8v10H4zM9 14h6M13 12l2 2-2 2"/>', Edit: '<path d="M4 20l1-4L16 5l3 3L8 19z"/>', Delete: '<path d="M5 7h14M9 7V4.500h6V7M7 7l1 13h8l1-13"/>' };
 function icon(name) { const s = el("span"); s.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true">${ICONS[name]}</svg>`; return s.firstChild; }
 const iconBtn = (name, text, action, cls = "") => { const b = btn("", action, "ic " + cls); b.append(icon(name), text); return b; };
@@ -624,7 +639,7 @@ function proof(item) {
 function row(item) {
   const b = el("button", "rowitem"), words = el("span"); b.dataset.id = item.id;
   const n = item.date ? daysLeft(item.date) : null, state = n === null ? "" : n < 0 ? "expired" : n <= 30 ? "soon" : "";
-  words.append(el("b", "", nameOf(item)), el("span", "soft", (item.date ? show(item.date) : "No date yet") + ", " + boardName(boardOf(item))));
+  words.append(el("b", "", nameOf(item)), el("span", "soft", (item.date ? show(item.date) : "No date yet") + ", " + boardName(boardOf(item)) + (groupOf(item) ? ", " + groupOf(item).name : "")));
   const tag = item.gone ? el("span", "tag", item.gone === "used" ? "Used" : "Thrown away") : n === null ? el("span", "tag", isWaiting(item) ? "Read photos" : "Ask me") : !item.checked ? el("span", "tag unchecked", "Check date") : el("span", "tag " + state, when(n));
   b.append(thumb(item), words, tag); b.onclick = () => openItem(item.id); return b;
 }
@@ -655,6 +670,7 @@ function itemPage(id) {
     const menu = el("div", "menu"), entry = (name, text, side, action) => { const b = btn("", action); b.append(icon(name), text); if (side) b.append(el("span", "", side)); menu.append(b); };
     entry("Reminder", "Reminders", !push.on ? "Off" : item.reminders ? `${item.reminders.length} set` : "My usual", () => openReminders(item.id));
     entry("Move", "Board", boardName(boardOf(item)), () => openMove(item.id));
+    if (groups.length || item.group) entry("People", "Who is it for?", groupOf(item) ? `${groupOf(item).name}, ${item.shared ? "shared" : "mine"}` : "For me", () => openWhere(item.id));
     entry("Edit", "Change date or name", "", () => openEditor(item));
     entry("Delete", "Added by mistake? Delete", "", () => remove(item, "deleted"));
     out.push(menu);
@@ -727,7 +743,7 @@ function render() {
   $("find").hidden = !items.length;
   $("savedText").textContent = `${plural(active.filter(i => !i.sample).length, "item")} on your list, ${items.length - active.length} used or thrown away.`;
   $("whoText").textContent = settings.who || "Not chosen yet"; $("remText").textContent = settings.reminders.map(sayReminder).join("; ") || "None set";
-  renderHome(); renderSaved(); renderBoards();
+  renderHome(); renderSaved(); renderBoards(); renderSections();
   for (const [id, text] of FILTERS) {
     const n = found.filter(i => passes(id, i)).length, b = filterButtons[id];
     b.setAttribute("aria-pressed", id === filter);
@@ -839,6 +855,11 @@ addEventListener("popstate", e => {
   if (n) { showView("Page"); drawPage(); mainEl.scrollTop = pages.at(-1).scroll || 0; } else { const at = scrolls[tab] || 0; openTab(tab); mainEl.scrollTop = at; }
 });
 history.replaceState({ n: 0 }, "");
+// Opens what a notification was about: an item of mine, or one shared with me.
+function openAny(id) {
+  if (id.startsWith("g|")) { const [, g, i] = id.split("|"); if (!groups.some(x => x.g === g && x.items.some(y => y.id === i))) return false; openTheirs(g, i); return true; }
+  if (!items.some(i => i.id === id)) return false; openItem(id); return true;
+}
 const openItem = id => openPage(() => itemPage(id), { id });
 function openList(which) { clearFind(); filter = which; itemsAs("all"); render(); openTab("Items", true); }
 
@@ -926,7 +947,7 @@ function drawNote(box) {
     line("Notifications are off.");
     if (Notification.permission === "denied") line(BLOCKED, "warn"); else if (noteError) line(noteError, "warn");
     const b = btn(noteBusy ? "Turning on…" : "Turn on notifications", turnOnNotes); b.disabled = noteBusy; out.push(b);
-    line(`To reach you, only this ${DEVICE}'s notification address, a random code and the reminder times go online. Names and photos never do.`, "soft");
+    line(`To reach you, only this ${DEVICE}'s notification address, a random code and the reminder times go online for this. Photos never do. Item names go online only if you put them in a group.`, "soft");
   } else {
     const r = testResult(), wrong = Notification.permission !== "granted" ? BLOCKED : noteError || WHY[push.error];
     line(wrong ? "Notifications are on, but there's a problem." : "Notifications are on."); if (wrong) line(wrong, "warn");
@@ -947,11 +968,15 @@ async function checkNote() {
   try { await readNote(); if (push.on && (tab === "Settings" || push.test)) { noteLast = await Remind.status(); await readNote(); } } catch (e) {}
   if (push.test && !document.hidden) noteTimer = setTimeout(checkNote, Date.now() < push.test + 30000 ? 5000 : 20000);
 }
-function syncReminders() { if (!Store.PREVIEW && CAN_PUSH) Remind.sync().then(readNote).catch(() => {}); }
+function syncReminders() {
+  if (Store.PREVIEW) return;
+  // Times first, then groups: the reminder service must know this phone before a group can reach it.
+  (CAN_PUSH ? Remind.sync().then(readNote).catch(() => {}) : Promise.resolve()).then(syncGroups);
+}
 async function noteWork(work) {
   if (noteBusy) return; noteBusy = true; noteError = ""; drawNotes();
   try { await work(); } catch (e) { noteError = WHY[e.why] || WHY.server; }
-  noteBusy = false; await readNote().catch(() => {});
+  noteBusy = false; await readNote().catch(() => {}); syncGroups();
 }
 // The browser's own question appears only after this button is tapped.
 const turnOnNotes = () => noteWork(async () => {
@@ -961,6 +986,168 @@ const turnOnNotes = () => noteWork(async () => {
 });
 const turnOffNotes = () => noteWork(async () => { noteLast = null; await Remind.turnOff(); toast("Notifications are off"); });
 const sendTest = () => noteWork(async () => { noteLast = null; await Remind.sync({ test: true }); setTimeout(checkNote, 1000); });
+
+// ---- Groups ----
+let groups = [], groupMe = {}, groupsWere = "[]", mineOnly = false, invited = null;
+const KIND = { family: "Family", flat: "Flat", pg: "PG", other: "Group" };
+const groupOf = item => item.group && groups.find(g => g.g === item.group);
+const GROUP_WHY = {
+  offline: "I couldn't reach the group. Check your internet, then try again.", busy: WHY.busy, "bad-link": "This invite link doesn't work any more. Ask for a new one.", full: "This group is full.",
+  "not-member": "You're no longer in this group.", "not-creator": "Only the person who runs the group can do that.", "bad-request": "Please check what you typed.", "too-big": "That's too much at once. Please try again."
+};
+const groupWhy = e => GROUP_WHY[e.why] || "The group service had a problem. Please try again in a few minutes.";
+const label = (p, g) => p ? p.name + (g.kind === "pg" ? `, floor ${p.floor}, room ${p.room}` : g.kind === "flat" ? `, flat ${p.flat}` : "") : "Someone";
+// Said before anyone creates or joins a group.
+function goesOnline(kind) {
+  const d = el("div", "told"); d.append(el("b", "", "What others in this group will see"),
+    `Your name${kind === "pg" ? ", floor and room" : kind === "flat" ? " and flat" : ""}, and the names and dates of items you put in this group. These, and shared reminder times, are kept online while you're a member. Your photos and everything under "For me" stay on this ${DEVICE}.`); return d;
+}
+async function loadGroups() {
+  const got = await Groups.info(), now = JSON.stringify(got.list); groups = got.list; groupMe = got.me;
+  if (got.gone.length) { await Groups.told(); accept(await call("/api/items")); toast(`You're no longer in ${got.gone.join(" or ")}. Your items are safe under "For me".`); }
+  if (now !== groupsWere) { groupsWere = now; render(); }
+}
+let groupSync = null;
+function syncGroups() { if (Store.PREVIEW) return Promise.resolve(); return groupSync ||= Groups.sync().then(loadGroups).catch(() => {}).finally(() => { groupSync = null; }); }
+function renderSections() {
+  const s = $("sections"); s.hidden = Store.PREVIEW;
+  const me = btn("For me", () => {}); me.setAttribute("aria-pressed", "true");
+  s.replaceChildren(me, ...groups.map(g => btn(g.name, () => openGroup(g.g))), btn("+ Group", openGroups));
+  $("groupText").textContent = Store.PREVIEW ? "Not available in the preview." : groups.length ? groups.map(g => g.name).join(", ") : "Share items with your family, flat or PG."; $("openGroups").hidden = Store.PREVIEW;
+}
+const isMine = (g, i) => i.o === g.me;
+function groupRow(g, i) {
+  const b = el("button", "rowitem"), words = el("span"), n = daysLeft(i.d), own = isMine(g, i) && items.find(x => x.id === i.id), tags = el("span", "tags");
+  words.append(el("b", "", i.n), el("span", "soft", `${show(i.d)}, ${isMine(g, i) ? "you" : label(g.people.find(p => p.id === i.o), g)}`)); words.style.minWidth = 0;
+  tags.append(el("span", "tag " + (n < 0 ? "expired" : n <= 30 ? "soon" : ""), when(n)), el("span", "tag", i.s ? "Shared" : "Mine"));
+  b.append(own ? thumb(own) : el("i", "thumb", (i.n[0] || "?").toUpperCase()), words, tags); b.onclick = () => own ? openItem(own.id) : openTheirs(g.g, i.id); return b;
+}
+const openGroup = id => { openPage(() => {
+  const g = groups.find(x => x.g === id); if (!g) return null;
+  const boss = g.creator === g.me, all = [...g.items].sort((a, b) => lastDay(a.d) - lastDay(b.d)), list = mineOnly ? all.filter(i => isMine(g, i)) : all, out = [el("h1", "", g.name), el("p", "soft", `${KIND[g.kind]}, ${plural(g.people.length, "person").replace("persons", "people")}`)];
+  if (g.error) out.push(el("p", "warn pad", groupWhy({ why: g.error }) + " This list may be old."));
+  const waiting = items.filter(i => i.group === id && !i.gone && !g.sent[i.id]);
+  if (waiting.length) out.push(el("p", "warn pad", `${waiting.map(nameOf).join(", ")}: not in the group yet. ${waiting.some(i => !i.checked || !i.date) ? "It needs a checked date first." : "I'll send it when I can."}`));
+  const seg = el("div", "seg"); for (const [m, t] of [[false, "Everyone's"], [true, "Mine"]]) { const b = btn(t, () => { mineOnly = m; drawPage(); }); b.setAttribute("aria-pressed", m === mineOnly); seg.append(b); }
+  const rows = el("div"); rows.append(...list.map(i => groupRow(g, i))); if (!list.length) rows.append(el("p", "pad", "Nothing here yet. Add an item below."));
+  out.push(seg, rows, el("h2", "", "Add an item here"), put(el("div", "stack"), iconBtn("Scan", "Scan", openScanner, "main")), ways(), el("h2", "", "People"));
+  for (const p of g.people) {
+    const d = el("div", "person"); d.append(el("span", "", label(p, g) + (p.id === g.me ? " (you)" : "") + (p.id === g.creator ? ", runs this group" : "")));
+    if (boss && p.id !== g.me) { const b = btn("Remove", () => openSure(`Remove ${p.name}?`, `${p.name} won't see this group any more, and their items leave it.`, "Remove", () => Groups.removePerson(id, p.id), `${p.name} was removed. Reset the invite link too, so the old one can't be used again.`)); b.setAttribute("aria-label", "Remove " + label(p, g)); d.append(b); }
+    out.push(d);
+  }
+  const menu = el("div", "menu"), entry = (name, text, action) => { const b = btn("", action); b.append(icon(name), text); menu.append(b); };
+  if (boss) { entry("People", "Invite someone", () => openInvite(id)); entry("Edit", "Rename group", () => openRename(id)); }
+  entry("Edit", "Change my details", () => openDetails(id)); entry("Delete", "Leave group", () => openSure(`Leave ${g.name}?`, `Your name, details and items are deleted from this group. Your own items stay on this ${DEVICE}, under "For me".${g.people.length === 1 ? " You're the last one, so the group is deleted." : boss ? " Someone else will run the group." : ""}`, "Leave group", () => Groups.leave(id), "You left " + g.name, 2));
+  out.push(menu, el("p", "soft pad", "Mine reminds only its owner. Shared reminds everyone here. Only the owner can change an item.")); return out;
+}, { group: id }); syncGroups(); };
+// One yes-or-no page for things that can't be undone.
+function openSure(title, text, yes, work, done, steps = 1) {
+  openPage(() => { const error = el("p", "error"), b = btn(yes, async () => { b.disabled = true; try { await work(); accept(await call("/api/items")); if (steps > 1) history.go(-steps); else goBack(); await loadGroups(); toast(done); } catch (e) { error.textContent = groupWhy(e); b.disabled = false; } }, "main");
+    return [el("h1", "", title), el("p", "pad", text), put(el("div", "stack"), error, b, btn("Cancel", goBack))]; }, { still: true });
+}
+const openTheirs = (gid, iid) => openPage(() => {
+  const g = groups.find(x => x.g === gid), i = g && g.items.find(x => x.id === iid); if (!i) return null;
+  const n = daysLeft(i.d), who = g.people.find(p => p.id === i.o), h = el("div", "hero"), w = el("div"), tags = el("div", "tags"); w.style.minWidth = 0;
+  tags.append(el("span", "tag " + (n < 0 ? "expired" : n <= 30 ? "soon" : ""), n < 0 ? "Expired " + when(n) : when(n)), el("span", "tag", i.s ? "Shared" : "Mine")); w.append(el("h1", "", i.n), el("p", "date", show(i.d)), tags); h.append(el("i", "thumb", (i.n[0] || "?").toUpperCase()), w);
+  return [h, el("p", "pad", `Added to ${g.name} by ${label(who, g)}.`), el("p", "soft pad", `${i.s ? "Everyone here is reminded about it." : `Only ${who ? who.name : "its owner"} is reminded about it.`} Only ${who ? who.name : "its owner"} can change it.`)];
+});
+// A small form: gives the typed details, or null after showing what is missing.
+function detailBoxes(kind, now) {
+  const box = el("div"), error = el("p", "error"), rows = [["name", "Your name", 40], ...(kind === "pg" ? [["floor", "Floor", 15], ["room", "Room", 15]] : kind === "flat" ? [["flat", "Flat", 15]] : [])];
+  const boxes = rows.map(([k, t, max]) => { const f = el("div", "field pad"), l = el("label", "", t), i = el("input"); i.type = "text"; i.maxLength = max; i.autocomplete = k === "name" ? "given-name" : "off"; i.id = l.htmlFor = "who-" + k; i.value = now[k] || ""; f.append(l, i); box.append(f); return [k, t, i]; });
+  box.append(error);
+  return { box, error, read() { const out = {}; for (const [k, t, i] of boxes) { out[k] = i.value.trim(); if (!out[k]) { error.textContent = `Type ${k === "name" ? "your name" : "your " + t.toLowerCase()}.`; i.focus(); return null; } } error.textContent = ""; return out; } };
+}
+function openGroups() {
+  openPage(() => {
+    const list = el("div", "menu"); for (const g of groups) { const b = btn("", () => openGroup(g.g)); b.append(icon("People"), g.name, el("span", "", plural(g.people.length, "person").replace("persons", "people"))); list.append(b); }
+    return [el("h1", "", "Groups"), el("p", "soft", "Share items with your family, flat or PG. You can be in several."), groups.length && list, put(el("div", "stack pad"), btn("Start a group", openNewGroup, groups.length ? "" : "main"), btn("Join with a link", openPaste))].filter(Boolean);
+  });
+}
+function openNewGroup() {
+  let kind = { PG: "pg", Flatmates: "flat", Family: "family" }[settings.who] || "family", name = "", form;
+  openPage(() => {
+    const kinds = el("div", "two pad"), rest = el("div"), f = el("div", "field pad"), l = el("label", "", "Group name"), i = el("input"), go = btn("Start the group", async () => {
+      const d = form.read(); if (!d) return; const n = i.value.trim(); if (!n) { form.error.textContent = "Type a name for the group."; i.focus(); return; }
+      go.disabled = true; try { const g = await Groups.create(kind, n, d); await loadGroups(); swapPage(() => openInvite(g)); syncReminders(); } catch (e) { form.error.textContent = groupWhy(e); go.disabled = false; }
+    }, "main");
+    i.type = "text"; i.maxLength = 40; i.autocomplete = "off"; i.id = l.htmlFor = "groupName"; f.append(l, i); i.oninput = () => { name = i.value; };
+    const draw = () => {
+      for (const b of kinds.children) b.setAttribute("aria-pressed", b.dataset.kind === kind);
+      if (!name) i.value = kind === "other" ? "" : KIND[kind]; const was = form && form.box; form = detailBoxes(kind, groupMe); rest.replaceChildren(form.box, goesOnline(kind));
+    };
+    for (const [k, t] of [["family", "Family"], ["flat", "Flat"], ["pg", "PG"], ["other", "Another name"]]) { const b = btn(t, () => { kind = k; draw(); if (k === "other" && !name) i.focus(); }); b.dataset.kind = k; kinds.append(b); }
+    draw(); return [el("h1", "", "Start a group"), kinds, f, rest, put(el("div", "stack pad"), go)];
+  }, { still: true });
+}
+// Replaces the page that is open, so Back doesn't return to a finished form.
+function swapPage(open) { addEventListener("popstate", () => setTimeout(open, 60), { once: true }); goBack(); }
+const inviteLink = g => location.origin + location.pathname + "#join=" + g.g + g.code;
+function openInvite(id) {
+  openPage(() => {
+    const g = groups.find(x => x.g === id); if (!g) return null;
+    if (!g.code) return [el("h1", "", "Invite someone"), el("p", "pad", "You run this group now. Make a new invite link to add people."), resetBtn(id, "main")];
+    const link = inviteLink(g), box = el("input"), said = el("p", "soft pad"); said.setAttribute("role", "status"); box.type = "text"; box.readOnly = true; box.value = link; box.setAttribute("aria-label", "Invite link"); box.onfocus = () => box.select();
+    const copy = async () => { try { await navigator.clipboard.writeText(link); said.textContent = "Copied. Paste it in a message."; } catch (e) { box.focus(); said.textContent = "Press and hold the link to copy it."; } };
+    return [el("h1", "", "Invite to " + g.name), talk("", "Send this link to the people you want here."), box, put(el("div", "stack pad"), navigator.share && btn("Send the link", () => navigator.share({ title: "Expiry tracker", text: `Join ${g.name} on Expiry tracker`, url: link }).catch(() => {}), "main"), btn("Copy the link", copy, navigator.share ? "" : "main")), said,
+      el("p", "warn", "Anyone with this link can join and see the group. If it reaches the wrong person, make a new one."), resetBtn(id)];
+  });
+}
+const resetBtn = (id, cls = "") => put(el("div", "stack pad"), btn("Make a new link", () => openSure("Make a new link?", "The old link stops working. People already in the group stay.", "Make a new link", () => Groups.reset(id), "New link ready"), cls));
+function openRename(id) {
+  const g = groups.find(x => x.g === id);
+  openPage(() => {
+    const f = el("div", "field pad"), l = el("label", "", "Group name"), i = el("input"), error = el("p", "error"); i.type = "text"; i.id = l.htmlFor = "groupName"; i.maxLength = 40; i.value = g.name; f.append(l, i, error);
+    return [el("h1", "", "Rename group"), f, put(el("div", "stack"), btn("Save", async () => { if (!i.value.trim()) { error.textContent = "Type a name for the group."; return; } try { await Groups.rename(id, i.value.trim()); await loadGroups(); goBack(); toast("Group renamed"); } catch (e) { error.textContent = groupWhy(e); } }, "main"), btn("Cancel", goBack))];
+  }, { still: true });
+}
+function openDetails(id) {
+  const g = groups.find(x => x.g === id), form = detailBoxes(g.kind, g.people.find(p => p.id === g.me) || {});
+  openPage(() => [el("h1", "", "My details"), el("p", "soft", `People in ${g.name} see these.`), form.box, put(el("div", "stack"), btn("Save", async () => { const d = form.read(); if (!d) return; try { await Groups.details(id, d); await loadGroups(); goBack(); toast("Saved"); } catch (e) { form.error.textContent = groupWhy(e); } }, "main"), btn("Cancel", goBack))], { still: true });
+}
+function openPaste() {
+  openPage(() => {
+    const f = el("div", "field pad"), l = el("label", "", "Invite link"), i = el("input"), error = el("p", "error"); i.type = "text"; i.id = l.htmlFor = "pasteLink"; i.autocomplete = "off"; f.append(l, i, error);
+    return [el("h1", "", "Join with a link"), el("p", "soft", "Paste the invite link someone sent you."), f, put(el("div", "stack"), btn("Next", () => { const inv = Groups.parse(i.value); if (!inv) { error.textContent = "That isn't an invite link. Copy the whole link and paste it here."; return; } swapPage(() => openJoin(inv)); }, "main"))];
+  }, { still: true });
+}
+function openJoin(inv) {
+  invited = null; try { sessionStorage.removeItem("invite"); } catch (e) {}
+  const had = groups.find(g => g.g === inv.g); if (had) { openGroup(had.g); return; }
+  const body = el("div"); body.append(el("p", "pad", "Opening the invite…"));
+  openPage(() => [body], { still: true });
+  const failed = e => body.replaceChildren(el("h1", "", "Join a group"), el("p", "warn pad", groupWhy(e)), put(el("div", "stack"), e.why === "offline" && btn("Try again", () => swapPage(() => openJoin(inv)), "main"), btn("Close", goBack)));
+  Groups.peek(inv).then(g => {
+    const form = detailBoxes(g.kind, groupMe), go = btn("Join", async () => { const d = form.read(); if (!d) return; go.disabled = true; try { const id = await Groups.join(inv, d); await loadGroups(); swapPage(() => openGroup(id)); toast("You joined " + g.name, null, "yes"); syncReminders(); } catch (e) { form.error.textContent = groupWhy(e); go.disabled = false; } }, "main");
+    const safari = IPHONE && !INSTALLED && el("p", "warn", "On iPhone, the Home Screen app has its own list. If you use it, copy your invite link, open the app from the Home Screen, then tap Items, + Group, Join with a link.");
+    body.replaceChildren(...[el("h1", "", "Join " + g.name), el("p", "soft", KIND[g.kind]), safari, form.box, goesOnline(g.kind), put(el("div", "stack pad"), go, btn("Not now", goBack))].filter(Boolean));
+  }).catch(failed);
+}
+function checkInvite() {
+  const inv = Groups.parse(location.hash); if (inv) { invited = inv; try { sessionStorage.setItem("invite", JSON.stringify(inv)); } catch (e) {} history.replaceState(history.state, "", location.pathname + location.search); }
+  else if (!invited) try { invited = JSON.parse(sessionStorage.getItem("invite")); } catch (e) {}
+  return invited;
+}
+addEventListener("hashchange", () => { if (!Store.PREVIEW && checkInvite() && !welcoming && !document.querySelector("dialog[open]")) setTimeout(() => openJoin(invited), 60); });
+// ---- "Who is it for?" for one item ----
+const openWhere = id => openPage(() => {
+  const item = items.find(i => i.id === id); if (!item) return null;
+  const pick = (text, group, shared) => { const now = (item.group || "") === group && (!group || !!item.shared === shared), b = btn(text + (now ? " (now)" : ""), async () => { if (!now) await change(item, { group, shared }, group ? "Moved to " + groupOf({ group }).name : "Now only for you"); goBack(); }); b.setAttribute("aria-pressed", now); return b; };
+  const out = [el("h1", "", `Who is ${nameOf(item)} for?`), put(el("div", "stack pad"), pick("For me: stays on this " + DEVICE, "", false))];
+  for (const g of groups) out.push(el("h2", "", g.name), put(el("div", "stack"), pick("Mine: reminds only me", g.g, false), pick("Shared: reminds everyone", g.g, true)));
+  out.push(el("p", "soft pad", "Everyone in a group sees the item's name and date. Photos are never shared.")); return out;
+});
+function fillWhere(item) {
+  const page = pages.length && pages.at(-1).group, now = item ? item.group || "" : page || "";
+  $("cWhere").hidden = !groups.length || Store.PREVIEW; $("cGroup").replaceChildren(new Option("For me", ""), ...groups.map(g => new Option(g.name, g.g))); $("cGroup").value = groups.some(g => g.g === now) ? now : ""; conf.shared = !!(item && item.shared); drawShare();
+}
+function drawShare() {
+  const g = groups.find(x => x.g === $("cGroup").value); $("cShare").hidden = !g; $("cMine").setAttribute("aria-pressed", !conf.shared); $("cShared").setAttribute("aria-pressed", conf.shared);
+  $("cShareSay").textContent = !g ? `Only you see it. It stays on this ${DEVICE}.` : `${g.name} sees its name and date, never photos. ${conf.shared ? "Everyone there is reminded." : "Only you are reminded."}`;
+}
+$("cGroup").onchange = drawShare; $("cMine").onclick = () => { conf.shared = false; drawShare(); }; $("cShared").onclick = () => { conf.shared = true; drawShare(); };
+$("openGroups").onclick = openGroups;
 
 // ---- Reminder choices ----
 function openReminders(id) {
@@ -1003,9 +1190,12 @@ function renderHome() {
   if (homeSaid !== pose + text) { homeSaid = pose + text; $("hello").textContent = text; squirrel($("homeSquirrel"), pose); }
   $("homeSavedN").textContent = n; $("homeSavedText").textContent = (n === 1 ? "item" : "items") + " saved in time"; $("homeSaved").hidden = !items.length;
   const box = $("homeSoon"); box.replaceChildren();
-  if (!live.length) return;
+  const theirs = groups.flatMap(g => (g.items || []).filter(i => i.s && i.o !== g.me && daysLeft(i.d) <= 30).map(i => [g, i])).sort((a, b) => lastDay(a[1].d) - lastDay(b[1].d)).slice(0, 5);
+  const withMe = () => { if (theirs.length) box.append(el("h2", "", "Shared with you"), ...theirs.map(([g, i]) => line(`${i.n} (${g.name})`, when(daysLeft(i.d)), daysLeft(i.d) < 0 ? "expired" : "soon", () => openTheirs(g.g, i.id)))); };
+  if (!live.length) { withMe(); return; }
   if (soon.length) box.append(el("h2", "", "Expires soon"), ...soon.slice(0, 5).map(i => line(nameOf(i), when(daysLeft(i.date)), "soon", () => openItem(i.id))));
   if (soon.length > 5) box.append(line("See all of them", String(soon.length), "", () => openList("soon")));
+  withMe();
   if (over.length || asks.length) box.append(el("h2", "", "Needs a look"));
   if (over.length) box.append(line("Already expired", String(over.length), "expired", () => openList("expired")));
   if (asks.length) box.append(line("Date needed", String(asks.length), "", () => openList(asks.some(i => passes("ask", i)) ? "ask" : "all")));
@@ -1043,14 +1233,16 @@ function welcome(awake) {
     }, "main"), note = el("p", "soft", `Your ${DEVICE} will ask if I may send notifications.`);
     two.replaceChildren(el("h1", "", "See how I remind you"), el("p", "pad", "I'll add a Sample biscuit, remind you in 2 minutes, then remove it."), go, btn("Add my own packet", addFirst), note);
   };
-  const begin2 = () => canSample() ? offerSample() : addFirst();
+  const seeInvite = () => two.replaceChildren(el("h1", "", "You're invited"), el("p", "pad", "Someone wants to share a group with you."), btn("See the invite", async () => { const inv = invited; await endWelcome(); openJoin(inv); }, "main"), btn("Not now", () => { invited = null; try { sessionStorage.removeItem("invite"); } catch (e) {} canSample() ? offerSample() : addFirst(); }));
+  const begin2 = () => invited && !Store.PREVIEW ? seeInvite() : canSample() ? offerSample() : addFirst();
   const addFirst = () => two.replaceChildren(el("h1", "", "Add your first packet"), iconBtn("Scan", "Scan", openScanner, "main"), ways());
   scene.setAttribute("aria-label", "Wake the squirrel"); scene.append(tree); wakeBtn.id = "wake"; scene.id = "scene"; tree.id = "tree";
   one.append(el("p", "soft", "This squirrel looks after your packets."), wakeBtn);
   // On iPhone, Safari and the Home Screen app keep separate lists, so this has to come before the first packet.
   if (IPHONE && !INSTALLED) {
     const steps = el("ul", "where"); steps.append(el("li", "", "1. Tap Share, the square with an arrow."), el("li", "", "2. Tap Add to Home Screen."), el("li", "", "3. Open me from there."));
-    two.append(el("h1", "", "First, keep me close"), steps, btn("Stay in Safari for now", () => { addFirst(); two.className = "in"; }));
+    two.append(el("h1", "", "First, keep me close"), steps, btn("Stay in Safari for now", () => { if (invited) seeInvite(); else addFirst(); two.className = "in"; }));
+    if (invited) { const say = el("p", "soft", ""); two.append(btn("Copy my invite link", async () => { try { await navigator.clipboard.writeText(location.origin + location.pathname + "#join=" + invited.g + invited.code); say.textContent = "Copied. In the Home Screen app: Items, + Group, Join with a link."; } catch (e) { say.textContent = "Go back to the message and copy the link there."; } }), say); }
   } else begin2();
   sheet.append(one, two); box.append(btn("Skip", endWelcome, "quiet skip"), scene, sheet); $("viewFirst").replaceChildren(box);
   const wake = sleepyTree(tree, () => { one.className = "off"; two.className = "in"; scene.append(el("span", "hi", "Hi!")); scene.setAttribute("aria-label", "The squirrel is awake"); try { sessionStorage.setItem("awake", "1"); } catch (e) {} });
@@ -1086,7 +1278,7 @@ function afterFirst(date) {
 }
 const askWho = () => step(3, "", "Who is this for?", "You can change this in Settings.", [put(el("div", "two pad"), ...WHO.map(w => btn(w, async () => { if (await setWho(w)) keepClose(); })))], null);
 function keepClose() {
-  const add = !IPHONE && !INSTALLED && /Android/.test(navigator.userAgent), store = `Your items and photos stay in this app, on this ${DEVICE}.`, body = [];
+  const add = !IPHONE && !INSTALLED && /Android/.test(navigator.userAgent), store = `Your items and photos stay in this app, on this ${DEVICE}. Only items you put in a group are shared.`, body = [];
   if (add) { const u = el("ul", "where"), li = el("li"); li.append(el("b", "", "In Chrome: "), "tap ⋮, then Add to Home screen."); u.append(li); body.push(u, el("p", "soft", store)); }
   body.push(el("p", "warn pad", "Clearing the browser's data deletes them."));
   step(4, "next", add ? "Keep me close" : "Where your items live", add ? "Add this app to your Home Screen." : store, body, btn("Done", endWelcome, "main"));
@@ -1466,7 +1658,7 @@ function openConfirm({ item, shots, found, given, edit }) {
   $("suggest").replaceChildren(...(item && item.name ? [] : names.list.filter(t => t !== $("cName").value)).map(t => {
     const b = el("button", "", t); b.setAttribute("aria-label", "Use the name " + t); b.onclick = () => { $("cName").value = t; guessBoard(); }; return b; }));
   if (!item && pages.length && pages.at(-1).board && !(packet && packet.board)) { $("cType").value = pages.at(-1).board; conf.boardChosen = true; }
-  $("cError").textContent = ""; cPicker.set(conf.date || ""); guessBoard(); fillReminder(item);
+  $("cError").textContent = ""; cPicker.set(conf.date || ""); guessBoard(); fillReminder(item); fillWhere(item);
   drawConfirm(); $("confirm").showModal(); $("confirm").scrollTop = 0; if (edit) cPicker.focus();
 }
 function drawConfirm() {
@@ -1590,7 +1782,7 @@ async function finish(date) {
   if (reminders === undefined) { $("cError").textContent = "Fill in the reminder's days and time, or choose another reminder."; $("cRemDays").focus(); return; }
   conf.busy = true; $("cError").textContent = ""; for (const b of ["cYes", "cNo", "cAsk", "cCancel"]) $(b).disabled = true;
   try {
-    const values = { name, board, date, checked: !!date, cant: false, reminders };
+    const values = { name, board, date, checked: !!date, cant: false, reminders, group: $("cGroup").value, shared: !!$("cGroup").value && conf.shared };
     // If a photo fails to save, trying again must not make a second item.
     let id = conf.item ? conf.item.id : conf.made;
     if (id) accept(await call("/api/change", { id, values }));
@@ -1827,7 +2019,7 @@ for (const id of ["pick", "snap"]) $(id).onchange = () => { const f = [...$(id).
 document.addEventListener("visibilitychange", () => { if (document.hidden) stopScan(); else if ($("scanner").open && !scan) startCamera(); });
 
 // ---- Settings and new versions ----
-const APP_VERSION = "5, part 1b";
+const APP_VERSION = "5, part 2";
 $("lastReport").onclick = () => openReport(true);
 $("startPreview").onclick = async () => { try { sessionStorage.removeItem("awake"); } catch (e) {} await Store.wipeTest(); location.href = location.pathname + "?preview=1"; };
 $("leavePreview").onclick = async () => { try { sessionStorage.removeItem("awake"); } catch (e) {} await Store.wipeTest(); location.href = location.pathname; };
@@ -1842,7 +2034,8 @@ $("checkUpdate").onclick = async () => {
 if ("serviceWorker" in navigator) navigator.serviceWorker.addEventListener("message", e => {
   if (e.data && e.data.changed) { if ($("sampleSay") && !Store.PREVIEW) $("sampleSay").textContent = "It arrived! That's how I'll remind you."; refresh(); checkNote(); return; }
   if (!e.data || typeof e.data.open !== "string" || welcoming || Store.PREVIEW || document.querySelector("dialog[open]")) return;
-  if (e.data.open && items.some(i => i.id === e.data.open)) { if (!pages.length || pages.at(-1).id !== e.data.open) openItem(e.data.open); } else openTab("Home", true);
+  if (e.data.open && pages.length && pages.at(-1).id === e.data.open) return;
+  loadGroups().catch(() => {}).then(() => { if (!openAny(e.data.open)) openTab("Home", true); });
 });
 $("freshGo").onclick = () => location.reload();
 if ("serviceWorker" in navigator) navigator.serviceWorker.addEventListener("message", e => { if (e.data === "new-version") { e.source.postMessage("will-ask"); $("fresh").hidden = false; } });
@@ -1860,12 +2053,15 @@ async function begin() {
   accept(await call("/api/items"));
   let awake = false; try { awake = sessionStorage.getItem("awake") === "1"; } catch (e) {}
   // Only someone with an empty list who hasn't been welcomed meets the sleeping squirrel.
-  if (!Store.PREVIEW) push = await Remind.info().catch(() => push);
+  if (!Store.PREVIEW) { push = await Remind.info().catch(() => push); checkInvite(); await loadGroups().catch(() => {}); }
   // Someone who has tried the sample has already woken the squirrel.
   if (!items.some(i => !i.sample) && !settings.first) welcome(awake || !!push.sample || !!push.sampled); else openTab("Home");
   tidySample();
   const wanted = new URLSearchParams(location.search).get("item");
-  if (wanted) { history.replaceState({ n: 0 }, "", location.pathname); if (items.some(i => i.id === wanted)) openItem(wanted); }
+  if (wanted) { history.replaceState({ n: 0 }, "", location.pathname); openAny(wanted); }
+  if (invited && !welcoming && !Store.PREVIEW) openJoin(invited);
+  // A group page that is open looks for news now and then.
+  setInterval(() => { if (!document.hidden && pages.some(p => p.group)) syncGroups(); }, 30000);
   checkNote(); document.addEventListener("visibilitychange", () => { if (!document.hidden) { syncReminders(); checkNote(); } }); addEventListener("online", syncReminders);
   if ((await call("/api/items")).items.some(i => i.gone === "deleted")) accept(await call("/api/purge"));
   setInterval(refresh, 30000);

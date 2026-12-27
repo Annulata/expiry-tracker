@@ -1,4 +1,4 @@
-// Saves items and photos inside this browser only. Nothing is sent anywhere.
+// Saves items and photos inside this browser. Nothing is sent from here. Items put in a group are sent by groups.js.
 "use strict";
 const photoUrls = new Map();  // photo name -> address the page can show
 const Store = (() => {
@@ -34,6 +34,8 @@ const Store = (() => {
     // What the person said after removing an item. null means no answer.
     answer: v => [null, "yes", "no", "expired", "early", "other", "skip"].includes(v), goneAt: v => v === null || !isNaN(Date.parse(v)),
     board: v => typeof v === "string" && v.length <= 20,
+    // "" means "For me". Otherwise the group's code, and whether everyone there is reminded.
+    group: v => typeof v === "string" && /^([0-9a-f]{32})?$/.test(v), shared: v => typeof v === "boolean",
     // null means the person's usual reminders.
     reminders: v => v === null || goodReminders(v)
   };
@@ -70,7 +72,7 @@ const Store = (() => {
 
   const known = (state, v) => { if (v.board && !state.boards.some(b => b.id === v.board)) v.board = ""; return v; };
   const add = values => edit(state => {
-    const item = { id: "own-" + id(), name: "", type: "", date: null, checked: false, cant: false, gone: null, note: "", photos: [], needsReading: false, reading: null, added: new Date().toISOString(), board: "", ...known(state, clean(values)) };
+    const item = { id: "own-" + id(), name: "", type: "", date: null, checked: false, cant: false, gone: null, note: "", photos: [], needsReading: false, reading: null, added: new Date().toISOString(), board: "", group: "", shared: false, ...known(state, clean(values)) };
     state.items.push(item);
     return { id: item.id };
   });

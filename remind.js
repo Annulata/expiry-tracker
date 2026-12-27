@@ -1,6 +1,6 @@
 // Works out which reminders are due, and asks the reminder service to wake this phone at those times.
-// Only the phone's notification address, a random code and the times go online. Names, dates and photos never do:
-// the wake-up signal is empty, and this file fills in the item's name on the phone.
+// This file sends only the phone's notification address, a random code, the time zone and the reminder times.
+// The wake-up signal is empty, and the item's name is filled in here, on the phone. (Groups have their own file: groups.js.)
 "use strict";
 var Remind = (() => {
   const SERVER = "https://reminders.expiry-nudge.workers.dev/v1", KEY = "BJmZfDwoylUKcYM8KCshRSurE5DmrIyGxVC7QWkTM814wg_RIXUaXFGXwcLWK57xlb7iKcaae8sSaUgvyogbg5I";
@@ -18,8 +18,8 @@ var Remind = (() => {
     const db = await open();
     try {
       return await new Promise((yes, no) => {
-        const t = db.transaction("list", "readwrite"), s = t.objectStore("list"), a = s.get("state"), b = s.get("push"); let out;
-        b.onsuccess = () => { try { const p = { on: false, token: "", plan: [], done: {}, ...b.result }; const list = a.result || { items: [] }; out = work(p, list);
+        const t = db.transaction("list", "readwrite"), s = t.objectStore("list"), a = s.get("state"), b = s.get("push"), c = s.get("groups"); let out;
+        c.onsuccess = () => { try { const p = { on: false, token: "", plan: [], done: {}, ...b.result }; const list = a.result || { items: [] }; list.groups = (c.result && c.result.list) || []; out = work(p, list); delete list.groups;
           if (p.touched) { delete p.touched; list.rev++; s.put(list, "state"); } s.put(p, "push"); } catch (e) { t.abort(); no(e); } };
         t.oncomplete = () => yes(out); t.onabort = t.onerror = () => no(t.error || new Error("storage"));
       });
@@ -37,10 +37,22 @@ var Remind = (() => {
       const e = lastDay(i.date);
       for (const x of i.reminders || usual) {
         const [h, m] = x.time.split(":").map(Number), key = [i.id, i.date, x.days, x.time].join("|");
-        out.set(key, { key, id: i.id, t: new Date(e.getFullYear(), e.getMonth(), e.getDate() - x.days, h, m).getTime() });
+        const group = i.shared && state.groups.find(g => g.g === i.group);
+        // Once a group has a shared item, the group's own times wake every phone, this one too.
+        out.set(key, { key, id: i.id, via: !!(group && group.sent[i.id]), t: new Date(e.getFullYear(), e.getMonth(), e.getDate() - x.days, h, m).getTime() });
       }
     }
+    // What others share with this person.
+    for (const g of state.groups) for (const i of g.items || []) if (i.s && i.o !== g.me) {
+      const e = lastDay(i.d), id = ["g", g.g, i.id].join("|");
+      for (const x of i.r) { const [h, m] = x.time.split(":").map(Number), key = [id, i.d, x.days, x.time].join("|"); out.set(key, { key, id, via: true, t: new Date(e.getFullYear(), e.getMonth(), e.getDate() - x.days, h, m).getTime() }); }
+    }
     return out;
+  }
+  // An item of this person's, or one shared with them.
+  function find(state, id) {
+    if (!id.startsWith("g|")) return state.items.find(i => i.id === id);
+    const [, g, iid] = id.split("|"), group = state.groups.find(x => x.g === g), i = group && group.items.find(x => x.id === iid); return i && { id, name: i.n, date: i.d, group: group.name };
   }
   // Keeps reminders still to come, plus any that are due but haven't been shown yet.
   function plan(p, state, now) {
@@ -58,14 +70,16 @@ var Remind = (() => {
   // Called in the background when a signal arrives. Returns the notifications to show.
   const arrived = () => edit((p, state) => {
     const now = Date.now(), out = [], all = entries(state), open = p.plan.filter(e => all.has(e.key) && !p.done[e.key]);
+    // Something shared since this phone last looked: it's in the group's list, but not in this phone's plan yet.
+    for (const e of all.values()) if (e.via && e.t <= now + 3000 && e.t > now - 600000 && !p.done[e.key] && !open.some(o => o.key === e.key)) open.push(e);
     let due = open.filter(e => e.t <= now + 3000);
     // Each reminder waits for its own signal. Only if nothing at all is due yet is this phone's clock a little slow: then the next one is meant.
     if (!due.length && !(p.test && now >= p.test - 60000)) { const next = Math.min(...open.map(e => e.t)); if (next <= now + EARLY) due = open.filter(e => e.t === next); }
     p.got = now;
     for (const e of due) p.done[e.key] = e.t;
     p.plan = open.filter(e => !p.done[e.key]);
-    const list = [...new Set(due.map(e => e.id))].map(id => state.items.find(i => i.id === id)).sort((a, b) => lastDay(a.date) - lastDay(b.date));
-    if (list.length === 1) out.push({ title: words(list[0]), body: "Tap to see it.", tag: "item-" + list[0].id, item: list[0].id });
+    const list = [...new Set(due.map(e => e.id))].map(id => find(state, id)).sort((a, b) => lastDay(a.date) - lastDay(b.date));
+    if (list.length === 1) out.push({ title: words(list[0]), body: list[0].group && list[0].id.startsWith("g|") ? `Shared in ${list[0].group}. Tap to see it.` : "Tap to see it.", tag: "item-" + list[0].id, item: list[0].id });
     else if (list.length) out.push({ title: `${list.length} items need a look`, body: list.slice(0, 5).map(words).join("\n") + (list.length > 5 ? `\nand ${list.length - 5} more` : ""), tag: "items-" + now, item: "" });
     // A real reminder that lands just before the test must not be mistaken for it.
     if (p.test && now >= p.test - (list.length ? 0 : 60000)) { p.test = 0; p.tested = now; const toy = p.sample && state.items.find(i => i.sample); 
@@ -99,12 +113,13 @@ var Remind = (() => {
     if (!p.on) return;
     try {
       if (Notification.permission !== "granted") throw new Trouble("blocked");
-      const times = [...new Set(p.plan.map(e => e.t))].filter(t => t > now - 50000).sort((a, b) => a - b).slice(0, 1000);
-      let endpoint = await address(), sig = endpoint + times.join();
+      const tz = (() => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone || ""; } catch (e) { return ""; } })();
+      const times = [...new Set(p.plan.filter(e => !e.via).map(e => e.t))].filter(t => t > now - 50000).sort((a, b) => a - b).slice(0, 1000);
+      let endpoint = await address(), sig = endpoint + tz + times.join();
       if (!test && !force && !p.error && sig === p.sent && now - p.sentAt < DAY) return;
-      let r = await ask({ op: "sync", token: p.token, endpoint, times, test });
-      if (r.dead) { endpoint = await address(true); sig = endpoint + times.join(); r = await ask({ op: "sync", token: p.token, endpoint, times, test }); if (r.dead) throw new Trouble("address"); }
-      await edit(q => { q.sent = sig; q.sentAt = now; q.error = ""; if (test) { q.test = r.test; q.tested = 0; q.sample = sample; } });
+      let r = await ask({ op: "sync", token: p.token, endpoint, times, test, tz });
+      if (r.dead) { endpoint = await address(true); sig = endpoint + tz + times.join(); r = await ask({ op: "sync", token: p.token, endpoint, times, test, tz }); if (r.dead) throw new Trouble("address"); }
+      await edit(q => { q.sent = sig; q.sentAt = now; q.error = ""; if (r.fresh) q.fresh = (q.fresh || 0) + 1; if (test) { q.test = r.test; q.tested = 0; q.sample = sample; } });
     } catch (e) { const why = e.why || "server"; await edit(q => { q.error = why; }); if (test || force) throw e; }
   }
   // One at a time, so an older list can never replace a newer one.

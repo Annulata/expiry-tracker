@@ -1,9 +1,9 @@
 // Keeps a copy of the page on the phone, so it opens without internet.
 // Change VERSION whenever a file below changes. The big reader files have their own copy, so they are downloaded only once.
 "use strict";
-importScripts("remind.js");
-const VERSION = "app-6", READER = "reader-1";
-const APP = ["./", "store.js", "squirrel.js", "remind.js", "manifest.webmanifest", "icon-192.png", "icon-512.png", "reader/dates.js", "reader/worker.js"];
+importScripts("groups.js", "remind.js");
+const VERSION = "app-7", READER = "reader-1";
+const APP = ["./", "store.js", "squirrel.js", "remind.js", "groups.js", "manifest.webmanifest", "icon-192.png", "icon-512.png", "reader/dates.js", "reader/worker.js"];
 self.addEventListener("install", e => e.waitUntil(caches.open(VERSION).then(c => c.addAll(APP.map(u => new Request(u, { cache: "reload" })))).then(() => self.skipWaiting())));
 self.addEventListener("activate", e => e.waitUntil((async () => {
   let old = false;
@@ -20,6 +20,8 @@ self.addEventListener("activate", e => e.waitUntil((async () => {
 self.addEventListener("message", () => {});
 // ---- Reminders ----
 self.addEventListener("push", e => e.waitUntil((async () => {
+  // Shared items may have changed since the app was last open, so look first. Without an answer in 8 seconds, use what's here.
+  await Promise.race([Groups.sync(), new Promise(r => setTimeout(r, 8000))]).catch(() => {});
   let list; try { list = await Remind.arrived(); } catch (x) { list = [{ title: "Check your dates", body: "Something may expire soon. Tap to see your list.", tag: "check", item: "" }]; }
   for (const n of list) await self.registration.showNotification(n.title, { body: n.body, tag: n.tag, icon: "icon-192.png", data: { item: n.item } });
   for (const p of await self.clients.matchAll({ type: "window" })) p.postMessage({ changed: true });
