@@ -7,6 +7,7 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' blob:; worker-src 'self' blob:; style-src 'unsafe-inline'; img-src 'self' blob: data:; media-src blob:; connect-src 'self' blob: https://reminders.expiry-nudge.workers.dev; manifest-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="description" content="Scan a packet, check its expiry date and keep track of it. Photos stay on your phone.">
 <meta name="apple-mobile-web-app-title" content="Expiry">
+<link rel="preconnect" href="https://reminders.expiry-nudge.workers.dev" crossorigin>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png">
 <title>Expiry tracker</title>
@@ -290,6 +291,11 @@ body { background-image: var(--pat, none); background-size: 120px 120px; }
 .swatches button { padding: 6px 6px 10px; font-weight: 600; }
 .swatches [aria-pressed=true] { border: 3px solid var(--main); padding: 4px 4px 8px; }
 .swatch { display: block; height: 84px; border-radius: 6px; border: 1px solid var(--line); background: var(--bg) var(--pat, none); background-size: 84px 84px; margin-bottom: 8px; }
+.stack button.big { min-height: 72px; font-size: 1.2rem; }
+#viewJoin { padding-top: 44px; }
+.steps { padding-left: 0; list-style: none; margin: 10px 0; }
+.steps li { padding: 10px 0; border-top: 1px solid var(--line); overflow-wrap: anywhere; }
+.steps b { display: block; }
 .top .icons { display: flex; gap: 8px; }
 .round { width: 46px; height: 46px; border-radius: 50%; padding: 0; display: grid; place-items: center; overflow: hidden; flex: none; }
 .round svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
@@ -331,6 +337,43 @@ deviceDark.addEventListener("change", showLook);
     <p id="tip" class="warn" hidden></p>
     <p id="fresh" class="warn" hidden>A new version is ready. Your items stay as they are. <button id="freshGo" class="main">Update now</button></p>
   </div>
+  <section class="view" id="viewJoin" hidden></section>
+  <script>
+// The join screen is drawn here, before the rest of the page has arrived, and the group is asked for at the same moment.
+const Join = (() => {
+  const KIND = { family: "Family", flat: "Flat", pg: "PG", other: "Group" }, SERVER = "https://reminders.expiry-nudge.workers.dev/v1/group";
+  const find = () => { const m = /join=([0-9a-f]{32})([0-9a-f]{32})(?:\.(pg|flat|family|other))?(?![0-9a-f])/.exec(location.hash); return m && { g: m[1], code: m[2], kind: m[3] || "" }; };
+  const add = (box, tag, text, cls) => { const e = document.createElement(tag); if (text) e.textContent = text; if (cls) e.className = cls; box.append(e); return e; };
+  function peek(inv) {
+    const token = [...crypto.getRandomValues(new Uint8Array(32))].map(b => b.toString(16).padStart(2, "0")).join("");
+    return fetch(SERVER, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ op: "peek", g: inv.g, code: inv.code, token }), credentials: "omit", referrerPolicy: "no-referrer", signal: AbortSignal.timeout ? AbortSignal.timeout(20000) : undefined })
+      .then(async x => { const d = await x.json().catch(() => ({})); if (!x.ok) throw { why: d.error || "server" }; return d; }, () => { throw { why: "offline" }; });
+  }
+  // One form, used from the first moment until the person has joined, so nothing typed is ever lost.
+  function make(inv) {
+    const box = document.createElement("div"), title = add(box, "h1", "Join a group"), sub = add(box, "p", "Finding your group…", "soft"), extra = add(box, "div"), rows = add(box, "div"), told = add(box, "div", "", "told"), acts = add(box, "div", "", "stack pad"), error = add(acts, "p", "", "error"), go = add(acts, "button", "Join", "main"), no = add(acts, "button", "Not now");
+    sub.setAttribute("role", "status"); error.setAttribute("role", "alert"); go.type = no.type = "button"; go.disabled = true; let kind = null;
+    const fields = {};
+    const draw = k => {
+      if (k === kind) return; kind = k;
+      for (const [id, text, max, on] of [["name", "Your name", 40, true], ["floor", "Floor", 15, k === "pg"], ["room", "Room", 15, k === "pg"], ["flat", "Flat", 15, k === "flat"]]) {
+        if (on && !fields[id]) { const f = add(rows, "div", "", "field pad"), l = add(f, "label", text), i = add(f, "input"); i.type = "text"; i.maxLength = max; i.autocomplete = id === "name" ? "given-name" : "off"; i.id = l.htmlFor = "who-" + id; fields[id] = i; }
+        else if (!on && fields[id]) { fields[id].parentNode.remove(); delete fields[id]; }
+      }
+      told.replaceChildren(); add(told, "b", "What others in this group will see"); told.append(`Your name${k === "pg" ? ", floor and room" : k === "flat" ? " and flat" : ""}, and the names and dates of items you put in this group. These, and shared reminder times, are kept online while you're a member. Your photos and everything under "For me" stay with you, on this device.`);
+    };
+    draw(inv.kind);
+    const me = { box, extra, go, no, error, fields, group: null,
+      known(g) { me.group = g; title.textContent = "Join " + g.name; sub.textContent = KIND[g.kind]; draw(g.kind); go.disabled = false; error.textContent = ""; },
+      read() { for (const [k, i] of Object.entries(fields)) if (!i.value.trim()) { error.textContent = `Type ${k === "name" ? "your name" : "your " + k}.`; i.focus(); return null; } error.textContent = ""; return Object.fromEntries(Object.entries(fields).map(([k, i]) => [k, i.value.trim()])); } };
+    me.look = () => { me.asked = peek(inv).then(g => { me.known(g); return g; }); me.asked.catch(() => {}); return me.asked; };
+    return me;
+  }
+  const inv = new URLSearchParams(location.search).has("preview") ? null : find(); let early = null;
+  if (inv) { early = make(inv); early.look(); const v = document.getElementById("viewJoin"); v.append(early.box); v.hidden = false; }
+  return { make, inv, take() { const e = early; early = null; return e; } };
+})();
+  </script>
   <section class="view" id="viewFirst" aria-label="Welcome" hidden></section>
   <section class="view" id="viewHome" aria-labelledby="hHome" hidden>
     <div class="top"><h1 id="hHome">Expiry tracker</h1><div class="icons"><button class="round" id="openThemes" aria-label="Themes"><svg viewBox="0 0 24 24"><path d="M4 5.5l2-2 2 2 2-2 2 2 2-2 2 2 2-2 2 2v13l-2 2-2-2-2 2-2-2-2 2-2-2-2 2-2-2z"/><path d="M9 9.5h.01M15 9.5h.01M12 12.5h.01M9 15.5h.01M15 15.5h.01" stroke-width="2.6"/></svg></button><button class="round" id="openProfile" aria-label="Profile"></button></div></div>
@@ -373,6 +416,7 @@ deviceDark.addEventListener("change", showLook);
     <div class="panel"><h2>Groups</h2><p id="groupText"></p><button id="openGroups">See groups</button></div>
     <div class="panel"><h2>Who is this for?</h2><p id="whoText"></p><button id="setWho">Change</button></div>
     <div class="panel"><h2>Onboarding</h2><p class="soft">Uses a separate test list. Your items are not touched.</p><button id="startPreview">Preview onboarding</button></div>
+    <div class="panel"><h2>Fingerprint</h2><p class="soft">If it doesn't open your Secret board, this shows why.</p><button id="fingerTest">Test my fingerprint</button></div>
     <div class="panel"><h2>Scanning</h2><p class="soft">If a scan goes wrong, this shows what the camera saw.</p><button id="lastReport">Last scan report</button></div>
     <div class="panel"><h2>App version</h2><p id="versionText"></p><button id="checkUpdate">Check for a new version</button><p class="soft" id="updateText" role="status"></p></div>
     <div class="panel"><h2>Your list</h2><p id="savedText"></p><p class="soft" id="where">Photos, answers and everything under "For me" are saved only in this app, on this <span data-device></span>. Items you put in a group are also online, so its members can see their names and dates. Clearing the browser's data deletes what is saved here.</p></div>
@@ -486,8 +530,11 @@ deviceDark.addEventListener("change", showLook);
   <form id="lockForm" novalidate>
     <div class="row"><h1 id="lockTitle">Secret board</h1><button type="button" id="lockClose">Close</button></div>
     <div class="talk"><span class="sq" id="lockSquirrel"></span><p class="bubble" id="lockSay" role="status"></p></div>
+    <div class="stack pad" id="lockFirst"><button type="button" class="main big" id="lockFinger">Use fingerprint</button></div>
+    <p class="error" id="lockError" role="alert"></p><p class="soft" id="lockReason"></p>
+    <button type="button" class="quiet" id="lockWhy" hidden>Test my fingerprint</button>
     <div class="field pad"><label for="lockPin">PIN</label><input type="password" id="lockPin" inputmode="numeric" maxlength="12" autocomplete="off"></div>
-    <div class="stack"><p class="error" id="lockError" role="alert"></p><button class="main" id="lockGo">Unlock</button><button type="button" id="lockFinger">Use fingerprint</button><button type="button" class="quiet" id="lockForgot">Forgot PIN</button></div>
+    <div class="stack"><button class="main" id="lockGo">Unlock</button><button type="button" class="quiet" id="lockForgot">Forgot PIN</button></div>
   </form>
 </dialog>
 
@@ -1132,7 +1179,7 @@ function openNewGroup() {
 }
 // Replaces the page that is open, so Back doesn't return to a finished form.
 function swapPage(open) { swapping = true; addEventListener("popstate", () => setTimeout(() => { swapping = false; open(); }, 60), { once: true }); goBack(); }
-const inviteLink = g => location.origin + location.pathname + "#join=" + g.g + g.code;
+const inviteLink = g => location.origin + location.pathname + "#join=" + g.g + g.code + "." + g.kind;
 function openInvite(id) {
   openPage(() => {
     const g = groups.find(x => x.g === id); if (!g) return null;
@@ -1164,21 +1211,27 @@ function openPaste() {
 function openJoin(inv) {
   invited = null; try { sessionStorage.removeItem("invite"); } catch (e) {}
   const had = groups.find(g => g.g === inv.g); if (had) { openGroup(had.g); return; }
-  const body = el("div"); body.append(el("p", "pad", "Opening the invite…"));
-  openPage(() => [body], { still: true });
-  const failed = e => body.replaceChildren(el("h1", "", "Join a group"), el("p", "warn pad", groupWhy(e)), put(el("div", "stack"), e.why === "offline" && btn("Try again", () => swapPage(() => openJoin(inv)), "main"), btn("Close", goBack)));
-  Groups.peek(inv).then(g => {
-    const form = detailBoxes(g.kind, groupMe), go = btn("Join", async () => { const d = form.read(); if (!d) return; go.disabled = true; try { const id = await Groups.join(inv, d); await loadGroups(); swapPage(() => openGroup(id)); toast("You joined " + g.name, null, "yes"); syncReminders(); } catch (e) { form.error.textContent = groupWhy(e); go.disabled = false; } }, "main");
-    const safari = IPHONE && !INSTALLED && el("p", "warn", "On iPhone, the Home Screen app has its own list. If you use it, copy your invite link, open the app from the Home Screen, then tap Items, + Group, Join with a link.");
-    body.replaceChildren(...[el("h1", "", "Join " + g.name), el("p", "soft", KIND[g.kind]), safari, form.box, goesOnline(g.kind), put(el("div", "stack pad"), go, btn("Not now", goBack))].filter(Boolean));
-  }).catch(failed);
+  const early = Join.take(), form = early || Join.make(inv), typing = document.activeElement && form.box.contains(document.activeElement) ? document.activeElement : null, fresh = !settings.first && !items.length;
+  for (const [k, i] of Object.entries(form.fields)) if (!i.value) i.value = groupMe[k] || "";
+  if (IPHONE && !INSTALLED) form.extra.append(el("p", "warn", "On iPhone, the Home Screen app has its own list. If you use it, copy your invite link, open the app from the Home Screen, then tap Items, + Group, Join with a link."));
+  form.no.onclick = () => fresh ? swapPage(() => welcome(false)) : goBack();
+  form.go.onclick = async () => {
+    const d = form.read(); if (!d) return; form.go.disabled = true; form.go.textContent = "Joining…";
+    try { const id = await Groups.join(inv, d); if (fresh) accept(await call("/api/settings", { first: true })); await loadGroups(); swapPage(() => openGroup(id)); toast("You joined " + form.group.name, null, "yes"); syncReminders(); }
+    catch (e) { form.error.textContent = groupWhy(e); form.go.disabled = false; form.go.textContent = "Join"; }
+  };
+  $("viewJoin").hidden = true; openPage(() => [form.box], { still: true, join: true }); if (typing) typing.focus();
+  const failed = e => { const again = e.why === "offline" || e.why === "busy" || e.why === "server"; form.error.textContent = groupWhy(e); form.go.disabled = !again; form.go.hidden = !again; if (again) { const join = form.go.onclick; form.go.textContent = "Try again"; form.go.onclick = () => { form.go.disabled = true; form.go.textContent = "Join"; form.go.onclick = join; form.error.textContent = ""; form.look().catch(failed); }; } };
+  (early ? form.asked : form.look()).then(() => { for (const [k, i] of Object.entries(form.fields)) if (!i.value) i.value = groupMe[k] || ""; }).catch(failed);
+  return form;
 }
+let byInvite = !!Join.inv;
 function checkInvite() {
   const inv = Groups.parse(location.hash); if (inv) { invited = inv; try { sessionStorage.setItem("invite", JSON.stringify(inv)); } catch (e) {} history.replaceState(history.state, "", location.pathname + location.search); }
   else if (!invited) try { invited = JSON.parse(sessionStorage.getItem("invite")); } catch (e) {}
   return invited;
 }
-addEventListener("hashchange", () => { if (!Store.PREVIEW && checkInvite() && !welcoming && !document.querySelector("dialog[open]")) setTimeout(() => openJoin(invited), 60); });
+addEventListener("hashchange", () => { if (!Store.PREVIEW && checkInvite() && !document.querySelector("dialog[open]")) setTimeout(() => openJoin(invited), 60); });
 // ---- "Who is it for?" for one item ----
 const openWhere = id => openPage(() => {
   const item = items.find(i => i.id === id); if (!item) return null;
@@ -1262,15 +1315,17 @@ async function askUnlock() {
   if (Secret.isOpen()) return true; if (unlocking) return false;
   const how = await lookSecret(), done = new Promise(y => { unlocking = y; });
   const finger = async (work) => { fingerBusy = true; try { return await work(); } finally { fingerBusy = false; } };
-  const run = async work => { for (const b of $("lock").querySelectorAll("button")) b.disabled = true; $("lockError").textContent = ""; $("lockGo").textContent = "Opening…"; try { await work(); $("lock").close(); } catch (e) { $("lockError").textContent = secretWhy(e); $("lockPin").value = ""; } for (const b of $("lock").querySelectorAll("button")) b.disabled = false; $("lockGo").textContent = "Unlock"; };
-  $("lockPin").value = ""; $("lockError").textContent = ""; squirrel($("lockSquirrel"));
-  $("lockSay").textContent = how.mode === "both" ? "Type your PIN, then use your fingerprint." : how.mode === "either" ? "Use your fingerprint, or type your PIN." : "Type your PIN.";
-  $("lockFinger").hidden = how.mode !== "either"; $("lockGo").className = "main";
+  const reason = e => { $("lockError").textContent = secretWhy(e); $("lockReason").textContent = e.row ? "The phone's answer: " + fingerSaid(e.row) : ""; $("lockWhy").hidden = !e.row; };
+  const run = async work => { for (const b of $("lock").querySelectorAll("button")) b.disabled = true; reason({ why: "" }); $("lockError").textContent = ""; try { if (await work() !== false) $("lock").close(); } catch (e) { reason(e); $("lockPin").value = ""; } for (const b of $("lock").querySelectorAll("button")) b.disabled = false; };
+  $("lockPin").value = ""; reason({}); $("lockError").textContent = ""; squirrel($("lockSquirrel"));
+  const both = how.mode === "both", touch = how.mode !== "pin"; let done1 = false;
+  const say = () => { $("lockSay").textContent = both ? done1 ? "Now type your PIN." : "Use your fingerprint, then type your PIN." : touch ? "Use your fingerprint, or type your PIN." : "Type your PIN."; $("lockFirst").hidden = !touch || done1; $("lockGo").className = touch && !done1 ? "" : "main"; }; say();
   $("lockForm").onsubmit = e => { e.preventDefault(); if (!$("lockPin").value) { $("lockError").textContent = "Type your PIN."; return; } run(() => finger(() => Secret.unlock({ pin: $("lockPin").value }))); };
-  $("lockFinger").onclick = () => run(() => finger(() => Secret.unlock({ finger: true })));
+  const useFinger = () => run(async () => { if (!both) { await finger(() => Secret.unlock({ finger: true })); return; } await finger(Secret.prove); done1 = true; say(); return false; });
+  $("lockFinger").onclick = useFinger; $("lockWhy").onclick = () => { $("lock").close(); openFingerTest(); };
   $("lockForgot").onclick = () => { if (how.finger) run(async () => { await finger(() => Secret.rescue()); wantPin = true; }); else { $("lock").close(); openLost(); } };
   $("lock").onclose = () => { const y = unlocking; unlocking = null; $("lockPin").value = ""; if (y) y(Secret.isOpen()); };
-  $("lock").showModal(); if (how.mode !== "either") $("lockPin").focus();
+  $("lock").showModal(); if (touch) useFinger().then(() => { if (done1) $("lockPin").focus(); }); else $("lockPin").focus();
   const ok = await done; if (ok && wantPin) { wantPin = false; openNewPin(); return false; } return ok;
 }
 let wantPin = false;
@@ -1342,6 +1397,38 @@ async function moveOut(id) {
   if (i.photos.length) accept(await call("/api/reading", { id: s.id, reading: { status: "unclear", made: null, expiry: null, reason: "Moved from the Secret board.", saw: "", box: null, noBox: "", looked: items.find(x => x.id === s.id).photos } }));
   await Secret.remove(id);
 }
+// ---- What the phone really said, and a test to find out where it goes wrong ----
+const fingerSaid = r => {
+  const s = (r.ms / 1000).toFixed(1), why = r.name === "NotAllowedError" ? r.ms < 1500 ? "it refused at once" : "the check was closed, ran out of time, or didn't match" : { NotSupportedError: "it can't do this kind of check", SecurityError: "it doesn't trust this address", InvalidStateError: "it already has a key here", AbortError: "the check was interrupted", OperationError: "the check worked, but the key didn't fit", UnknownError: "it had a problem of its own", ConstraintError: "it has no way to check a person" }[r.name] || "something unexpected";
+  return `${why} (${r.name}, ${s} s${r.hidden ? ", app was covered" : ""}). ${r.text && !/^The operation either/.test(r.text) ? r.text.split(" See: ")[0] : ""}`.trim();
+};
+async function phoneFacts() {
+  const out = [], yes = async (name, f) => { let v; try { v = await f(); } catch (e) { v = "error: " + e.name; } out.push([name, v === true ? "yes" : v === false ? "no" : String(v)]); };
+  await yes("Phone and browser", async () => { const d = navigator.userAgentData; if (!d) return navigator.userAgent.slice(0, 120); const h = await d.getHighEntropyValues(["model", "platformVersion", "fullVersionList"]); return `${h.model || "model not given"}, ${h.platform} ${h.platformVersion}, ${(h.fullVersionList || []).filter(b => !/not/i.test(b.brand)).map(b => b.brand + " " + b.version).join(", ")}`; });
+  await yes("Opened as", () => INSTALLED ? "installed app" : "browser page");
+  await yes("Browser knows fingerprint checks", () => !!window.PublicKeyCredential);
+  await yes("Phone says it has one set up", () => PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable());
+  await yes("Can give a secret", async () => { const c = PublicKeyCredential.getClientCapabilities && await PublicKeyCredential.getClientCapabilities(); return c ? c["extension:prf"] === undefined ? "not said" : c["extension:prf"] : "not said"; });
+  return out;
+}
+async function openFingerTest() {
+  const facts = await phoneFacts(), how = await lookSecret(), list = el("ul", "steps"), tried = el("ul", "steps"), next = el("div", "stack pad"), said = el("p", "soft"), lines = [];
+  const row = (name, text, bad) => { const li = el("li", bad ? "error" : ""); li.append(el("b", "", name), text); (/^Test/.test(name) ? tried : list).append(li); lines.push(name + ": " + text); };
+  for (const [n, v] of facts) row(n, v); if (how.set) row("Secret board opens with", { either: "fingerprint or PIN", both: "fingerprint and PIN", pin: "PIN only" }[how.mode]);
+  const tests = { add: ["Test 1: add a test fingerprint", "add"], simple: ["Test 1b: add it a simpler way", "simple"], use: ["Test 2: use it", "use"], board: ["Test 3: my Secret board's fingerprint", "board"] };
+  const offer = (key, main) => { const [name, part] = tests[key], b = btn(name, async () => {
+    for (const x of next.children) x.disabled = true; const at = Secret.log.length; fingerBusy = true; let ok = true;
+    try { await Secret.test(part); } catch (e) { ok = false; if (!e.row) row(name, String(e.message || e.name), true); } fingerBusy = false;
+    for (const r of Secret.log.slice(at)) row(name + { add: "", use: "", open: ", unlocking" }[r.what], r.ok ? `worked (${(r.ms / 1000).toFixed(1)} s${r.note ? ", " + r.note : ""}${r.hidden ? ", app was covered" : ""})` : fingerSaid(r), !r.ok);
+    after(key, ok);
+  }, main); return b; };
+  const end = () => next.replaceChildren(el("p", "", "Finished. Copy the results, or take a screenshot of this page."), btn("Copy the results", async () => { try { await navigator.clipboard.writeText(lines.join("\n")); said.textContent = "Copied. There are no item names, dates or PINs in it."; } catch (e) { said.textContent = "Copying didn't work here. Please take a screenshot."; } }, "main"), btn("Start again", () => swapPage(openFingerTest)), said);
+  const board = () => how.finger ? next.replaceChildren(offer("board", "main"), btn("Skip", end)) : end();
+  const after = (key, ok) => { if (key === "add" && !ok) next.replaceChildren(offer("simple", "main"), btn("Skip", board)); else if ((key === "add" || key === "simple") && ok) next.replaceChildren(offer("use", "main")); else if (key === "board") end(); else board(); };
+  next.append(offer("add", "main"));
+  openPage(() => [el("h1", "", "Fingerprint test"), el("p", "pad", "This finds out what your phone says at each step. It doesn't change your Secret board. Tap the button, then touch the sensor."), next, tried, el("h2", "", "Your phone"), list], { still: true });
+}
+$("fingerTest").onclick = openFingerTest;
 // ---- Setting it up ----
 const WAYS = { either: ["Fingerprint or PIN", "Either one opens it."], both: ["Fingerprint and PIN", "You need both, every time."], pin: ["PIN only", "If you forget the PIN, nobody can open it, not even you."] };
 function wayPicker(now, finger) {
@@ -1359,7 +1446,7 @@ async function openSetup() {
   const finger = await Secret.canFinger(), pick = wayPicker(finger ? "either" : "pin", finger), pin = pinBoxes(), note = el("p", "warn pad"), say = () => { note.textContent = wayNotes(pick.value); }; pick.changed = say; say();
   const go = btn("Make the Secret board", async () => {
     const p = pin.read(); if (!p) return; go.disabled = true; go.textContent = "Setting up…"; fingerBusy = true;
-    try { await Secret.start(pick.value, p); secretSet = true; swapPage(openSecretBoard); toast("Your Secret board is ready"); } catch (e) { pin.error.textContent = e.why === "finger" ? "The fingerprint wasn't added. Try again, or choose PIN only." : secretWhy(e); go.disabled = false; go.textContent = "Make the Secret board"; } fingerBusy = false;
+    try { await Secret.start(pick.value, p); secretSet = true; swapPage(openSecretBoard); toast("Your Secret board is ready"); } catch (e) { pin.error.textContent = e.why === "finger" ? "The fingerprint wasn't added. Try again, or choose PIN only." + (e.row ? " The phone's answer: " + fingerSaid(e.row) : "") : secretWhy(e); go.disabled = false; go.textContent = "Make the Secret board"; } fingerBusy = false;
   }, "main");
   openPage(() => [el("h1", "", "Secret board"), talk("", "For things you don't want others to see."), el("p", "", "Hidden from your lists, search, counts and groups. Notifications only say \"A secret item\"."), el("h2", "", "How should it open?"), pick.box, finger ? "" : el("p", "soft pad", `Fingerprint isn't available on this ${DEVICE}, so you'll use a PIN.`), note, el("p", "soft pad", "Use a different PIN from your screen lock."), pin.box, put(el("div", "stack"), go)].filter(Boolean), { still: true });
 }
@@ -1369,7 +1456,7 @@ function openNewPin() {
 }
 async function openHow() {
   const how = await Secret.info(), finger = await Secret.canFinger(), pick = wayPicker(how.mode, finger || how.finger), note = el("p", "warn pad"), error = el("p", "error"), say = () => { note.textContent = wayNotes(pick.value); }; pick.changed = say; say();
-  const go = btn("Save", async () => { go.disabled = true; fingerBusy = true; try { await Secret.newMode(pick.value); goBack(); toast("Saved"); } catch (e) { error.textContent = e.why === "finger" ? "The fingerprint wasn't added, so nothing changed." : secretWhy(e); go.disabled = false; } fingerBusy = false; }, "main");
+  const go = btn("Save", async () => { go.disabled = true; fingerBusy = true; try { await Secret.newMode(pick.value); goBack(); toast("Saved"); } catch (e) { error.textContent = e.why === "finger" ? "The fingerprint wasn't added, so nothing changed." + (e.row ? " The phone's answer: " + fingerSaid(e.row) : "") : secretWhy(e); go.disabled = false; } fingerBusy = false; }, "main");
   openPage(() => [el("h1", "", "How should it open?"), pick.box, finger || how.finger ? "" : el("p", "soft pad", `Fingerprint isn't available on this ${DEVICE}.`), note, put(el("div", "stack"), error, go, btn("Cancel", goBack))].filter(Boolean), { still: true, secret: true });
 }
 const eraseWork = async () => { await Secret.erase(); secretSet = false; syncReminders(); };
@@ -1460,16 +1547,14 @@ function welcome(awake) {
     }, "main"), note = el("p", "soft", `Your ${DEVICE} will ask if I may send notifications.`);
     two.replaceChildren(el("h1", "", "See how I remind you"), el("p", "pad", "I'll add a Sample biscuit, remind you in 2 minutes, then remove it."), go, btn("Add my own packet", addFirst), note);
   };
-  const seeInvite = () => two.replaceChildren(el("h1", "", "You're invited"), el("p", "pad", "Someone wants to share a group with you."), btn("See the invite", async () => { const inv = invited; await endWelcome(); openJoin(inv); }, "main"), btn("Not now", () => { invited = null; try { sessionStorage.removeItem("invite"); } catch (e) {} canSample() ? offerSample() : addFirst(); }));
-  const begin2 = () => invited && !Store.PREVIEW ? seeInvite() : canSample() ? offerSample() : addFirst();
+  const begin2 = () => canSample() ? offerSample() : addFirst();
   const addFirst = () => two.replaceChildren(el("h1", "", "Add your first packet"), iconBtn("Scan", "Scan", openScanner, "main"), ways());
   scene.setAttribute("aria-label", "Wake the squirrel"); scene.append(tree); wakeBtn.id = "wake"; scene.id = "scene"; tree.id = "tree";
   one.append(el("p", "soft", "This squirrel looks after your packets."), wakeBtn);
   // On iPhone, Safari and the Home Screen app keep separate lists, so this has to come before the first packet.
   if (IPHONE && !INSTALLED) {
     const steps = el("ul", "where"); steps.append(el("li", "", "1. Tap Share, the square with an arrow."), el("li", "", "2. Tap Add to Home Screen."), el("li", "", "3. Open me from there."));
-    two.append(el("h1", "", "First, keep me close"), steps, btn("Stay in Safari for now", () => { if (invited) seeInvite(); else addFirst(); two.className = "in"; }));
-    if (invited) { const say = el("p", "soft", ""); two.append(btn("Copy my invite link", async () => { try { await navigator.clipboard.writeText(location.origin + location.pathname + "#join=" + invited.g + invited.code); say.textContent = "Copied. In the Home Screen app: Items, + Group, Join with a link."; } catch (e) { say.textContent = "Go back to the message and copy the link there."; } }), say); }
+    two.append(el("h1", "", "First, keep me close"), steps, btn("Stay in Safari for now", () => { addFirst(); two.className = "in"; }));
   } else begin2();
   sheet.append(one, two); box.append(btn("Skip", endWelcome, "quiet skip"), scene, sheet); $("viewFirst").replaceChildren(box);
   const wake = sleepyTree(tree, () => { one.className = "off"; two.className = "in"; scene.append(el("span", "hi", "Hi!")); scene.setAttribute("aria-label", "The squirrel is awake"); try { sessionStorage.setItem("awake", "1"); } catch (e) {} });
@@ -2249,7 +2334,7 @@ for (const id of ["pick", "snap"]) $(id).onchange = () => { const f = [...$(id).
 document.addEventListener("visibilitychange", () => { if (document.hidden) stopScan(); else if ($("scanner").open && !scan) startCamera(); });
 
 // ---- Settings and new versions ----
-const APP_VERSION = "5";
+const APP_VERSION = "6, part 1";
 $("lastReport").onclick = () => openReport(true);
 $("startPreview").onclick = async () => { try { sessionStorage.removeItem("awake"); } catch (e) {} await Store.wipeTest(); location.href = location.pathname + "?preview=1"; };
 $("leavePreview").onclick = async () => { try { sessionStorage.removeItem("awake"); } catch (e) {} await Store.wipeTest(); location.href = location.pathname; };
@@ -2285,11 +2370,11 @@ async function begin() {
   // Only someone with an empty list who hasn't been welcomed meets the sleeping squirrel.
   if (!Store.PREVIEW) { push = await Remind.info().catch(() => push); checkInvite(); await lookSecret().catch(() => {}); await loadGroups().catch(() => {}); }
   // Someone who has tried the sample has already woken the squirrel.
-  if (!items.some(i => !i.sample) && !settings.first) welcome(awake || !!push.sample || !!push.sampled); else openTab("Home");
+  if (!invited && !items.some(i => !i.sample) && !settings.first) welcome(awake || !!push.sample || !!push.sampled); else openTab("Home");
   tidySample();
   const wanted = new URLSearchParams(location.search).get("item");
   if (wanted) { history.replaceState({ n: 0 }, "", location.pathname); openAny(wanted); }
-  if (invited && !welcoming && !Store.PREVIEW) openJoin(invited);
+  if (invited && !Store.PREVIEW) { byInvite = true; const form = openJoin(invited); if (form) await Promise.race([form.asked.catch(() => {}), new Promise(y => setTimeout(y, 5000))]); }
   // A group page that is open looks for news now and then.
   setInterval(() => { if (!document.hidden && pages.some(p => p.group)) syncGroups(); }, 30000);
   checkNote(); document.addEventListener("visibilitychange", () => { if (!document.hidden) { syncReminders(); checkNote(); } }); addEventListener("online", syncReminders);
@@ -2301,9 +2386,9 @@ async function begin() {
     await navigator.serviceWorker.register("sw.js"); await navigator.serviceWorker.ready;
     // One reload on the first visit lets the text reader run faster.
     const waking = () => $("tree") && $("tree").classList.contains("waking");
-    if (!IPHONE && !crossOriginIsolated && !sessionStorage.getItem("reloaded")) {
+    if (!IPHONE && !byInvite && !crossOriginIsolated && !sessionStorage.getItem("reloaded")) {
       while (waking()) await new Promise(y => setTimeout(y, 200));
-      if (!items.length && !noteBusy && !document.querySelector("dialog[open]")) { sessionStorage.setItem("reloaded", "1"); location.replace(location.pathname + location.search);  // not reload(): Back would then load the page again
+      if (!byInvite && !pages.length && !items.length && !noteBusy && !document.querySelector("dialog[open]")) { sessionStorage.setItem("reloaded", "1"); location.replace(location.pathname + location.search);  // not reload(): Back would then load the page again
       }
     }
   }

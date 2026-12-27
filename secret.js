@@ -25,30 +25,38 @@ var Secret = (() => {
   }
   async function lockWithPin(pin) { const salt = bytes(16); return { salt, rounds: ROUNDS, box: await shut(await pinKey(pin, salt, ROUNDS), raw) }; }
 
+  // What the phone answered at each step, kept so the real reason can be shown. No names, dates or keys are in it.
+  const log = []; let hid = 0;
+  if (typeof document !== "undefined") document.addEventListener("visibilitychange", () => { if (document.hidden) hid++; });
+  async function step(what, work) {
+    const t = performance.now(), h = hid, say = more => { log.push({ what, ms: Math.round(performance.now() - t), hidden: hid - h, ...more }); if (log.length > 12) log.shift(); return log.at(-1); };
+    try { const out = await work(); say({ ok: true, note: out && out.note || "" }); return out; }
+    catch (e) { const row = say({ ok: false, name: e.why && e.name === "Error" ? e.why : e.name || "Error", text: String(e.message || "").slice(0, 200) }); throw new Trouble("finger", { row }); }
+  }
   // ---- Fingerprint: the phone does the check and never gives the app the fingerprint itself ----
   async function canFinger() {
     // iPhones would show face unlock here, and laptops may too, so those use a PIN.
     if (!/Android/.test(navigator.userAgent) || !window.PublicKeyCredential) return false;
     try { return await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable(); } catch (e) { return false; }
   }
-  async function addFinger() {
-    const salt = bytes(32); let c;
-    try {
-      c = await navigator.credentials.create({ publicKey: { challenge: bytes(32), rp: { name: "Expiry tracker" }, user: { id: bytes(16), name: "Secret board", displayName: "Secret board" }, pubKeyCredParams: [{ type: "public-key", alg: -7 }, { type: "public-key", alg: -257 }],
-        authenticatorSelection: { authenticatorAttachment: "platform", userVerification: "required", residentKey: "discouraged" }, timeout: 60000, attestation: "none", extensions: { prf: { eval: { first: salt } } } } });
-    } catch (e) { throw new Trouble("finger"); }
+  async function addFinger(prf = true, lock = raw) {
+    const salt = bytes(32), c = await step("add", async () => {
+      const c = await navigator.credentials.create({ publicKey: { challenge: bytes(32), rp: { name: "Expiry tracker" }, user: { id: bytes(16), name: "Secret board", displayName: "Secret board" }, pubKeyCredParams: [{ type: "public-key", alg: -7 }, { type: "public-key", alg: -257 }],
+        authenticatorSelection: { authenticatorAttachment: "platform", userVerification: "required", residentKey: "discouraged" }, timeout: 60000, attestation: "none", ...(prf ? { extensions: { prf: { eval: { first: salt } } } } : {}) } });
+      const x = c.getClientExtensionResults().prf; c.note = x && x.results ? "secret given" : x && x.enabled ? "secret only later" : "no secret"; return c;
+    });
     const got = c.getClientExtensionResults().prf, out = got && got.results && got.results.first;
     // If the phone can give a secret for this fingerprint check, it locks the key. If not, a key that can't be copied out of this browser does.
     const own = out ? null : await crypto.subtle.generateKey({ name: "AES-GCM", length: 256 }, false, ["encrypt", "decrypt"]);
-    return { id: new Uint8Array(c.rawId), salt, own, box: await shut(own || await aes(out), raw) };
+    return { id: new Uint8Array(c.rawId), salt, own, box: await shut(own || await aes(out), lock) };
   }
   async function useFinger(f) {
-    let c;
-    try { c = await navigator.credentials.get({ publicKey: { challenge: bytes(32), allowCredentials: [{ type: "public-key", id: f.id, transports: ["internal"] }], userVerification: "required", timeout: 60000, ...(f.own ? {} : { extensions: { prf: { eval: { first: f.salt } } } }) } }); }
-    catch (e) { throw new Trouble("finger"); }
-    if (!(new Uint8Array(c.response.authenticatorData)[32] & 4)) throw new Trouble("finger");  // the phone must say it checked the person
-    if (f.own) return f.own;
-    const got = c.getClientExtensionResults().prf; if (!got || !got.results) throw new Trouble("finger"); return aes(got.results.first);
+    const c = await step("use", async () => {
+      const c = await navigator.credentials.get({ publicKey: { challenge: bytes(32), allowCredentials: [{ type: "public-key", id: f.id, transports: ["internal"] }], userVerification: "required", timeout: 60000, ...(f.own ? {} : { extensions: { prf: { eval: { first: f.salt } } } }) } });
+      if (!(new Uint8Array(c.response.authenticatorData)[32] & 4)) throw new Trouble("The phone didn't say it checked the person.");  // it must
+      const got = c.getClientExtensionResults().prf; if (!f.own && !(got && got.results)) throw new Trouble("The phone gave no secret this time."); return c;
+    });
+    return f.own || aes(c.getClientExtensionResults().prf.results.first);
   }
 
   // ---- Opening and locking ----
@@ -68,20 +76,24 @@ var Secret = (() => {
     }
   }
   // "either": a PIN or a fingerprint. "both": a PIN and a fingerprint. "pin": a PIN.
+  // With "both", the fingerprint comes first and counts for two minutes.
+  let proved = 0;
+  const openFinger = async r => { const k = await useFinger(r.finger); return step("open", () => opened(k, r.finger.box)); };
+  async function prove() { proved = 0; await openFinger(await load()); proved = Date.now(); }
   async function unlock({ pin, finger }) {
     const r = await load(); if (!r) throw new Trouble("none"); let got;
-    if (r.mode === "both") { got = await byPin(r, pin || ""); await opened(await useFinger(r.finger), r.finger.box); }
-    else if (finger && r.finger) got = new Uint8Array(await opened(await useFinger(r.finger), r.finger.box)); else got = await byPin(r, pin || "");
+    if (r.mode === "both") { if (Date.now() - proved > 120000) await prove(); got = await byPin(r, pin || ""); proved = 0; }
+    else if (finger && r.finger) got = new Uint8Array(await openFinger(r)); else got = await byPin(r, pin || "");
     await enter(got);
   }
   // Forgot PIN: the fingerprint alone is enough to choose a new one.
-  async function rescue() { const r = await load(); if (!r || !r.finger) throw new Trouble("finger"); const got = new Uint8Array(await opened(await useFinger(r.finger), r.finger.box)); await enter(got); await keep({ ...await load(), tries: 0, until: 0 }); }
+  async function rescue() { const r = await load(); if (!r || !r.finger) throw new Trouble("finger"); const got = new Uint8Array(await openFinger(r)); await enter(got); await keep({ ...await load(), tries: 0, until: 0 }); }
   async function enter(got) {
     raw = got; key = await aes(raw); const r = await load(), list = [];
     for (const i of r.items) list.push({ ...JSON.parse(plain.decode(await opened(key, i.box))), id: i.id, date: i.date, reminders: i.reminders });
     items = list; for (const i of items) for (const p of i.photos) await show(p);
   }
-  function lock() { if (raw) raw.fill(0); raw = key = null; items = []; for (const u of urls.values()) URL.revokeObjectURL(u); urls.clear(); }
+  function lock() { proved = 0; if (raw) raw.fill(0); raw = key = null; items = []; for (const u of urls.values()) URL.revokeObjectURL(u); urls.clear(); }
   async function show(p) { if (urls.has(p)) return; const box = await store("readonly", s => s.get("secret-photo|" + p)); if (box) urls.set(p, URL.createObjectURL(new Blob([await opened(key, box)], { type: "image/jpeg" }))); }
 
   // ---- Items ----
@@ -106,5 +118,12 @@ var Secret = (() => {
   async function newPin(pin) { must(); const p = await lockWithPin(pin); await keep({ ...await load(), pin: p, tries: 0, until: 0 }); }
   async function newMode(mode) { must(); const r = await load(), finger = mode === "pin" ? null : r.finger || await addFinger(); await keep({ ...await load(), mode, finger }); }
   async function erase() { lock(); await store("readwrite", s => { s.delete("secret"); s.delete(IDBKeyRange.bound("secret-photo|", "secret-photo|\uffff")); }); }
-  return { info, canFinger, start, unlock, rescue, lock, add, change, remove, newPin, newMode, erase, list: () => items, photo: p => urls.get(p) || "", isOpen: () => !!key };
+  // The guided test uses a throwaway fingerprint key. It never touches the board, except "board", which only checks that it would open.
+  let trial = null;
+  async function test(part) {
+    if (part === "add" || part === "simple") { trial = null; trial = await addFinger(part === "add", bytes(32)); }
+    else if (part === "use") { const k = await useFinger(trial); await step("open", () => opened(k, trial.box)); }
+    else { const r = await load(); await openFinger(r); }
+  }
+  return { log, test, prove, info, canFinger, start, unlock, rescue, lock, add, change, remove, newPin, newMode, erase, list: () => items, photo: p => urls.get(p) || "", isOpen: () => !!key };
 })();
