@@ -292,6 +292,8 @@ body { background-image: var(--pat, none); background-size: 120px 120px; }
 .swatches [aria-pressed=true] { border: 3px solid var(--main); padding: 4px 4px 8px; }
 .swatch { display: block; height: 84px; border-radius: 6px; border: 1px solid var(--line); background: var(--bg) var(--pat, none); background-size: 84px 84px; margin-bottom: 8px; }
 .stack button.big { min-height: 72px; font-size: 1.2rem; }
+button.withicon { display: flex; align-items: center; justify-content: center; gap: 8px; }
+button.withicon svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 #viewJoin { padding-top: 44px; }
 .steps { padding-left: 0; list-style: none; margin: 10px 0; }
 .steps li { padding: 10px 0; border-top: 1px solid var(--line); overflow-wrap: anywhere; }
@@ -762,10 +764,9 @@ function itemPage(id) {
     out.push(acts);
     const menu = el("div", "menu"), entry = (name, text, side, action) => { const b = btn("", action); b.append(icon(name), text); if (side) b.append(el("span", "", side)); menu.append(b); };
     entry("Reminder", "Reminders", !push.on ? "Off" : item.reminders ? `${item.reminders.length} set` : "My usual", () => openReminders(item.id));
-    entry("Move", "Board", boardName(boardOf(item)), () => openMove(item.id));
+    entry("Move", "Move to another board", boardName(boardOf(item)), () => openMove(item.id));
     if (groups.length || item.group) entry("People", "Who is it for?", groupOf(item) ? `${groupOf(item).name}, ${item.shared ? "shared" : "mine"}` : "For me", () => openWhere(item.id));
     entry("Edit", "Change date or name", "", () => openEditor(item));
-    if (!Store.PREVIEW) entry("Lock", "Move to Secret board", "", () => makeSecret(item.id));
     entry("Delete", "Added by mistake? Delete", "", () => remove(item, "deleted"));
     out.push(menu);
   }
@@ -1002,6 +1003,7 @@ const openMove = id => openPage(() => {
   const item = items.find(i => i.id === id); if (!item) return null;
   const now = boardOf(item), s = el("div", "stack pad");
   for (const [b, name] of [...boards.map(b => [b.id, b.name]), ["", "Unsorted"]]) s.append(btn(name + (b === now ? " (now)" : ""), async () => { if (b !== now) await change(item, { board: b }, "Moved to " + name); goBack(); }));
+  if (!Store.PREVIEW) { const b = btn("", () => makeSecret(id), "withicon"); b.append(icon("Lock"), "Secret board"); s.append(b); }
   s.append(btn("+ New board", () => nameBoard("", async b => { accept(await call("/api/change", { id, values: { board: b } })); })));
   return [el("h1", "", `Move ${nameOf(item)} to`), s];
 });
@@ -1355,7 +1357,7 @@ const openSecretItem = id => openPage(() => {
   const out = [h, put(el("div", "stack pad"), ...(i.gone ? [btn("Put back", () => set({ gone: null }, "Put back"))] : [btn("I used it", () => set({ gone: "used" }, "Marked as used"), "main"), btn("Thrown away", () => set({ gone: "thrown" }, "Marked as thrown away"))]))];
   const menu = el("div", "menu"), entry = (name, text, side, action) => { const b = btn("", action); b.append(icon(name), text); if (side) b.append(el("span", "", side)); menu.append(b); };
   if (!i.gone) entry("Edit", "Change name, date or reminder", i.reminders ? i.reminders.length ? "" : "No reminder" : "", () => openSecretEdit(id));
-  entry("Move", "Move out of the Secret board", "", () => openSure(`Move ${nameOf(i)} out?`, "It goes back to your normal list, where anyone holding this " + DEVICE + " can see it.", "Move it out", () => moveOut(id), "Moved to your list", 2));
+  entry("Move", "Move to another board", "Secret board", () => openMoveOut(id));
   entry("Delete", "Delete", "", () => openSure(`Delete ${nameOf(i)}?`, "It's deleted for good, with its photos.", "Delete", async () => { await Secret.remove(id); syncReminders(); }, "Deleted", 2)); out.push(menu);
   if (i.photos.length) { const t = el("div", "thumbs"); i.photos.forEach((p, k) => { const a = el("button"), m = el("img"); a.setAttribute("aria-label", `Photo ${k + 1}, open larger`); m.src = Secret.photo(p); m.alt = ""; a.append(m); a.onclick = () => { const big = el("img"); big.src = m.src; big.alt = `Photo ${k + 1}`; big.style.cssText = "display:block;max-width:100%;max-height:70vh;margin:0 auto 14px"; $("viewerBody").replaceChildren(big); $("viewer").showModal(); }; t.append(a); }); out.push(el("h2", "", "Photos"), t); }
   return out;
@@ -1383,7 +1385,7 @@ async function finishSecret(name, date, reminders) {
   } catch (e) { $("cError").textContent = secretWhy(e); if (conf) conf.busy = false; } finally { $("cYes").disabled = false; }
 }
 async function makeSecret(id) {
-  if (!(await lookSecret()).set) { openSetup(); return; } if (!await askUnlock()) return;
+  if (!(await lookSecret()).set) { openSetup(id); return; } if (!await askUnlock()) return;
   const i = items.find(x => x.id === id);
   try {
     const blobs = []; for (const p of i.photos) blobs.push(await (await fetch(photoUrl(p))).blob());
@@ -1391,8 +1393,13 @@ async function makeSecret(id) {
     try { accept(await call("/api/take", { id })); } catch (e) { await Secret.remove(Secret.list().at(-1).id); throw e; } for (const p of i.photos) { URL.revokeObjectURL(photoUrls.get(p)); photoUrls.delete(p); } lockNow(); openTab(tab); toast("Moved to your Secret board");
   } catch (e) { problem(secretWhy(e)); }
 }
-async function moveOut(id) {
-  const i = Secret.list().find(x => x.id === id), s = await call("/api/add", { values: { name: i.name, date: i.date, checked: !!i.date, reminders: i.reminders, board: suggestBoard(i.name) } }); accept(s);
+const openMoveOut = id => openPage(() => {
+  const i = Secret.list().find(x => x.id === id); if (!i) return null; const s = el("div", "stack pad"), guess = suggestBoard(i.name);
+  for (const [b, name] of [...boards.map(b => [b.id, b.name]), ["", "Unsorted"]]) s.append(btn(name, () => openSure(`Move ${nameOf(i)} to ${name}?`, "It leaves the Secret board, and anyone holding this " + DEVICE + " can see it.", "Move it", () => moveOut(id, b), "Moved to " + name, 3), b && b === guess ? "main" : ""));
+  return [el("h1", "", `Move ${nameOf(i)} to`), s];
+}, { secret: true });
+async function moveOut(id, board) {
+  const i = Secret.list().find(x => x.id === id), s = await call("/api/add", { values: { name: i.name, date: i.date, checked: !!i.date, reminders: i.reminders, board } }); accept(s);
   for (const p of i.photos) accept(await call("/api/photo?item=" + encodeURIComponent(s.id), await (await fetch(Secret.photo(p))).blob()));
   if (i.photos.length) accept(await call("/api/reading", { id: s.id, reading: { status: "unclear", made: null, expiry: null, reason: "Moved from the Secret board.", saw: "", box: null, noBox: "", looked: items.find(x => x.id === s.id).photos } }));
   await Secret.remove(id);
@@ -1442,11 +1449,12 @@ function pinBoxes() {
     const easy = /^(\d)\1+$/.test(a.value) || "01234567890123".includes(a.value) || "98765432109876".includes(a.value), bad = a.value.length < 4 ? ["Use at least 4 numbers.", a] : easy ? ["That's too easy to guess. Choose another.", a] : a.value !== b.value ? ["The two PINs don't match.", b] : null;
     if (bad) { error.textContent = bad[0]; bad[1].focus(); return null; } return a.value; } };
 }
-async function openSetup() {
+// With an item, that item moves in as soon as the board is made.
+async function openSetup(item) {
   const finger = await Secret.canFinger(), pick = wayPicker(finger ? "either" : "pin", finger), pin = pinBoxes(), note = el("p", "warn pad"), say = () => { note.textContent = wayNotes(pick.value); }; pick.changed = say; say();
   const go = btn("Make the Secret board", async () => {
     const p = pin.read(); if (!p) return; go.disabled = true; go.textContent = "Setting up…"; fingerBusy = true;
-    try { await Secret.start(pick.value, p); secretSet = true; swapPage(openSecretBoard); toast("Your Secret board is ready"); } catch (e) { pin.error.textContent = e.why === "finger" ? "The fingerprint wasn't added. Try again, or choose PIN only." + (e.row ? " The phone's answer: " + fingerSaid(e.row) : "") : secretWhy(e); go.disabled = false; go.textContent = "Make the Secret board"; } fingerBusy = false;
+    try { await Secret.start(pick.value, p); secretSet = true; swapPage(item ? () => makeSecret(item) : openSecretBoard); toast("Your Secret board is ready"); } catch (e) { pin.error.textContent = e.why === "finger" ? "The fingerprint wasn't added. Try again, or choose PIN only." + (e.row ? " The phone's answer: " + fingerSaid(e.row) : "") : secretWhy(e); go.disabled = false; go.textContent = "Make the Secret board"; } fingerBusy = false;
   }, "main");
   openPage(() => [el("h1", "", "Secret board"), talk("", "For things you don't want others to see."), el("p", "", "Hidden from your lists, search, counts and groups. Notifications only say \"A secret item\"."), el("h2", "", "How should it open?"), pick.box, finger ? "" : el("p", "soft pad", `Fingerprint isn't available on this ${DEVICE}, so you'll use a PIN.`), note, el("p", "soft pad", "Use a different PIN from your screen lock."), pin.box, put(el("div", "stack"), go)].filter(Boolean), { still: true });
 }
