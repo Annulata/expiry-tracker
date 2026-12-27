@@ -74,6 +74,8 @@ fieldset { border: 0; padding: 0; margin: 0 0 8px; min-width: 0; }
 .check input { width: 22px; height: 22px; min-height: 0; }
 .error { color: var(--red); font-weight: 600; }
 .note { margin-top: 6px; }
+#cNo, #cOnlyMade { padding-left: 0; }
+#cRemOff button { width: 100%; }
 .note button { width: 100%; margin-top: 10px; }
 .note > p + p, .note button + p { margin-top: 10px; }
 .thumbs { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
@@ -365,15 +367,12 @@ deviceDark.addEventListener("change", showLook);
 
 <dialog id="typing" class="full" aria-labelledby="typeTitle">
   <form id="typeForm" novalidate>
-    <div class="row"><h1 id="typeTitle">Type</h1><button type="button" data-close>Close</button></div>
-    <div class="talk"><span class="sq"></span><p class="bubble" id="typeSay"></p></div>
-    <fieldset class="pad"><legend id="typeLegend">Expiry date</legend><div class="three" id="typeThree"></div>
+    <div class="row"><h1 id="typeTitle">Made date</h1><button type="button" data-close>Close</button></div>
+    <div class="talk"><span class="sq"></span><p class="bubble" id="typeSay">When was it made, and how long does it last?</p></div>
+    <fieldset class="pad"><legend>Made or packed date</legend><div class="three" id="typeThree"></div>
       <p class="soft note">Leave the day empty if only a month and year are printed.</p>
-      <div class="period" id="typePeriod" hidden><div><label for="lastsN">It lasts</label><input type="text" id="lastsN" inputmode="numeric" maxlength="3" autocomplete="off"></div><div><label for="lastsUnit">From that date</label><select id="lastsUnit"><option value="MONTH">months</option><option value="DAY">days</option><option value="YEAR">years</option></select></div></div></fieldset>
-    <button type="button" class="quiet" id="typeMade"></button>
-    <div class="field pad"><label for="tName">Item name</label><input type="text" id="tName" maxlength="80" autocomplete="off" placeholder="You can add this later"></div>
-    <div class="field"><label for="tBoard">Board</label><select id="tBoard"></select></div>
-    <div class="stack sticky"><p class="error" id="typeError" role="alert"></p><button class="main" id="typeSave">Save</button></div>
+      <div class="period" id="typePeriod"><div><label for="lastsN">It lasts</label><input type="text" id="lastsN" inputmode="numeric" maxlength="3" autocomplete="off"></div><div><label for="lastsUnit">From that date</label><select id="lastsUnit"><option value="MONTH">months</option><option value="DAY">days</option><option value="YEAR">years</option></select></div></div></fieldset>
+    <div class="stack sticky"><p class="error" id="typeError" role="alert"></p><button class="main" id="typeSave">Work out the expiry</button></div>
   </form>
 </dialog>
 
@@ -422,13 +421,19 @@ deviceDark.addEventListener("change", showLook);
 <dialog id="confirm" class="full" aria-labelledby="confirmTitle">
   <div class="row"><h1 id="confirmTitle"></h1><button id="cCancel">Close</button></div>
   <div class="talk"><span class="sq" id="confirmSquirrel"></span><p class="bubble" id="confirmSay"></p></div>
-  <div class="heard" id="confirmHeard"><p class="soft" id="confirmLabel">Expiry date</p><p class="date" id="confirmDate"></p><p class="soft" id="confirmHow"></p></div>
+  <div class="heard" id="confirmHeard"><p class="soft" id="confirmLabel">Expiry date</p><p class="date" id="confirmDate"></p><p class="soft" id="confirmHow"></p><button class="quiet" id="cNo">Change the date</button></div>
   <p class="warn" id="confirmWhy"></p>
   <div id="confirmProof"></div>
   <div id="loose"></div>
-  <div class="field pad"><label for="cName">Item name</label><input type="text" id="cName" maxlength="80" autocomplete="off" placeholder="You can add this later"><div id="suggest"></div></div>
-  <div class="field"><label for="cType">Board</label><select id="cType"></select></div>
-  <div class="stack" id="confirmActs"><p class="error" id="cError" role="alert"></p><button class="main" id="cYes"></button><button id="cNo">No, change the date</button><button id="cSay">Say the date</button>
+  <fieldset class="pad" id="cBoxes" hidden><legend>Expiry date</legend><div class="three" id="cThree"></div><p class="soft note" id="cLive"></p><button class="quiet" id="cOnlyMade">There's no expiry, only a made date</button></fieldset>
+  <div id="cRest">
+    <div class="field pad"><label for="cName">Item name</label><input type="text" id="cName" maxlength="80" autocomplete="off" placeholder="You can add this later"><div id="suggest"></div></div>
+    <div class="field pad"><label for="cType">Board <span class="soft" id="cGuess" hidden>(my suggestion)</span></label><select id="cType"></select></div>
+    <div class="field"><label for="cRem">Reminder</label><select id="cRem"></select>
+      <div class="period" id="cRemOne" hidden><div><label for="cRemDays">Days before</label><input type="text" id="cRemDays" inputmode="numeric" maxlength="3" autocomplete="off"></div><div><label for="cRemTime">Time</label><input type="time" id="cRemTime"></div></div>
+      <p class="soft note" id="cRemSay" role="status"></p><div id="cRemOff"></div></div>
+  </div>
+  <div class="stack" id="confirmActs"><p class="error" id="cError" role="alert"></p><button class="main" id="cYes"></button><button id="cSay">Say the date</button>
     <button id="cMade" hidden>Type or say the made date</button><button id="cMore">Take a photo of another side</button><button id="cCrop">Draw a box around it</button><button id="cAsk">Save under "Ask me"</button></div>
 </dialog>
 
@@ -625,6 +630,10 @@ function row(item) {
 }
 function itemPage(id) {
   const item = items.find(i => i.id === id); if (!item) return null;
+  if (item.sample) {
+    const h = el("div", "hero"), w = el("div"); w.append(el("h1", "", item.name), el("p", "date", show(item.date))); h.append(thumb(item), w);
+    return [h, talk("wave", "This is only a sample. It goes away after its reminder, and it's never counted."), put(el("div", "stack pad"), btn("Remove the sample", dropSample))];
+  }
   const out = [], r = item.reading, n = item.date ? daysLeft(item.date) : null, state = n === null ? "" : n < 0 ? "expired" : n <= 30 ? "soon" : "";
   const hero = el("div", "hero"), words = el("div"), tags = el("div", "tags");
   words.append(el("h1", "", nameOf(item)), el("p", "date", item.date ? show(item.date) : "No date yet"), tags); words.style.minWidth = 0;
@@ -716,7 +725,7 @@ function render() {
   const narrowed = filter !== "all" || !!query.trim();
 
   $("find").hidden = !items.length;
-  $("savedText").textContent = `${plural(active.length, "item")} on your list, ${items.length - active.length} used or thrown away.`;
+  $("savedText").textContent = `${plural(active.filter(i => !i.sample).length, "item")} on your list, ${items.length - active.length} used or thrown away.`;
   $("whoText").textContent = settings.who || "Not chosen yet"; $("remText").textContent = settings.reminders.map(sayReminder).join("; ") || "None set";
   renderHome(); renderSaved(); renderBoards();
   for (const [id, text] of FILTERS) {
@@ -853,7 +862,7 @@ const openBoard = id => openPage(() => {
   rows.append(...list.map(row)); if (!list.length) rows.append(el("p", "", "Nothing here yet. Open an item and tap Board to move it here.")); out.push(rows);
   if (id) { const m = el("div", "menu"), entry = (name, text, action) => { const b = btn("", action); b.append(icon(name), text); m.append(b); }; entry("Edit", "Rename board", () => nameBoard(id)); entry("Delete", "Delete board", () => dropBoard(id)); out.push(m); }
   return out;
-}, { from: tab === "Items" ? "Boards" : "" });
+}, { from: tab === "Items" ? "Boards" : "", board: id });
 function nameBoard(id, then) {
   openPage(() => {
     const f = el("div", "field pad"), l = el("label", "", "Board name"), i = el("input"), error = el("p", "error"); i.type = "text"; i.id = l.htmlFor = "boardName"; i.maxLength = 30; i.autocomplete = "off"; i.value = id ? boardName(id) : ""; f.append(l, i, error);
@@ -929,7 +938,7 @@ function drawNote(box) {
   box.replaceChildren(...out);
 }
 function notePanel() { const p = el("div", "panel note"); drawNote(p); return p; }
-const drawNotes = () => { for (const b of document.querySelectorAll(".note")) drawNote(b); };
+const drawNotes = () => { for (const b of document.querySelectorAll(".panel.note, .panel .note")) drawNote(b); if (conf && $("confirm").open) sayReminderTime(); };
 async function readNote() { const was = push.on; push = await Remind.info(); drawNotes(); if (was !== push.on && pages.length && !pages.at(-1).still) drawPage(); }
 // Looks at what happened to the last notification, and again while a test is on its way.
 async function checkNote() {
@@ -1024,6 +1033,17 @@ async function endWelcome() { welcoming = false; try { accept(await call("/api/s
 function welcome(awake) {
   welcoming = true; showView("First");
   const box = el("div", "first"), scene = btn("", null, "scene"), tree = el("span"), sheet = el("div", "sheet"), one = el("div"), two = el("div", "off"), wakeBtn = btn("Tap to wake me up", null, "main");
+  const offerSample = () => {
+    const go = btn("Try a sample", async () => {
+      go.disabled = true; go.textContent = "Setting up…"; note.textContent = "This can take up to a minute.";
+      const text = await trySample(); if (!two.isConnected) return;
+      const done = btn("Add my first packet", addFirst, "main");
+      if (text) two.replaceChildren(el("h1", "", "No sample this time"), el("p", "pad", text), done);
+      else { const p = el("p", "pad", `Sample biscuit's reminder comes at about ${say(Store.PREVIEW ? Date.now() + 120000 : push.test)}. ` + (Store.PREVIEW ? "This is a preview, so nothing is really sent." : "It arrives even if you close the app.")); p.id = "sampleSay"; two.replaceChildren(el("h1", "", "It's on its way"), p, done); }
+    }, "main"), note = el("p", "soft", `Your ${DEVICE} will ask if I may send notifications.`);
+    two.replaceChildren(el("h1", "", "See how I remind you"), el("p", "pad", "I'll add a Sample biscuit, remind you in 2 minutes, then remove it."), go, btn("Add my own packet", addFirst), note);
+  };
+  const begin2 = () => canSample() ? offerSample() : addFirst();
   const addFirst = () => two.replaceChildren(el("h1", "", "Add your first packet"), iconBtn("Scan", "Scan", openScanner, "main"), ways());
   scene.setAttribute("aria-label", "Wake the squirrel"); scene.append(tree); wakeBtn.id = "wake"; scene.id = "scene"; tree.id = "tree";
   one.append(el("p", "soft", "This squirrel looks after your packets."), wakeBtn);
@@ -1031,10 +1051,29 @@ function welcome(awake) {
   if (IPHONE && !INSTALLED) {
     const steps = el("ul", "where"); steps.append(el("li", "", "1. Tap Share, the square with an arrow."), el("li", "", "2. Tap Add to Home Screen."), el("li", "", "3. Open me from there."));
     two.append(el("h1", "", "First, keep me close"), steps, btn("Stay in Safari for now", () => { addFirst(); two.className = "in"; }));
-  } else addFirst();
+  } else begin2();
   sheet.append(one, two); box.append(btn("Skip", endWelcome, "quiet skip"), scene, sheet); $("viewFirst").replaceChildren(box);
   const wake = sleepyTree(tree, () => { one.className = "off"; two.className = "in"; scene.append(el("span", "hi", "Hi!")); scene.setAttribute("aria-label", "The squirrel is awake"); try { sessionStorage.setItem("awake", "1"); } catch (e) {} });
   scene.onclick = wakeBtn.onclick = wake; if (awake) { wake(); wake(); }
+}
+// ---- The sample reminder ----
+const canSample = () => Store.PREVIEW || CAN_PUSH && !(IPHONE && !INSTALLED) && Notification.permission !== "denied" && !push.sampled && !push.sample;
+// Gives "" when it's on its way, or says in simple words why not.
+async function trySample() {
+  if (Store.PREVIEW) return "";
+  if (noteBusy) return WHY.server; noteBusy = true;
+  try {
+    if (await Notification.requestPermission() !== "granted") return "That's fine. You can turn on notifications later in Settings.";
+    if (!push.on) await Remind.turnOn();
+    accept(await call("/api/sample", { on: true })); await Remind.sync({ test: true, sample: true }); return "";
+  } catch (e) { try { accept(await call("/api/sample", { on: false })); } catch (x) {} return WHY[e.why] || WHY.server; }
+  finally { noteBusy = false; await readNote().catch(() => {}); if (push.test) checkNote(); }
+}
+async function dropSample() { try { accept(await call("/api/sample", { on: false })); if (pages.length) goBack(); } catch (e) { problem(e.message); } }
+// If its reminder never came, the sample still goes away.
+function tidySample() {
+  const s = items.find(i => i.sample); if (!s || Date.now() - s.sample < 10 * 60000) return;
+  call("/api/sample", { on: false }).then(state => { accept(state); toast("The sample reminder didn't arrive. See Notifications in Settings."); }).catch(() => {});
 }
 function step(n, pose, title, say, body, main) {
   showView("First");
@@ -1077,7 +1116,7 @@ function datePicker(host, prefix) {
     }
   };
 }
-const editPicker = datePicker($("editThree"), "edit"), fixPicker = datePicker($("fixThree"), "fix"), typePicker = datePicker($("typeThree"), "type");
+const editPicker = datePicker($("editThree"), "edit"), fixPicker = datePicker($("fixThree"), "fix"), typePicker = datePicker($("typeThree"), "type"), cPicker = datePicker($("cThree"), "c");
 
 // ---- Change an item ----
 let editing = null, busy = false;
@@ -1121,32 +1160,18 @@ for (const b of document.querySelectorAll("[data-close]")) b.onclick = () => b.c
 function openPhoto() { packet = null; squirrel($("photoWay").querySelector(".sq"), "photo"); $("photoWay").showModal(); }
 $("photoTake").onclick = () => { $("snap").value = ""; $("snap").click(); };
 $("photoPick").onclick = () => { $("pick").value = ""; $("pick").click(); };
-let madeOnly = false;
-function drawTyping() {
-  $("typeSay").textContent = madeOnly ? "When was it made, and how long does it last?" : "What date is on the packet?";
-  $("typeLegend").textContent = madeOnly ? "Made or packed date" : "Expiry date"; $("typePeriod").hidden = !madeOnly;
-  $("typeMade").textContent = madeOnly ? "It has an expiry date after all" : "There's no expiry, only a made date"; $("typeSave").textContent = madeOnly ? "Work out the expiry" : "Save";
-}
-function openTyping() {
-  madeOnly = false; typePicker.clear(); $("lastsN").value = ""; $("tName").value = ""; fillBoards($("tBoard"), pages.length && pages.at(-1).board || ""); $("typeError").textContent = "";
-  drawTyping(); squirrel($("typing").querySelector(".sq"), "type"); $("typing").showModal();
-}
-$("typeMade").onclick = () => { madeOnly = !madeOnly; $("typeError").textContent = ""; drawTyping(); };
-$("typeForm").onsubmit = async e => {
-  e.preventDefault(); if (busy) return;
-  const fail = (text, at) => { $("typeError").textContent = text; if (at) at.focus(); }, got = typePicker.read(), name = $("tName").value.trim(), board = $("tBoard").value;
+// Type goes straight to the one screen where every packet is checked and saved.
+function openTyping() { packet = newPacket(); openConfirm({ item: null, shots: [], found: { ...NOTHING }, edit: true }); }
+// Packets with only a made date: work the expiry out, then go back to that same screen.
+$("cOnlyMade").onclick = () => { typePicker.clear(); $("lastsN").value = ""; $("typeError").textContent = ""; squirrel($("typing").querySelector(".sq"), "type"); $("typing").showModal(); };
+$("typeForm").onsubmit = e => {
+  e.preventDefault();
+  const fail = (text, at) => { $("typeError").textContent = text; if (at) at.focus(); }, got = typePicker.read(), n = Number($("lastsN").value);
   if (got.error) return fail(got.error, got.at);
-  if (madeOnly) {
-    const n = Number($("lastsN").value);
-    if (!(Number.isInteger(n) && n > 0)) return fail("Type how long it lasts, such as 24 months.", $("lastsN"));
-    if (Date.parse(got.date.length > 7 ? got.date : got.date + "-01") > Date.now()) return fail("The made date can't be in the future.");
-    // Worked-out dates always go through the check screen.
-    packet = Object.assign(newPacket(), { name, board }); $("typing").close();
-    openConfirm({ item: null, shots: [], found: { ...NOTHING, made: got.date, ...Dates.workOut(got.date, { n, unit: $("lastsUnit").value }), how: "worked" } }); return;
-  }
-  busy = true; $("typeSave").disabled = true;
-  try { const s = await call("/api/add", { values: { name, board, date: got.date, checked: true } }); accept(s); $("typing").close(); saved(s.id, got.date, true); keepSafe(); }
-  catch (err) { fail(err.message); } finally { busy = false; $("typeSave").disabled = false; }
+  if (!(Number.isInteger(n) && n > 0)) return fail("Type how long it lasts, such as 24 months.", $("lastsN"));
+  if (Date.parse(got.date.length > 7 ? got.date : got.date + "-01") > Date.now()) return fail("The made date can't be in the future.");
+  conf.found = { ...conf.found, made: got.date, ...Dates.workOut(got.date, { n, unit: $("lastsUnit").value }), how: "worked", box: null, loose: [], reason: "" };
+  conf.date = conf.found.expiry; conf.given = conf.edit = false; $("typing").close(); drawConfirm();
 };
 // Every new item ends here.
 function saved(id, date, isNew) {
@@ -1433,37 +1458,39 @@ const drop = shots => { const saved = new Set(photoUrls.values()); for (const s 
 
 // ---- Confirm screen: nothing is saved with a date until the person says yes here ----
 let conf = null;
-function openConfirm({ item, shots, found, given }) {
+function openConfirm({ item, shots, found, given, edit }) {
   const names = bestNames(shots);
-  conf = { item, shots, found, date: given || found.expiry, given: !!given, busy: false };
+  conf = { item, shots, found, date: given || found.expiry, given: !!given, edit: !!edit, typed: !!edit, busy: false, boardChosen: !!(item || packet && packet.board) };
   $("cName").value = item && item.name ? item.name : packet && packet.name || names.first;
   fillBoards($("cType"), item ? boardOf(item) : packet && packet.board || "");
   $("suggest").replaceChildren(...(item && item.name ? [] : names.list.filter(t => t !== $("cName").value)).map(t => {
-    const b = el("button", "", t); b.setAttribute("aria-label", "Use the name " + t); b.onclick = () => { $("cName").value = t; }; return b; }));
-  $("cError").textContent = "";
-  drawConfirm(); $("confirm").showModal();
+    const b = el("button", "", t); b.setAttribute("aria-label", "Use the name " + t); b.onclick = () => { $("cName").value = t; guessBoard(); }; return b; }));
+  if (!item && pages.length && pages.at(-1).board && !(packet && packet.board)) { $("cType").value = pages.at(-1).board; conf.boardChosen = true; }
+  $("cError").textContent = ""; cPicker.set(conf.date || ""); guessBoard(); fillReminder(item);
+  drawConfirm(); $("confirm").showModal(); $("confirm").scrollTop = 0; if (edit) cPicker.focus();
 }
 function drawConfirm() {
-  const { found, shots, date, given, item } = conf;
+  const { found, shots, date, given, item, edit } = conf;
   const box = given ? null : boxFrom(found.box, found.box && shots[found.box.side], found.how === "worked" ? "Made date" : "Expiry date");
-  conf.box = box; const choices = !date && found.loose.length, wantsMade = !date && !choices && !!found.period;
-  $("confirmTitle").textContent = date ? "Check the date" : "No date yet";
-  $("confirmSay").textContent = date ? "Is this date right? Please check it against the packet." : choices ? "I found a date. Which one is it?" : wantsMade ? `It lasts ${found.span || ""}. When was it made?`.replace("  ", " ") : "I can't see the expiry date. Can you help?";
-  const pose = date ? "photo" : "notfound"; if (conf.pose !== pose) { conf.pose = pose; squirrel($("confirmSquirrel"), pose); }
+  conf.box = box; const choices = !date && !edit && found.loose.length, wantsMade = !date && !edit && !choices && !!found.period;
+  $("confirmTitle").textContent = edit ? "Type the date" : date ? "Check and save" : "No date yet";
+  $("confirmSay").textContent = edit ? "What date is on the packet?" : date ? "Is this date right? Check it against the packet, then tap Save." : choices ? "I found a date. Which one is it?" : wantsMade ? `It lasts ${found.span || ""}. When was it made?`.replace("  ", " ") : "I can't see the expiry date. Can you help?";
+  const pose = edit ? "type" : date ? "photo" : "notfound"; if (conf.pose !== pose) { conf.pose = pose; squirrel($("confirmSquirrel"), pose); }
   const p = el("div", "proof"), left = el("div"), right = el("div");
   if (box) { left.append(boxedPhoto(box, "Photo with the date marked")); right.append(zoomView(box, "Zoomed-in " + box.label.toLowerCase()), el("p", "soft", box.label + ", zoomed in")); p.append(left, right); }
   else if (shots.length) { const t = el("div", "thumbs"); for (const s of shots) { const i = el("img"); i.src = photoUrl(s.url); i.alt = "Your photo"; const b = el("button"); b.setAttribute("aria-label", "Crop this photo"); b.onclick = () => { keepName(); $("confirm").close(); openCrop(s, true); }; b.append(i); t.append(b); } p.className = ""; p.append(t); }
   $("confirmProof").replaceChildren(p);
   $("confirmDate").textContent = date ? show(date) : ""; $("confirmLabel").hidden = !date;
-  $("confirmHow").textContent = given ? "This is the date you gave." : found.how === "worked" && date ? found.working + "." : found.made ? "Made: " + show(found.made) + "." : "";
-  if (date && date.length === 7) $("confirmHow").textContent = ($("confirmHow").textContent + ` Only the month is printed, so I'm using its last day, ${lastDay(date).getDate()} ${show(date)}.`).trim();
-  $("confirmHeard").hidden = !date && !$("confirmHow").textContent;
-  let why = date ? "" : found.reason;
-  if (!date && found.place) why += ` The packet says to look at the ${found.place}. Please take a photo there.`;
-  if (!date && Dates.ROUND.includes(found.place)) why += " If the print goes around the rim, take 2 or 3 overlapping photos.";
+  let how = given ? "This is the date you gave." : found.how === "worked" && date ? found.working + "." : found.made ? "Made: " + show(found.made) + "." : "";
+  if (date && date.length === 7) how = (how + " " + monthOnly(date)).trim();
+  $("confirmHow").textContent = how; $("confirmHeard").hidden = edit || !date && !how; $("cNo").hidden = !date;
+  $("cBoxes").hidden = !edit; $("cOnlyMade").hidden = !conf.typed || shots.length > 0; $("cRest").hidden = false;
+  let why = date || edit ? "" : found.reason;
+  if (!date && !edit && found.place) why += ` The packet says to look at the ${found.place}. Please take a photo there.`;
+  if (!date && !edit && Dates.ROUND.includes(found.place)) why += " If the print goes around the rim, take 2 or 3 overlapping photos.";
   if (item && item.checked && item.date && date && item.date !== date) why = `You confirmed ${show(item.date)} before. "Yes" will change it to ${show(date)}.`;
   $("confirmWhy").textContent = why; $("confirmWhy").hidden = !why;
-  $("loose").replaceChildren(...(date ? [] : found.loose).map(l => {
+  $("loose").replaceChildren(...(date || edit ? [] : found.loose).map(l => {
     const c = el("div", "choice"), b = el("div", "buttons"), e = el("button", "", "It's the expiry"), m = el("button", "", "It's the made date");
     c.append(el("strong", "", show(l.value)), b); b.append(e, m);
     e.onclick = () => { conf.found = { ...found, expiry: l.value, how: "printed", box: l.box, loose: [], reason: "" }; conf.date = l.value; drawConfirm(); };
@@ -1474,13 +1501,77 @@ function drawConfirm() {
     };
     return c;
   }));
-  $("cYes").textContent = date ? "Yes, save" : "Type the date"; $("cYes").className = wantsMade || !date && found.place ? "" : "main"; $("cSay").hidden = !!date || !CAN_SPEAK;
-  $("cMade").hidden = !!date || !found.period; $("cMade").className = wantsMade ? "main" : ""; $("cMore").hidden = !!date || !!item; $("cCrop").hidden = !!date || !shots.length;
-  $("confirmActs").classList.toggle("sticky", !!date);
+  const none = !date && !edit;
+  $("cYes").textContent = none ? "Type the date" : "Save"; $("cYes").className = none && (wantsMade || found.place) ? "" : "main"; $("cSay").hidden = !none || !CAN_SPEAK;
+  $("cMade").hidden = !none || !found.period; $("cMade").className = wantsMade ? "main" : ""; $("cMore").hidden = !none || !!item; $("cCrop").hidden = !none || !shots.length;
+  $("confirmActs").classList.toggle("sticky", !none);
   $("cMore").textContent = found.place ? `Take a photo of the ${found.place}` : "Take a photo of another side"; $("cMore").className = found.place && !wantsMade ? "main" : "";
-  $("cNo").hidden = !date; $("cAsk").hidden = !!date || !!(item && item.checked);
+  drawLive();
 }
-const keepName = () => { if (packet) { packet.name = $("cName").value; packet.board = $("cType").value; } };
+const monthOnly = date => `Only the month is printed, so I'm using its last day, ${lastDay(date).getDate()} ${show(date)}.`;
+// The parts that change while the date, board or reminder is being filled in.
+function drawLive() {
+  const { date, edit, shots, item } = conf;
+  $("cLive").textContent = !edit ? "" : date ? `${show(date)}: ${daysLeft(date) < 0 ? "expired " : ""}${when(daysLeft(date)).toLowerCase()}.${date.length === 7 ? " " + monthOnly(date) : ""}` : "Leave the day empty if only a month and year are printed.";
+  $("cAsk").hidden = !!date || !!(item && item.checked) || conf.typed && !shots.length;
+  sayReminderTime();
+}
+$("cThree").addEventListener("input", () => { conf.date = cPicker.read().date || null; conf.given = true; $("cError").textContent = ""; drawLive(); });
+
+// A board is only suggested. It follows the name until the person picks one.
+const HINTS = {
+  medicine: /tablet|capsule|syrup|medicine|ointment|\bpain|cough|paracetamol|dolo\b|crocin|vitamin|antacid|\beno\b|vicks|\bbalm\b|bandage|drops|\d ?mg\b|inhaler|antiseptic|dettol|\bors\b/i,
+  masala: /masala|turmeric|haldi|chill?i powder|mirch|jeera|cumin|coriander|dhania|garam|pepper|cardamom|elaichi|clove|cinnamon|dalchini|hing|asafoetida|mustard seed|spice|\bajwain|methi/i,
+  cosmetics: /cream|lotion|shampoo|conditioner|\bsoap|face ?wash|serum|sunscreen|\bspf|lipstick|kajal|moistur|body (mist|wash|spray)|perfume|deodorant|\bdeo\b|toothpaste|tooth ?powder|toner|\bgel\b|hair oil|make ?up|foundation|nail/i,
+  food: /milk|curd|paneer|bread|butter|cheese|egg|yog(h)?urt|biscuit|cookie|chips|chocolate|\bcake|juice|jam\b|ketchup|sauce|noodle|maggi|pasta|popcorn|snack|ice ?cream|mousse|namkeen|bhujia|oats|cornflakes|pickle|honey|coffee|\btea\b|drink|soda/i,
+  grocery: /\brice\b|atta|flour|maida|\bdal\b|besan|sugar|\bsalt\b|\boil\b|ghee|rava|sooji|poha|rajma|chana|lentil|\bgrain|detergent/i
+};
+function suggestBoard(name) {
+  const n = name.trim().toLowerCase(); if (!n) return "";
+  // The same name used before wins, then common words.
+  const same = items.filter(i => !i.sample && i.name.trim().toLowerCase() === n && boardOf(i)).at(-1); if (same) return boardOf(same);
+  const own = boards.find(b => n.split(/\s+/).includes(b.name.toLowerCase())); if (own) return own.id;
+  // "Face cream" is not food, and "ice cream" is not a cosmetic.
+  if (/ice ?cream|butter ?milk|cream (biscuit|cheese|cracker)|fresh cream/.test(n)) return boards.some(b => b.id === "food") ? "food" : "";
+  return Object.keys(HINTS).find(k => HINTS[k].test(n) && boards.some(b => b.id === k)) || "";
+}
+function guessBoard() {
+  if (conf.boardChosen) { $("cGuess").hidden = true; return; }
+  const b = suggestBoard($("cName").value); $("cType").value = b; $("cGuess").hidden = !b;
+}
+$("cName").oninput = guessBoard;
+$("cType").onchange = () => { conf.boardChosen = true; $("cGuess").hidden = true; };
+
+// ---- The reminder on that screen ----
+function fillReminder(item) {
+  const own = item && item.reminders, usual = settings.reminders.map(sayReminder).join("; ") || "none set";
+  $("cRem").replaceChildren(new Option("My usual: " + usual, "usual"), ...(own && own.length ? [new Option("Now: " + own.map(sayReminder).join("; "), "keep")] : []), new Option("Choose days and time", "own"), new Option("No reminder", "none"));
+  $("cRem").value = !own ? "usual" : own.length ? "keep" : "none"; $("cRemDays").value = 5; $("cRemTime").value = "09:00"; $("cRemOne").hidden = true;
+}
+// What will be saved: null means "my usual". Gives undefined when the boxes aren't filled in properly.
+function chosenReminder() {
+  const how = $("cRem").value, days = $("cRemDays").value.trim();
+  if (how === "usual") return null; if (how === "none") return []; if (how === "keep") return conf.item.reminders;
+  return /^\d{1,3}$/.test(days) && $("cRemTime").value ? [{ days: Number(days), time: $("cRemTime").value }] : undefined;
+}
+function sayReminderTime() {
+  const own = chosenReminder(), date = conf.date, out = $("cRemSay"); let text = "";
+  if (own === undefined) text = "Fill in the days and the time.";
+  else if (date) {
+    const list = own || settings.reminders, e = lastDay(date), at = list.map(x => new Date(e.getFullYear(), e.getMonth(), e.getDate() - x.days, ...x.time.split(":").map(Number))).filter(t => t > Date.now()).sort((a, b) => a - b)[0];
+    if (at) text = `I'll remind you on ${at.toLocaleDateString([], { weekday: "short" })}, ${at.getDate()} ${MONTHS[at.getMonth()]} ${at.getFullYear()} at ${say(at)}.`;
+    else if (list.length) text = daysLeft(date) < 0 ? "This date has passed, so there's no reminder to send." : "That reminder time has already passed. Choose fewer days.";
+  }
+  out.textContent = text;
+  const off = $("cRemOff"), wants = own === undefined || (own || settings.reminders).length > 0; off.replaceChildren();
+  if (!wants || push.on || Store.PREVIEW) return;
+  if (IPHONE && !INSTALLED) off.append(el("p", "warn", "Reminders need the Home Screen app on iPhone. Settings shows how."));
+  else if (!CAN_PUSH || Notification.permission === "denied") off.append(el("p", "warn", "Notifications can't reach you yet. Settings shows why."));
+  else { const b = btn(noteBusy ? "Turning on…" : "Turn on notifications", turnOnNotes); b.disabled = noteBusy; off.append(el("p", "warn", noteError || "Notifications are off, so this can't reach you yet."), b); }
+}
+$("cRem").onchange = () => { $("cError").textContent = ""; $("cRemOne").hidden = $("cRem").value !== "own"; sayReminderTime(); if ($("cRem").value === "own") $("cRemDays").focus(); };
+$("cRemDays").oninput = () => { $("cRemDays").value = $("cRemDays").value.replace(/\D/g, ""); $("cError").textContent = ""; sayReminderTime(); }; $("cRemTime").oninput = () => { $("cError").textContent = ""; sayReminderTime(); };
+const keepName = () => { if (packet) { packet.name = $("cName").value; packet.board = conf.boardChosen ? $("cType").value : ""; } };
 $("cMore").onclick = () => { keepName(); $("confirm").close(); openScanner(true); };
 $("cCrop").onclick = () => { keepName(); const s = conf.shots[0]; $("confirm").close(); openCrop(s, true); };
 $("cMade").onclick = () => openFix({ name: $("cName").value.trim() }, date => {
@@ -1490,15 +1581,16 @@ $("cMade").onclick = () => openFix({ name: $("cName").value.trim() }, date => {
 }, true);
 const changeDate = speak => openFix({ name: $("cName").value.trim() }, date => {
   if (!date) { finish(null); return; }
-  conf.date = date; conf.given = true; drawConfirm();
+  conf.date = date; conf.given = true; conf.edit = false; cPicker.set(date); drawConfirm();
 }, false, speak === true);
 $("cSay").onclick = () => { changeDate(true); $("mic").click(); };
 async function finish(date) {
   if (conf.busy) return;
-  const name = $("cName").value.trim(), board = $("cType").value, { shots, found } = conf;
+  const name = $("cName").value.trim(), board = $("cType").value, reminders = chosenReminder(), { shots, found } = conf;
+  if (reminders === undefined) { $("cError").textContent = "Fill in the reminder's days and time, or choose another reminder."; $("cRemDays").focus(); return; }
   conf.busy = true; $("cError").textContent = ""; for (const b of ["cYes", "cNo", "cAsk", "cCancel"]) $(b).disabled = true;
   try {
-    const values = { name, board, date, checked: !!date, cant: false };
+    const values = { name, board, date, checked: !!date, cant: false, reminders };
     // If a photo fails to save, trying again must not make a second item.
     let id = conf.item ? conf.item.id : conf.made;
     if (id) accept(await call("/api/change", { id, values }));
@@ -1523,8 +1615,13 @@ async function finish(date) {
   } catch (e) { $("cError").textContent = e.message; if (conf) conf.busy = false; }
   finally { for (const b of ["cYes", "cNo", "cAsk", "cCancel"]) $(b).disabled = false; }
 }
-$("cYes").onclick = () => conf.date ? finish(conf.date) : changeDate();
-$("cNo").onclick = () => changeDate();
+const typeIt = () => { conf.edit = true; cPicker.set(conf.date || ""); drawConfirm(); cPicker.focus(); };
+$("cYes").onclick = () => {
+  if (!conf.edit) { if (conf.date) finish(conf.date); else typeIt(); return; }
+  const got = cPicker.read(); if (got.error) { $("cError").textContent = got.error; got.at.focus(); return; }
+  finish(got.date);
+};
+$("cNo").onclick = typeIt;
 $("cAsk").onclick = () => finish(null);
 $("cCancel").onclick = () => { $("confirm").close(); if (packet) drop(packet.shots.filter(s => !s.ref)); packet = null; };
 $("confirm").addEventListener("cancel", e => { if (conf && conf.busy) e.preventDefault(); });
@@ -1730,7 +1827,7 @@ for (const id of ["pick", "snap"]) $(id).onchange = () => { const f = [...$(id).
 document.addEventListener("visibilitychange", () => { if (document.hidden) stopScan(); else if ($("scanner").open && !scan) startCamera(); });
 
 // ---- Settings and new versions ----
-const APP_VERSION = "4";
+const APP_VERSION = "5, part 1";
 $("lastReport").onclick = () => openReport(true);
 $("startPreview").onclick = async () => { try { sessionStorage.removeItem("awake"); } catch (e) {} await Store.wipeTest(); location.href = location.pathname + "?preview=1"; };
 $("leavePreview").onclick = async () => { try { sessionStorage.removeItem("awake"); } catch (e) {} await Store.wipeTest(); location.href = location.pathname; };
@@ -1743,7 +1840,8 @@ $("checkUpdate").onclick = async () => {
   } catch (e) { $("updateText").textContent = "I couldn't check. Please try again when you have internet."; }
 };
 if ("serviceWorker" in navigator) navigator.serviceWorker.addEventListener("message", e => {
-  if (!e.data || typeof e.data.open !== "string" || Store.PREVIEW || document.querySelector("dialog[open]")) return;
+  if (e.data && e.data.changed) { if ($("sampleSay") && !Store.PREVIEW) $("sampleSay").textContent = "It arrived! That's how I'll remind you."; refresh(); checkNote(); return; }
+  if (!e.data || typeof e.data.open !== "string" || welcoming || Store.PREVIEW || document.querySelector("dialog[open]")) return;
   if (e.data.open && items.some(i => i.id === e.data.open)) { if (!pages.length || pages.at(-1).id !== e.data.open) openItem(e.data.open); } else openTab("Home", true);
 });
 $("freshGo").onclick = () => location.reload();
@@ -1751,7 +1849,7 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.addEventListener("mess
 
 // ---- Start ----
 async function refresh() {
-  if (document.hidden || busy || document.querySelector("dialog[open]")) return;
+  tidySample(); if (document.hidden || busy || document.querySelector("dialog[open]")) return;
   try {
     const state = await call("/api/items");
     if (state.items && (state.rev !== rev || drawnOn !== new Date().toDateString())) { accept(state); }
@@ -1762,7 +1860,10 @@ async function begin() {
   accept(await call("/api/items"));
   let awake = false; try { awake = sessionStorage.getItem("awake") === "1"; } catch (e) {}
   // Only someone with an empty list who hasn't been welcomed meets the sleeping squirrel.
-  if (!items.length && !settings.first) welcome(awake); else openTab("Home");
+  if (!Store.PREVIEW) push = await Remind.info().catch(() => push);
+  // Someone who has tried the sample has already woken the squirrel.
+  if (!items.some(i => !i.sample) && !settings.first) welcome(awake || !!push.sample || !!push.sampled); else openTab("Home");
+  tidySample();
   const wanted = new URLSearchParams(location.search).get("item");
   if (wanted) { history.replaceState({ n: 0 }, "", location.pathname); if (items.some(i => i.id === wanted)) openItem(wanted); }
   checkNote(); document.addEventListener("visibilitychange", () => { if (!document.hidden) { syncReminders(); checkNote(); } }); addEventListener("online", syncReminders);
@@ -1776,7 +1877,7 @@ async function begin() {
     const waking = () => $("tree") && $("tree").classList.contains("waking");
     if (!IPHONE && !crossOriginIsolated && !sessionStorage.getItem("reloaded")) {
       while (waking()) await new Promise(y => setTimeout(y, 200));
-      if (!items.length && !document.querySelector("dialog[open]")) { sessionStorage.setItem("reloaded", "1"); location.replace(location.pathname + location.search);  // not reload(): Back would then load the page again
+      if (!items.length && !noteBusy && !document.querySelector("dialog[open]")) { sessionStorage.setItem("reloaded", "1"); location.replace(location.pathname + location.search);  // not reload(): Back would then load the page again
       }
     }
   }

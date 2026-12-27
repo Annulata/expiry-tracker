@@ -13,13 +13,14 @@ var Remind = (() => {
     r.onupgradeneeded = () => { r.result.createObjectStore("list"); r.result.createObjectStore("photos"); };
     r.onsuccess = () => yes(r.result); r.onerror = () => no(r.error);
   });
-  // Reads the list, and changes only the "push" record beside it.
+  // Reads the list, and changes only the "push" record beside it. The one exception is taking the onboarding sample away.
   async function edit(work) {
     const db = await open();
     try {
       return await new Promise((yes, no) => {
         const t = db.transaction("list", "readwrite"), s = t.objectStore("list"), a = s.get("state"), b = s.get("push"); let out;
-        b.onsuccess = () => { try { const p = { on: false, token: "", plan: [], done: {}, ...b.result }; out = work(p, a.result || { items: [] }); s.put(p, "push"); } catch (e) { t.abort(); no(e); } };
+        b.onsuccess = () => { try { const p = { on: false, token: "", plan: [], done: {}, ...b.result }; const list = a.result || { items: [] }; out = work(p, list);
+          if (p.touched) { delete p.touched; list.rev++; s.put(list, "state"); } s.put(p, "push"); } catch (e) { t.abort(); no(e); } };
         t.oncomplete = () => yes(out); t.onabort = t.onerror = () => no(t.error || new Error("storage"));
       });
     } finally { db.close(); }
@@ -32,7 +33,7 @@ var Remind = (() => {
   function entries(state) {
     const usual = (state.settings && state.settings.reminders) || USUAL, out = new Map();
     for (const i of state.items) {
-      if (i.gone || !i.checked || !i.date) continue;  // only dates the person has confirmed
+      if (i.gone || i.sample || !i.checked || !i.date) continue;  // only dates the person has confirmed
       const e = lastDay(i.date);
       for (const x of i.reminders || usual) {
         const [h, m] = x.time.split(":").map(Number), key = [i.id, i.date, x.days, x.time].join("|");
@@ -64,7 +65,9 @@ var Remind = (() => {
     if (list.length === 1) out.push({ title: words(list[0]), body: "Tap to see it.", tag: "item-" + list[0].id, item: list[0].id });
     else if (list.length) out.push({ title: `${list.length} items need a look`, body: list.slice(0, 5).map(words).join("\n") + (list.length > 5 ? `\nand ${list.length - 5} more` : ""), tag: "items-" + now, item: "" });
     // A real reminder that lands just before the test must not be mistaken for it.
-    if (p.test && now >= p.test - (list.length ? 0 : 60000)) { p.test = 0; p.tested = now; out.push({ title: "The test worked!", body: "Reminders can reach you here, even when the app is closed.", tag: "test", item: "" }); }
+    if (p.test && now >= p.test - (list.length ? 0 : 60000)) { p.test = 0; p.tested = now; const toy = p.sample && state.items.find(i => i.sample); 
+      if (p.sample) { p.sample = false; p.sampled = true; state.items = state.items.filter(i => !i.sample); p.touched = true; out.push({ title: toy ? words(toy) : "Your sample reminder", body: "This is how I'll remind you. The sample is now off your list.", tag: "sample", item: "" }); }
+      else out.push({ title: "The test worked!", body: "Reminders can reach you here, even when the app is closed.", tag: "test", item: "" }); }
     // Browsers insist that every signal shows something.
     if (!out.length) out.push({ title: "Nothing to do", body: "A reminder was due, but it's no longer needed.", tag: "none", item: "" });
     return out;
@@ -88,7 +91,7 @@ var Remind = (() => {
       catch (e) { throw e.why ? e : new Trouble(e.name === "NotAllowedError" ? "blocked" : inPage && !navigator.onLine ? "offline" : "address"); }
     return sub.endpoint;
   }
-  async function send({ test = false, force = false } = {}) {
+  async function send({ test = false, force = false, sample = false } = {}) {
     const now = Date.now(), p = await edit((p, state) => { plan(p, state, now); return { ...p }; });
     if (!p.on) return;
     try {
@@ -98,7 +101,7 @@ var Remind = (() => {
       if (!test && !force && !p.error && sig === p.sent && now - p.sentAt < DAY) return;
       let r = await ask({ op: "sync", token: p.token, endpoint, times, test });
       if (r.dead) { endpoint = await address(true); sig = endpoint + times.join(); r = await ask({ op: "sync", token: p.token, endpoint, times, test }); if (r.dead) throw new Trouble("address"); }
-      await edit(q => { q.sent = sig; q.sentAt = now; q.error = ""; if (test) { q.test = r.test; q.tested = 0; } });
+      await edit(q => { q.sent = sig; q.sentAt = now; q.error = ""; if (test) { q.test = r.test; q.tested = 0; q.sample = sample; } });
     } catch (e) { const why = e.why || "server"; await edit(q => { q.error = why; }); if (test || force) throw e; }
   }
   // One at a time, so an older list can never replace a newer one.
@@ -110,7 +113,7 @@ var Remind = (() => {
     try { await sync({ force: true }); } catch (e) { await edit(p => { p.on = false; }); throw e; }
   }
   async function turnOff() {
-    const p = await edit(p => { const old = { ...p }; Object.assign(p, { on: false, token: "", sent: "", test: 0, tested: 0, error: "" }); return old; });
+    const p = await edit(p => { const old = { ...p }; Object.assign(p, { on: false, token: "", sent: "", test: 0, tested: 0, sample: false, error: "" }); return old; });
     await line;
     // Removing the address on the phone is enough by itself: the service then finds it gone and forgets it.
     const sub = await (await registration()).pushManager.getSubscription(); if (sub) await sub.unsubscribe();

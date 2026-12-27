@@ -97,6 +97,14 @@ const Store = (() => {
     if (item.photos.every(p => r.looked.includes(p))) item.needsReading = false;
   });
 
+  // The onboarding sample: one pretend item that goes away after its reminder. It can't be marked used, so it is never counted.
+  const sample = on => edit(state => {
+    state.items = state.items.filter(i => !i.sample); if (!on) return;
+    const d = new Date(); d.setDate(d.getDate() + 2);
+    state.items.push({ id: "sample", name: "Sample biscuit", type: "food", date: [d.getFullYear(), String(d.getMonth() + 1).padStart(2, "0"), String(d.getDate()).padStart(2, "0")].join("-"), checked: true, cant: false, gone: null, note: "", photos: [], needsReading: false, reading: null,
+      added: new Date().toISOString(), board: state.boards.some(b => b.id === "food") ? "food" : "", reminders: [], sample: Date.now() });
+  });
+
   // Items deleted as mistakes stay hidden for a while so Undo works, then they and their photos go for good.
   const purge = () => edit((state, photos) => {
     const old = state.items.filter(i => i.gone === "deleted" && Date.now() - Date.parse(i.goneAt) > 60000);
@@ -129,6 +137,7 @@ const Store = (() => {
   async function call(path, body) {
     if (path === "/api/settings") return settings(body);
     if (path === "/api/board") return board(body);
+    if (path === "/api/sample") return sample(body.on);
     if (path === "/api/purge") return purge();
     if (path === "/api/items") return all();
     if (path === "/api/add") return add(body.values);
