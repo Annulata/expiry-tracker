@@ -1827,7 +1827,7 @@ for (const id of ["pick", "snap"]) $(id).onchange = () => { const f = [...$(id).
 document.addEventListener("visibilitychange", () => { if (document.hidden) stopScan(); else if ($("scanner").open && !scan) startCamera(); });
 
 // ---- Settings and new versions ----
-const APP_VERSION = "5, part 1";
+const APP_VERSION = "5, part 1b";
 $("lastReport").onclick = () => openReport(true);
 $("startPreview").onclick = async () => { try { sessionStorage.removeItem("awake"); } catch (e) {} await Store.wipeTest(); location.href = location.pathname + "?preview=1"; };
 $("leavePreview").onclick = async () => { try { sessionStorage.removeItem("awake"); } catch (e) {} await Store.wipeTest(); location.href = location.pathname; };

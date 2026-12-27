@@ -57,10 +57,13 @@ var Remind = (() => {
   }
   // Called in the background when a signal arrives. Returns the notifications to show.
   const arrived = () => edit((p, state) => {
-    const now = Date.now(), out = [], all = entries(state), due = p.plan.filter(e => e.t <= now + EARLY && all.has(e.key) && !p.done[e.key]);
+    const now = Date.now(), out = [], all = entries(state), open = p.plan.filter(e => all.has(e.key) && !p.done[e.key]);
+    let due = open.filter(e => e.t <= now + 3000);
+    // Each reminder waits for its own signal. Only if nothing at all is due yet is this phone's clock a little slow: then the next one is meant.
+    if (!due.length && !(p.test && now >= p.test - 60000)) { const next = Math.min(...open.map(e => e.t)); if (next <= now + EARLY) due = open.filter(e => e.t === next); }
     p.got = now;
     for (const e of due) p.done[e.key] = e.t;
-    p.plan = p.plan.filter(e => e.t > now + EARLY);
+    p.plan = open.filter(e => !p.done[e.key]);
     const list = [...new Set(due.map(e => e.id))].map(id => state.items.find(i => i.id === id)).sort((a, b) => lastDay(a.date) - lastDay(b.date));
     if (list.length === 1) out.push({ title: words(list[0]), body: "Tap to see it.", tag: "item-" + list[0].id, item: list[0].id });
     else if (list.length) out.push({ title: `${list.length} items need a look`, body: list.slice(0, 5).map(words).join("\n") + (list.length > 5 ? `\nand ${list.length - 5} more` : ""), tag: "items-" + now, item: "" });
