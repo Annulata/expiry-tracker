@@ -34,11 +34,10 @@ var Secret = (() => {
     catch (e) { const row = say({ ok: false, name: e.why && e.name === "Error" ? e.why : e.name || "Error", text: String(e.message || "").slice(0, 200) }); throw new Trouble("finger", { row }); }
   }
   // ---- Fingerprint: the phone does the check and never gives the app the fingerprint itself ----
-  async function canFinger() {
-    // iPhones would show face unlock here, and laptops may too, so those use a PIN.
-    if (!/Android/.test(navigator.userAgent) || !window.PublicKeyCredential) return false;
-    try { return await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable(); } catch (e) { return false; }
-  }
+  // Offered on every Android phone, also when Chrome shows the "desktop site" (it then calls itself Linux). iPhones and laptops might
+  // use face unlock here, so they get a PIN. If the phone says no, the person can still try: only the real check shows the real reason.
+  const offerFinger = () => !!window.PublicKeyCredential && (/Android/.test(navigator.userAgent) || /Linux/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
+  async function canFinger() { try { return offerFinger() && await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable(); } catch (e) { return false; } }
   async function addFinger(prf = true, lock = raw) {
     const salt = bytes(32), c = await step("add", async () => {
       const c = await navigator.credentials.create({ publicKey: { challenge: bytes(32), rp: { name: "Expiry tracker" }, user: { id: bytes(16), name: "Secret board", displayName: "Secret board" }, pubKeyCredParams: [{ type: "public-key", alg: -7 }, { type: "public-key", alg: -257 }],
@@ -125,5 +124,5 @@ var Secret = (() => {
     else if (part === "use") { const k = await useFinger(trial); await step("open", () => opened(k, trial.box)); }
     else { const r = await load(); await openFinger(r); }
   }
-  return { log, test, prove, info, canFinger, start, unlock, rescue, lock, add, change, remove, newPin, newMode, erase, list: () => items, photo: p => urls.get(p) || "", isOpen: () => !!key };
+  return { log, test, prove, info, canFinger, offerFinger, start, unlock, rescue, lock, add, change, remove, newPin, newMode, erase, list: () => items, photo: p => urls.get(p) || "", isOpen: () => !!key };
 })();

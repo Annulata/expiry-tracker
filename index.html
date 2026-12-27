@@ -292,6 +292,9 @@ body { background-image: var(--pat, none); background-size: 120px 120px; }
 .swatches [aria-pressed=true] { border: 3px solid var(--main); padding: 4px 4px 8px; }
 .swatch { display: block; height: 84px; border-radius: 6px; border: 1px solid var(--line); background: var(--bg) var(--pat, none); background-size: 84px 84px; margin-bottom: 8px; }
 .stack button.big { min-height: 72px; font-size: 1.2rem; }
+#lockTurnOn { width: 100%; min-height: 72px; font-size: 1.2rem; font-weight: 600; margin: 14px 0; }
+#lockTurnOn[hidden] { display: none; }
+.stack.pad + div > .rowitem:first-child { margin-top: 12px; }
 button.withicon { display: flex; align-items: center; justify-content: center; gap: 8px; }
 button.withicon svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 #viewJoin { padding-top: 44px; }
@@ -533,6 +536,7 @@ const Join = (() => {
     <div class="row"><h1 id="lockTitle">Secret board</h1><button type="button" id="lockClose">Close</button></div>
     <div class="talk"><span class="sq" id="lockSquirrel"></span><p class="bubble" id="lockSay" role="status"></p></div>
     <div class="stack pad" id="lockFirst"><button type="button" class="main big" id="lockFinger">Use fingerprint</button></div>
+    <button type="button" class="big withicon" id="lockTurnOn" hidden></button>
     <p class="error" id="lockError" role="alert"></p><p class="soft" id="lockReason"></p>
     <button type="button" class="quiet" id="lockWhy" hidden>Test my fingerprint</button>
     <div class="field pad"><label for="lockPin">PIN</label><input type="password" id="lockPin" inputmode="numeric" maxlength="12" autocomplete="off"></div>
@@ -664,6 +668,7 @@ const ICONS = { Scan: '<path d="M4 8V4h4M16 4h4v4M20 16v4h-4M8 20H4v-4M7.500 9v6
   Person: '<circle cx="12" cy="8" r="4"/><path d="M4.5 20.5c.5-4.5 3.500-7 7.500-7s7 2.500 7.500 7"/>',
   Bell: '<path d="M6 16V11a6 6 0 0 1 12 0v5l1.500 2h-15zM10 20.500h4"/>',
   Swatch: '<path d="M4 5.5l2-2 2 2 2-2 2 2 2-2 2 2 2-2 2 2v13l-2 2-2-2-2 2-2-2-2 2-2-2-2 2-2-2z"/><path d="M9 9.5h.01M15 9.5h.01M12 12.5h.01M9 15.5h.01M15 15.5h.01" stroke-width="2.6"/>',
+  Finger: '<path d="M6 18c1-2 1.5-4 1.5-6.5a4.5 4.5 0 0 1 9 0c0 3-.5 5.5-1.5 8M12 11.5c0 3.5-.7 6-2 8.5M4 14.5c.3-1 .5-2 .5-3a7.5 7.5 0 0 1 15 0c0 2-.1 3.5-.5 5"/>',
   Lock: '<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3M12 15v2"/>',
   People: '<circle cx="9" cy="8" r="3.500"/><path d="M3 20c0-4 2.500-6 6-6s6 2 6 6M15.500 5a3.500 3.500 0 0 1 0 6.500M17.500 14.500c2.500.700 3.500 2.700 3.500 5.500"/>',
   Move: '<path d="M4 7h6l2 2h8v10H4zM9 14h6M13 12l2 2-2 2"/>', Edit: '<path d="M4 20l1-4L16 5l3 3L8 19z"/>', Delete: '<path d="M5 7h14M9 7V4.500h6V7M7 7l1 13h8l1-13"/>' };
@@ -1297,7 +1302,8 @@ function openMe() {
 let wantSecret = false, swapping = false, secretSet = false, unlocking = null, fingerBusy = false;
 const SECRET_WHY = { finger: "That didn't work. Try the fingerprint again, or use your PIN.", space: "There's no space left here, so that wasn't saved.", storage: "That could not be saved. Please try again.", locked: "The Secret board is locked. Please unlock it again." };
 const secretWhy = e => e.why === "wait" ? `Too many wrong PINs. Try again at ${new Date(e.until).toLocaleTimeString([], { hour: "numeric", minute: "2-digit", second: "2-digit" })}.` : e.why === "pin" ? `That PIN isn't right. ${plural(e.left, "try").replace("trys", "tries")} left before a short wait.` : SECRET_WHY[e.why] || "Something went wrong. Please try again.";
-const lookSecret = async () => { const i = await Secret.info(); secretSet = i.set; return i; };
+let secretMode = "", wantFinger = false;
+const lookSecret = async () => { const i = await Secret.info(); secretSet = i.set; secretMode = i.mode || ""; return i; };
 // No name, count or date is shown until it's unlocked.
 function secretTile() { const b = el("button", "board"), p = el("span", "pics n0"), l = el("i", "thumb lock"), i = el("span", "info"); l.append(icon("Lock")); p.append(l); i.append(el("b", "", "Secret board"), el("span", "soft", "Locked")); b.append(p, i); b.id = "secretTile"; b.onclick = () => openSecret(); return b; }
 function lockNow() {
@@ -1322,6 +1328,8 @@ async function askUnlock() {
   $("lockPin").value = ""; reason({}); $("lockError").textContent = ""; squirrel($("lockSquirrel"));
   const both = how.mode === "both", touch = how.mode !== "pin"; let done1 = false;
   const say = () => { $("lockSay").textContent = both ? done1 ? "Now type your PIN." : "Use your fingerprint, then type your PIN." : touch ? "Use your fingerprint, or type your PIN." : "Type your PIN."; $("lockFirst").hidden = !touch || done1; $("lockGo").className = touch && !done1 ? "" : "main"; }; say();
+  const turnOn = $("lockTurnOn"); turnOn.hidden = touch || !Secret.offerFinger(); turnOn.replaceChildren(icon("Finger"), "Turn on fingerprint"); wantFinger = false;
+  turnOn.onclick = () => { wantFinger = true; $("lockSay").textContent = "Type your PIN one last time. Then I'll turn on your fingerprint."; $("lockPin").focus(); };
   $("lockForm").onsubmit = e => { e.preventDefault(); if (!$("lockPin").value) { $("lockError").textContent = "Type your PIN."; return; } run(() => finger(() => Secret.unlock({ pin: $("lockPin").value }))); };
   const useFinger = () => run(async () => { if (!both) { await finger(() => Secret.unlock({ finger: true })); return; } await finger(Secret.prove); done1 = true; say(); return false; });
   $("lockFinger").onclick = useFinger; $("lockWhy").onclick = () => { $("lock").close(); openFingerTest(); };
@@ -1335,7 +1343,7 @@ $("lockClose").onclick = () => $("lock").close();
 async function openSecret(id) {
   if (!(await lookSecret()).set) { openSetup(); return; }
   if (!await askUnlock()) return;
-  openSecretBoard(); if (id && Secret.list().some(i => i.id === id)) openSecretItem(id);
+  openSecretBoard(); if (wantFinger) { wantFinger = false; openTurnOn(); return; } if (id && Secret.list().some(i => i.id === id)) openSecretItem(id);
 }
 const secretThumb = i => { if (i.photos.length) { const m = el("img", "thumb"); m.src = Secret.photo(i.photos[0]); m.alt = ""; return m; } return el("i", "thumb", (i.name.trim()[0] || "?").toUpperCase()); };
 const dayTag = i => { const n = i.date ? daysLeft(i.date) : null; return el("span", "tag " + (n === null || i.gone ? "" : n < 0 ? "expired" : n <= 30 ? "soon" : ""), i.gone ? (i.gone === "used" ? "Used" : "Thrown away") : n === null ? "Ask me" : when(n)); };
@@ -1347,7 +1355,8 @@ const openSecretBoard = () => openPage(() => {
   if (gone.length) { const d = el("details"); d.append(el("summary", "", "Used or thrown away"), ...gone.map(one)); rows.append(d); }
   const menu = el("div", "menu"), entry = (name, text, action) => { const b = btn("", action); b.append(icon(name), text); menu.append(b); };
   entry("Lock", "Lock now", lockNow); entry("Edit", "Change PIN", openNewPin); entry("Edit", "Change how it opens", openHow); entry("Delete", "Erase the Secret board", openErase);
-  return [el("h1", "", "Secret board"), el("p", "soft", "Only on this " + DEVICE + ". It locks when you leave the app."), rows, el("h2", "", "Add an item here"), put(el("div", "stack"), iconBtn("Scan", "Scan", openScanner, "main")), ways(), menu,
+  const on = secretMode === "pin" && Secret.offerFinger() ? btn("", openTurnOn, "big withicon") : null; if (on) on.append(icon("Finger"), "Turn on fingerprint");
+  return [el("h1", "", "Secret board"), el("p", "soft", "Only on this " + DEVICE + ". It locks when you leave the app."), on ? put(el("div", "stack pad"), on) : "", rows, el("h2", "", "Add an item here"), put(el("div", "stack"), iconBtn("Scan", "Scan", openScanner, "main")), ways(), menu,
     el("p", "soft pad", "Notifications only say \"A secret item\". Names and photos are locked. This keeps out people who pick up your " + DEVICE + ", but not an expert with full access to it.")];
 }, { secret: true, board: "secret" });
 const openSecretItem = id => openPage(() => {
@@ -1414,6 +1423,8 @@ async function phoneFacts() {
   await yes("Phone and browser", async () => { const d = navigator.userAgentData; if (!d) return navigator.userAgent.slice(0, 120); const h = await d.getHighEntropyValues(["model", "platformVersion", "fullVersionList"]); return `${h.model || "model not given"}, ${h.platform} ${h.platformVersion}, ${(h.fullVersionList || []).filter(b => !/not/i.test(b.brand)).map(b => b.brand + " " + b.version).join(", ")}`; });
   await yes("Opened as", () => INSTALLED ? "installed app" : "browser page");
   await yes("Browser knows fingerprint checks", () => !!window.PublicKeyCredential);
+  await yes("Offered in this app", () => Secret.offerFinger());
+  await yes("Desktop site is on", () => !/Android|iPhone/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
   await yes("Phone says it has one set up", () => PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable());
   await yes("Can give a secret", async () => { const c = PublicKeyCredential.getClientCapabilities && await PublicKeyCredential.getClientCapabilities(); return c ? c["extension:prf"] === undefined ? "not said" : c["extension:prf"] : "not said"; });
   return out;
@@ -1436,6 +1447,18 @@ async function openFingerTest() {
   openPage(() => [el("h1", "", "Fingerprint test"), el("p", "pad", "This finds out what your phone says at each step. It doesn't change your Secret board. Tap the button, then touch the sensor."), next, tried, el("h2", "", "Your phone"), list], { still: true });
 }
 $("fingerTest").onclick = openFingerTest;
+// Tries the sensor for real, whatever the phone claims, and shows its answer if that fails.
+const openTurnOn = () => {
+  const error = el("p", "error"), said = el("p", "soft"), more = el("div", "stack pad"), go = btn("", async () => {
+    go.disabled = true; error.textContent = said.textContent = ""; more.replaceChildren(); fingerBusy = true;
+    try { await Secret.newMode("either"); await lookSecret(); fingerBusy = false; goBack(); toast("Fingerprint is on. Your PIN still works too."); }
+    catch (e) {
+      fingerBusy = false; go.disabled = false; error.textContent = e.why === "finger" ? "Your fingerprint wasn't added. Your PIN still works, and nothing changed." : secretWhy(e); if (!e.row) return;
+      said.textContent = "The phone's answer: " + fingerSaid(e.row); more.replaceChildren(btn("Find out why", openFingerTest));
+    }
+  }, "main big withicon"); go.append(icon("Finger"), "Touch to turn on");
+  openPage(() => [el("h1", "", "Turn on fingerprint"), el("p", "pad", "Tap the button, then touch your phone's sensor when it asks."), put(el("div", "stack"), go), error, said, more, el("p", "warn", wayNotes("either"))], { still: true, secret: true });
+};
 // ---- Setting it up ----
 const WAYS = { either: ["Fingerprint or PIN", "Either one opens it."], both: ["Fingerprint and PIN", "You need both, every time."], pin: ["PIN only", "If you forget the PIN, nobody can open it, not even you."] };
 function wayPicker(now, finger) {
@@ -1451,20 +1474,20 @@ function pinBoxes() {
 }
 // With an item, that item moves in as soon as the board is made.
 async function openSetup(item) {
-  const finger = await Secret.canFinger(), pick = wayPicker(finger ? "either" : "pin", finger), pin = pinBoxes(), note = el("p", "warn pad"), say = () => { note.textContent = wayNotes(pick.value); }; pick.changed = say; say();
+  const finger = Secret.offerFinger(), ready = finger && await Secret.canFinger(), pick = wayPicker(ready ? "either" : "pin", finger), pin = pinBoxes(), note = el("p", "warn pad"), say = () => { note.textContent = wayNotes(pick.value); }; pick.changed = say; say();
   const go = btn("Make the Secret board", async () => {
     const p = pin.read(); if (!p) return; go.disabled = true; go.textContent = "Setting up…"; fingerBusy = true;
-    try { await Secret.start(pick.value, p); secretSet = true; swapPage(item ? () => makeSecret(item) : openSecretBoard); toast("Your Secret board is ready"); } catch (e) { pin.error.textContent = e.why === "finger" ? "The fingerprint wasn't added. Try again, or choose PIN only." + (e.row ? " The phone's answer: " + fingerSaid(e.row) : "") : secretWhy(e); go.disabled = false; go.textContent = "Make the Secret board"; } fingerBusy = false;
+    try { await Secret.start(pick.value, p); await lookSecret(); swapPage(item ? () => makeSecret(item) : openSecretBoard); toast("Your Secret board is ready"); } catch (e) { pin.error.textContent = e.why === "finger" ? "The fingerprint wasn't added. Try again, or choose PIN only." + (e.row ? " The phone's answer: " + fingerSaid(e.row) : "") : secretWhy(e); go.disabled = false; go.textContent = "Make the Secret board"; } fingerBusy = false;
   }, "main");
-  openPage(() => [el("h1", "", "Secret board"), talk("", "For things you don't want others to see."), el("p", "", "Hidden from your lists, search, counts and groups. Notifications only say \"A secret item\"."), el("h2", "", "How should it open?"), pick.box, finger ? "" : el("p", "soft pad", `Fingerprint isn't available on this ${DEVICE}, so you'll use a PIN.`), note, el("p", "soft pad", "Use a different PIN from your screen lock."), pin.box, put(el("div", "stack"), go)].filter(Boolean), { still: true });
+  openPage(() => [el("h1", "", "Secret board"), talk("", "For things you don't want others to see."), el("p", "", "Hidden from your lists, search, counts and groups. Notifications only say \"A secret item\"."), el("h2", "", "How should it open?"), pick.box, ready ? "" : el("p", "soft pad", finger ? "Your phone says no fingerprint is ready for this app. You can still choose it and try." : `Fingerprint isn't available on this ${DEVICE}, so you'll use a PIN.`), note, el("p", "soft pad", "Use a different PIN from your screen lock."), pin.box, put(el("div", "stack"), go)].filter(Boolean), { still: true });
 }
 function openNewPin() {
   if (!Secret.isOpen()) return; const pin = pinBoxes(), go = btn("Save the new PIN", async () => { const p = pin.read(); if (!p) return; go.disabled = true; try { await Secret.newPin(p); if (pages.length > 1) goBack(); else swapPage(openSecretBoard); toast("New PIN saved"); } catch (e) { pin.error.textContent = secretWhy(e); go.disabled = false; } }, "main");
   openPage(() => [el("h1", "", "New PIN"), pin.box, put(el("div", "stack"), go, btn("Cancel", goBack))], { still: true, secret: true });
 }
 async function openHow() {
-  const how = await Secret.info(), finger = await Secret.canFinger(), pick = wayPicker(how.mode, finger || how.finger), note = el("p", "warn pad"), error = el("p", "error"), say = () => { note.textContent = wayNotes(pick.value); }; pick.changed = say; say();
-  const go = btn("Save", async () => { go.disabled = true; fingerBusy = true; try { await Secret.newMode(pick.value); goBack(); toast("Saved"); } catch (e) { error.textContent = e.why === "finger" ? "The fingerprint wasn't added, so nothing changed." + (e.row ? " The phone's answer: " + fingerSaid(e.row) : "") : secretWhy(e); go.disabled = false; } fingerBusy = false; }, "main");
+  const how = await Secret.info(), finger = Secret.offerFinger(), pick = wayPicker(how.mode, finger || how.finger), note = el("p", "warn pad"), error = el("p", "error"), say = () => { note.textContent = wayNotes(pick.value); }; pick.changed = say; say();
+  const go = btn("Save", async () => { go.disabled = true; fingerBusy = true; try { await Secret.newMode(pick.value); goBack(); await lookSecret(); toast("Saved"); } catch (e) { error.textContent = e.why === "finger" ? "The fingerprint wasn't added, so nothing changed." + (e.row ? " The phone's answer: " + fingerSaid(e.row) : "") : secretWhy(e); go.disabled = false; } fingerBusy = false; }, "main");
   openPage(() => [el("h1", "", "How should it open?"), pick.box, finger || how.finger ? "" : el("p", "soft pad", `Fingerprint isn't available on this ${DEVICE}.`), note, put(el("div", "stack"), error, go, btn("Cancel", goBack))].filter(Boolean), { still: true, secret: true });
 }
 const eraseWork = async () => { await Secret.erase(); secretSet = false; syncReminders(); };
@@ -2342,7 +2365,7 @@ for (const id of ["pick", "snap"]) $(id).onchange = () => { const f = [...$(id).
 document.addEventListener("visibilitychange", () => { if (document.hidden) stopScan(); else if ($("scanner").open && !scan) startCamera(); });
 
 // ---- Settings and new versions ----
-const APP_VERSION = "6, part 1";
+const APP_VERSION = "6, part 1b";
 $("lastReport").onclick = () => openReport(true);
 $("startPreview").onclick = async () => { try { sessionStorage.removeItem("awake"); } catch (e) {} await Store.wipeTest(); location.href = location.pathname + "?preview=1"; };
 $("leavePreview").onclick = async () => { try { sessionStorage.removeItem("awake"); } catch (e) {} await Store.wipeTest(); location.href = location.pathname; };
