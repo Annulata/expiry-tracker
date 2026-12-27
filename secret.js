@@ -1,0 +1,110 @@
+// The Secret board. Names and photos are encrypted on this phone with a random key, and that key is itself locked with the PIN,
+// the fingerprint, or both. The PIN is never stored. Only each item's date and reminder times stay readable, because reminders
+// must work while the board is locked. Nothing here is ever sent to a group or anywhere else.
+"use strict";
+var Secret = (() => {
+  const ROUNDS = 600000, bytes = n => crypto.getRandomValues(new Uint8Array(n)), text = new TextEncoder(), plain = new TextDecoder();
+  let raw = null, key = null, items = [];  // only while unlocked, and only in memory
+  const urls = new Map();
+  class Trouble extends Error { constructor(why, more) { super(why); this.why = why; Object.assign(this, more); } }
+
+  const open = () => new Promise((yes, no) => { const r = indexedDB.open("expiry-tracker", 1); r.onupgradeneeded = () => { r.result.createObjectStore("list"); r.result.createObjectStore("photos"); }; r.onsuccess = () => yes(r.result); r.onerror = () => no(r.error); });
+  async function store(mode, work) {
+    const db = await open();
+    try { return await new Promise((yes, no) => { const t = db.transaction("list", mode), s = t.objectStore("list"); let out; const r = work(s); if (r) r.onsuccess = () => { out = r.result; }; t.oncomplete = () => yes(out); t.onabort = t.onerror = () => no(new Trouble(t.error && t.error.name === "QuotaExceededError" ? "space" : "storage")); }); } finally { db.close(); }
+  }
+  const load = () => store("readonly", s => s.get("secret"));
+  const keep = rec => store("readwrite", s => { s.put(rec, "secret"); });
+
+  const aes = r => crypto.subtle.importKey("raw", r, "AES-GCM", false, ["encrypt", "decrypt"]);
+  async function shut(k, data) { const iv = bytes(12); return { iv, ct: await crypto.subtle.encrypt({ name: "AES-GCM", iv }, k, data) }; }
+  const opened = (k, box) => crypto.subtle.decrypt({ name: "AES-GCM", iv: box.iv }, k, box.ct);
+  async function pinKey(pin, salt, rounds) {
+    const base = await crypto.subtle.importKey("raw", text.encode(pin), "PBKDF2", false, ["deriveKey"]);
+    return crypto.subtle.deriveKey({ name: "PBKDF2", hash: "SHA-256", salt, iterations: rounds }, base, { name: "AES-GCM", length: 256 }, false, ["encrypt", "decrypt"]);
+  }
+  async function lockWithPin(pin) { const salt = bytes(16); return { salt, rounds: ROUNDS, box: await shut(await pinKey(pin, salt, ROUNDS), raw) }; }
+
+  // ---- Fingerprint: the phone does the check and never gives the app the fingerprint itself ----
+  async function canFinger() {
+    // iPhones would show face unlock here, and laptops may too, so those use a PIN.
+    if (!/Android/.test(navigator.userAgent) || !window.PublicKeyCredential) return false;
+    try { return await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable(); } catch (e) { return false; }
+  }
+  async function addFinger() {
+    const salt = bytes(32); let c;
+    try {
+      c = await navigator.credentials.create({ publicKey: { challenge: bytes(32), rp: { name: "Expiry tracker" }, user: { id: bytes(16), name: "Secret board", displayName: "Secret board" }, pubKeyCredParams: [{ type: "public-key", alg: -7 }, { type: "public-key", alg: -257 }],
+        authenticatorSelection: { authenticatorAttachment: "platform", userVerification: "required", residentKey: "discouraged" }, timeout: 60000, attestation: "none", extensions: { prf: { eval: { first: salt } } } } });
+    } catch (e) { throw new Trouble("finger"); }
+    const got = c.getClientExtensionResults().prf, out = got && got.results && got.results.first;
+    // If the phone can give a secret for this fingerprint check, it locks the key. If not, a key that can't be copied out of this browser does.
+    const own = out ? null : await crypto.subtle.generateKey({ name: "AES-GCM", length: 256 }, false, ["encrypt", "decrypt"]);
+    return { id: new Uint8Array(c.rawId), salt, own, box: await shut(own || await aes(out), raw) };
+  }
+  async function useFinger(f) {
+    let c;
+    try { c = await navigator.credentials.get({ publicKey: { challenge: bytes(32), allowCredentials: [{ type: "public-key", id: f.id, transports: ["internal"] }], userVerification: "required", timeout: 60000, ...(f.own ? {} : { extensions: { prf: { eval: { first: f.salt } } } }) } }); }
+    catch (e) { throw new Trouble("finger"); }
+    if (!(new Uint8Array(c.response.authenticatorData)[32] & 4)) throw new Trouble("finger");  // the phone must say it checked the person
+    if (f.own) return f.own;
+    const got = c.getClientExtensionResults().prf; if (!got || !got.results) throw new Trouble("finger"); return aes(got.results.first);
+  }
+
+  // ---- Opening and locking ----
+  async function info() { const r = await load(); return r ? { set: true, mode: r.mode, finger: !!r.finger, until: r.until || 0 } : { set: false }; }
+  async function start(mode, pin) {
+    if (await load()) throw new Trouble("exists");
+    raw = bytes(32); key = await aes(raw); items = [];
+    try { const finger = mode === "pin" ? null : await addFinger(); await keep({ mode, pin: await lockWithPin(pin), finger, tries: 0, until: 0, items: [] }); } catch (e) { lock(); throw e; }
+  }
+  async function byPin(r, pin) {
+    const now = Date.now(); if (r.until > now) throw new Trouble("wait", { until: r.until });
+    try { const out = new Uint8Array(await opened(await pinKey(pin, r.pin.salt, r.pin.rounds), r.pin.box)); if (r.tries) await keep({ ...r, tries: 0, until: 0 }); return out; }
+    catch (e) {
+      // Five tries, then a wait that doubles each time, up to an hour. It is remembered even if the app is closed.
+      const tries = (r.tries || 0) + 1, until = tries >= 5 ? now + Math.min(3600000, 30000 * 2 ** (tries - 5)) : 0; await keep({ ...r, tries, until });
+      throw new Trouble(until ? "wait" : "pin", { until, left: 5 - tries });
+    }
+  }
+  // "either": a PIN or a fingerprint. "both": a PIN and a fingerprint. "pin": a PIN.
+  async function unlock({ pin, finger }) {
+    const r = await load(); if (!r) throw new Trouble("none"); let got;
+    if (r.mode === "both") { got = await byPin(r, pin || ""); await opened(await useFinger(r.finger), r.finger.box); }
+    else if (finger && r.finger) got = new Uint8Array(await opened(await useFinger(r.finger), r.finger.box)); else got = await byPin(r, pin || "");
+    await enter(got);
+  }
+  // Forgot PIN: the fingerprint alone is enough to choose a new one.
+  async function rescue() { const r = await load(); if (!r || !r.finger) throw new Trouble("finger"); const got = new Uint8Array(await opened(await useFinger(r.finger), r.finger.box)); await enter(got); await keep({ ...await load(), tries: 0, until: 0 }); }
+  async function enter(got) {
+    raw = got; key = await aes(raw); const r = await load(), list = [];
+    for (const i of r.items) list.push({ ...JSON.parse(plain.decode(await opened(key, i.box))), id: i.id, date: i.date, reminders: i.reminders });
+    items = list; for (const i of items) for (const p of i.photos) await show(p);
+  }
+  function lock() { if (raw) raw.fill(0); raw = key = null; items = []; for (const u of urls.values()) URL.revokeObjectURL(u); urls.clear(); }
+  async function show(p) { if (urls.has(p)) return; const box = await store("readonly", s => s.get("secret-photo|" + p)); if (box) urls.set(p, URL.createObjectURL(new Blob([await opened(key, box)], { type: "image/jpeg" }))); }
+
+  // ---- Items ----
+  const must = () => { if (!key) throw new Trouble("locked"); };
+  async function put(item) {
+    must(); const { id, date, reminders, ...hidden } = item, box = await shut(key, text.encode(JSON.stringify(hidden)));
+    const r = await load(), row = { id, date, reminders, off: !!item.gone, box }, at = r.items.findIndex(i => i.id === id); if (at < 0) r.items.push(row); else r.items[at] = row; await keep(r);
+    const k = items.findIndex(i => i.id === id); if (k < 0) items.push(item); else items[k] = item;
+  }
+  const code = () => [...bytes(8)].map(b => b.toString(16).padStart(2, "0")).join("");
+  async function add({ name, date, reminders, note }, blobs) {
+    must(); const photos = [];
+    try { for (const b of blobs) { const p = code(), box = await shut(key, await b.arrayBuffer()); await store("readwrite", s => { s.put(box, "secret-photo|" + p); }); photos.push(p); await show(p); } }
+    catch (e) { await store("readwrite", s => { for (const p of photos) s.delete("secret-photo|" + p); }).catch(() => {}); throw e; }
+    const item = { id: code(), name, date, reminders, note: note || "", photos, gone: null, added: new Date().toISOString() }; await put(item); return item.id;
+  }
+  const change = (id, values) => put({ ...items.find(i => i.id === id), ...values });
+  async function remove(id) {
+    must(); const item = items.find(i => i.id === id), r = await load(); r.items = r.items.filter(i => i.id !== id); await keep(r);
+    await store("readwrite", s => { for (const p of item.photos) s.delete("secret-photo|" + p); }); items = items.filter(i => i !== item); for (const p of item.photos) { URL.revokeObjectURL(urls.get(p)); urls.delete(p); }
+  }
+  async function newPin(pin) { must(); const p = await lockWithPin(pin); await keep({ ...await load(), pin: p, tries: 0, until: 0 }); }
+  async function newMode(mode) { must(); const r = await load(), finger = mode === "pin" ? null : r.finger || await addFinger(); await keep({ ...await load(), mode, finger }); }
+  async function erase() { lock(); await store("readwrite", s => { s.delete("secret"); s.delete(IDBKeyRange.bound("secret-photo|", "secret-photo|\uffff")); }); }
+  return { info, canFinger, start, unlock, rescue, lock, add, change, remove, newPin, newMode, erase, list: () => items, photo: p => urls.get(p) || "", isOpen: () => !!key };
+})();

@@ -65,7 +65,7 @@ dialog { border: 0; border-radius: 12px; padding: 20px; width: min(460px, calc(1
 dialog::backdrop { background: rgb(10 30 36 / .55); }
 dialog h2 { margin: 0 0 12px; }
 label, legend { display: block; font-weight: 600; margin-bottom: 4px; padding: 0; }
-input[type=text], input[type=search], select { width: 100%; border: 1px solid var(--edge); background: var(--card); padding: 8px; }
+input:is([type=text],[type=password]), input[type=search], select { width: 100%; border: 1px solid var(--edge); background: var(--card); padding: 8px; }
 .field { margin-bottom: 14px; }
 fieldset { border: 0; padding: 0; margin: 0 0 8px; min-width: 0; }
 .three { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
@@ -248,6 +248,12 @@ main { padding-top: calc(20px + env(safe-area-inset-top)); }
 .person { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 0; border-top: 1px solid var(--line); overflow-wrap: anywhere; }
 .person > span { min-width: 0; }
 .rowitem .tags { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; flex: none; }
+.board .pics .lock { display: grid; place-items: center; background: var(--tag); }
+.board .pics .lock svg { width: 40px; height: 40px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.opts { grid-template-columns: 1fr; }
+.opts button { text-align: left; padding: 12px; height: auto; }
+.opts b, .opts span { display: block; }
+.opts span { font-weight: 400; }
 .board .pics > .thumb { display: grid; width: 100%; height: 100%; }
 #heardOk button { width: 100%; }
 .three label { font-weight: 400; } .three input { text-align: left; }
@@ -450,9 +456,19 @@ deviceDark.addEventListener("change", showLook);
     <button id="cMade" hidden>Type or say the made date</button><button id="cMore">Take a photo of another side</button><button id="cCrop">Draw a box around it</button><button id="cAsk">Save under "Ask me"</button></div>
 </dialog>
 
+<dialog id="lock" class="full" aria-labelledby="lockTitle">
+  <form id="lockForm" novalidate>
+    <div class="row"><h1 id="lockTitle">Secret board</h1><button type="button" id="lockClose">Close</button></div>
+    <div class="talk"><span class="sq" id="lockSquirrel"></span><p class="bubble" id="lockSay" role="status"></p></div>
+    <div class="field pad"><label for="lockPin">PIN</label><input type="password" id="lockPin" inputmode="numeric" maxlength="12" autocomplete="off"></div>
+    <div class="stack"><p class="error" id="lockError" role="alert"></p><button class="main" id="lockGo">Unlock</button><button type="button" id="lockFinger">Use fingerprint</button><button type="button" class="quiet" id="lockForgot">Forgot PIN</button></div>
+  </form>
+</dialog>
+
 <dialog id="viewer" aria-label="Photo with the date marked"><div id="viewerBody"></div><button id="viewerClose">Close</button></dialog>
 
 <script src="reader/dates.js"></script>
+<script src="secret.js"></script>
 <script src="groups.js"></script>
 <script src="remind.js"></script>
 <script src="store.js"></script>
@@ -570,6 +586,7 @@ const btn = (text, action, cls = "") => { const b = el("button", cls, text); b.t
 const put = (e, ...kids) => { e.append(...kids.filter(Boolean)); return e; };
 const ICONS = { Scan: '<path d="M4 8V4h4M16 4h4v4M20 16v4h-4M8 20H4v-4M7.500 9v6M10.500 9v6M13.500 9v6M16.500 9v6"/>', Photo: '<path d="M4 8h3.500L9 5.500h6L16.500 8H20v11H4z"/><circle cx="12" cy="13" r="3.500"/>',
   Type: '<path d="M4 20l1-4L16 5l3 3L8 19zM14 7l3 3"/>', Speak: '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.500 11.500a6.500 6.500 0 0 0 13 0M12 18v3"/>', Reminder: '<path d="M6 16V11a6 6 0 0 1 12 0v5l1.500 2h-15zM10 20.500h4"/>',
+  Lock: '<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3M12 15v2"/>',
   People: '<circle cx="9" cy="8" r="3.500"/><path d="M3 20c0-4 2.500-6 6-6s6 2 6 6M15.500 5a3.500 3.500 0 0 1 0 6.500M17.500 14.500c2.500.700 3.500 2.700 3.500 5.500"/>',
   Move: '<path d="M4 7h6l2 2h8v10H4zM9 14h6M13 12l2 2-2 2"/>', Edit: '<path d="M4 20l1-4L16 5l3 3L8 19z"/>', Delete: '<path d="M5 7h14M9 7V4.500h6V7M7 7l1 13h8l1-13"/>' };
 function icon(name) { const s = el("span"); s.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true">${ICONS[name]}</svg>`; return s.firstChild; }
@@ -577,7 +594,7 @@ const iconBtn = (name, text, action, cls = "") => { const b = btn("", action, "i
 function talk(pose, text) { const t = el("div", "talk"), s = el("span", "sq"); squirrel(s, pose); t.append(s, el("p", "bubble", text)); return t; }
 const boardOf = item => boards.some(b => b.id === item.board) ? item.board : "";
 const boardName = id => (boards.find(b => b.id === id) || { name: "Unsorted" }).name;
-function fillBoards(select, value) { select.replaceChildren(...boards.map(b => new Option(b.name, b.id)), new Option("Unsorted", "")); select.value = boards.some(b => b.id === value) ? value : ""; }
+function fillBoards(select, value) { select.replaceChildren(...boards.map(b => new Option(b.name, b.id)), new Option("Unsorted", ""), ...(secretSet && !Store.PREVIEW && !(conf && conf.item) ? [new Option("Secret board", "secret")] : [])); select.value = value === "secret" || boards.some(b => b.id === value) ? value : ""; if (select.selectedIndex < 0) select.value = ""; }
 function thumb(item) {
   if (item.photos.length) { const i = el("img", "thumb"); i.src = photoUrl(item.photos[0]); i.alt = ""; return i; }
   return el("i", "thumb", (item.name.trim()[0] || "?").toUpperCase());
@@ -672,6 +689,7 @@ function itemPage(id) {
     entry("Move", "Board", boardName(boardOf(item)), () => openMove(item.id));
     if (groups.length || item.group) entry("People", "Who is it for?", groupOf(item) ? `${groupOf(item).name}, ${item.shared ? "shared" : "mine"}` : "For me", () => openWhere(item.id));
     entry("Edit", "Change date or name", "", () => openEditor(item));
+    if (!Store.PREVIEW) entry("Lock", "Move to Secret board", "", () => makeSecret(item.id));
     entry("Delete", "Added by mistake? Delete", "", () => remove(item, "deleted"));
     out.push(menu);
   }
@@ -830,7 +848,7 @@ function openTab(name, top) {
   for (const b of document.querySelectorAll("#tabs [data-tab]")) b.dataset.tab === name ? b.setAttribute("aria-current", "page") : b.removeAttribute("aria-current");
   if (name === "Settings") { $("versionText").textContent = "Version " + APP_VERSION; $("updateText").textContent = ""; checkNote(); }
   if (name === "Home") { homeSaid = ""; renderHome(); }
-  mainEl.scrollTop = top ? 0 : scrolls[name] || 0;
+  mainEl.scrollTop = top ? 0 : scrolls[name] || 0; tidyLock();
 }
 for (const b of document.querySelectorAll("#tabs [data-tab]")) b.onclick = () => openTab(b.dataset.tab, b.dataset.tab === tab);
 $("homeSaved").onclick = () => openTab("Saved", true);
@@ -852,11 +870,12 @@ addEventListener("popstate", e => {
   leaving = false;
   const n = (e.state && e.state.n) || 0; if (n >= pages.length) return;
   pages.length = n;
-  if (n) { showView("Page"); drawPage(); mainEl.scrollTop = pages.at(-1).scroll || 0; } else { const at = scrolls[tab] || 0; openTab(tab); mainEl.scrollTop = at; }
+  if (n) { showView("Page"); drawPage(); mainEl.scrollTop = pages.at(-1).scroll || 0; tidyLock(); } else { const at = scrolls[tab] || 0; openTab(tab); mainEl.scrollTop = at; }
 });
 history.replaceState({ n: 0 }, "");
 // Opens what a notification was about: an item of mine, or one shared with me.
 function openAny(id) {
+  if (id.startsWith("s|")) { openSecret(id.slice(2)); return true; }
   if (id.startsWith("g|")) { const [, g, i] = id.split("|"); if (!groups.some(x => x.g === g && x.items.some(y => y.id === i))) return false; openTheirs(g, i); return true; }
   if (!items.some(i => i.id === id)) return false; openItem(id); return true;
 }
@@ -875,7 +894,7 @@ function renderBoards() {
     if (soon) tags.append(el("span", "tag soon", soon + " soon")); if (over) tags.append(el("span", "tag expired", over + " expired")); if (list.length && !soon && !over) tags.append(el("span", "tag", "All fine"));
     info.append(el("b", "", name), el("span", "soft", plural(list.length, "item")), tags); b.append(pics, info); b.dataset.board = id; b.onclick = () => openBoard(id); return b;
   };
-  $("boards").replaceChildren(...boards.map(b => make(b.id, b.name)), ...(inBoard("").length ? [make("", "Unsorted")] : []), btn("+ New board", () => nameBoard(), "new"));
+  $("boards").replaceChildren(...boards.map(b => make(b.id, b.name)), ...(inBoard("").length ? [make("", "Unsorted")] : []), ...(Store.PREVIEW ? [] : [secretTile()]), btn("+ New board", () => nameBoard(), "new"));
 }
 const openBoard = id => openPage(() => {
   if (id && !boards.some(b => b.id === id)) return null;
@@ -1082,7 +1101,7 @@ function openNewGroup() {
   }, { still: true });
 }
 // Replaces the page that is open, so Back doesn't return to a finished form.
-function swapPage(open) { addEventListener("popstate", () => setTimeout(open, 60), { once: true }); goBack(); }
+function swapPage(open) { swapping = true; addEventListener("popstate", () => setTimeout(() => { swapping = false; open(); }, 60), { once: true }); goBack(); }
 const inviteLink = g => location.origin + location.pathname + "#join=" + g.g + g.code;
 function openInvite(id) {
   openPage(() => {
@@ -1143,11 +1162,150 @@ function fillWhere(item) {
   $("cWhere").hidden = !groups.length || Store.PREVIEW; $("cGroup").replaceChildren(new Option("For me", ""), ...groups.map(g => new Option(g.name, g.g))); $("cGroup").value = groups.some(g => g.g === now) ? now : ""; conf.shared = !!(item && item.shared); drawShare();
 }
 function drawShare() {
+  $("cWhere").hidden = !groups.length || Store.PREVIEW || $("cType").value === "secret";
   const g = groups.find(x => x.g === $("cGroup").value); $("cShare").hidden = !g; $("cMine").setAttribute("aria-pressed", !conf.shared); $("cShared").setAttribute("aria-pressed", conf.shared);
   $("cShareSay").textContent = !g ? `Only you see it. It stays on this ${DEVICE}.` : `${g.name} sees its name and date, never photos. ${conf.shared ? "Everyone there is reminded." : "Only you are reminded."}`;
 }
 $("cGroup").onchange = drawShare; $("cMine").onclick = () => { conf.shared = false; drawShare(); }; $("cShared").onclick = () => { conf.shared = true; drawShare(); };
 $("openGroups").onclick = openGroups;
+
+// ---- Secret board ----
+let wantSecret = false, swapping = false, secretSet = false, unlocking = null, fingerBusy = false;
+const SECRET_WHY = { finger: "That didn't work. Try the fingerprint again, or use your PIN.", space: "There's no space left here, so that wasn't saved.", storage: "That could not be saved. Please try again.", locked: "The Secret board is locked. Please unlock it again." };
+const secretWhy = e => e.why === "wait" ? `Too many wrong PINs. Try again at ${new Date(e.until).toLocaleTimeString([], { hour: "numeric", minute: "2-digit", second: "2-digit" })}.` : e.why === "pin" ? `That PIN isn't right. ${plural(e.left, "try").replace("trys", "tries")} left before a short wait.` : SECRET_WHY[e.why] || "Something went wrong. Please try again.";
+const lookSecret = async () => { const i = await Secret.info(); secretSet = i.set; return i; };
+// No name, count or date is shown until it's unlocked.
+function secretTile() { const b = el("button", "board"), p = el("span", "pics n0"), l = el("i", "thumb lock"), i = el("span", "info"); l.append(icon("Lock")); p.append(l); i.append(el("b", "", "Secret board"), el("span", "soft", "Locked")); b.append(p, i); b.id = "secretTile"; b.onclick = () => openSecret(); return b; }
+function lockNow() {
+  if (!Secret.isOpen()) return; Secret.lock(); $("viewer").close(); $("viewerBody").replaceChildren();
+  // Closed pages stay in memory until the next one opens, so names and photos are wiped here.
+  if (!pages.length) $("viewPage").replaceChildren();
+  if (pages.some(p => p.secret)) { wantSecret = true; $("viewPage").replaceChildren(); openTab(tab); }
+}
+// Locks as soon as the app is left, even for the camera. An item being added from here still goes here: Save asks for the unlock again.
+document.addEventListener("visibilitychange", () => { if (document.hidden && !fingerBusy) lockNow(); });
+addEventListener("pagehide", lockNow);
+document.addEventListener("click", e => { if (e.isTrusted && !e.target.closest("dialog")) wantSecret = false; }, true);
+// Leaving the board's pages locks it too.
+const tidyLock = () => { if (Secret.isOpen() && !swapping && !unlocking && !pages.some(p => p.secret)) lockNow(); };
+// Asks for the PIN or fingerprint. Gives true once it's open.
+async function askUnlock() {
+  if (Secret.isOpen()) return true; if (unlocking) return false;
+  const how = await lookSecret(), done = new Promise(y => { unlocking = y; });
+  const finger = async (work) => { fingerBusy = true; try { return await work(); } finally { fingerBusy = false; } };
+  const run = async work => { for (const b of $("lock").querySelectorAll("button")) b.disabled = true; $("lockError").textContent = ""; $("lockGo").textContent = "Opening…"; try { await work(); $("lock").close(); } catch (e) { $("lockError").textContent = secretWhy(e); $("lockPin").value = ""; } for (const b of $("lock").querySelectorAll("button")) b.disabled = false; $("lockGo").textContent = "Unlock"; };
+  $("lockPin").value = ""; $("lockError").textContent = ""; squirrel($("lockSquirrel"));
+  $("lockSay").textContent = how.mode === "both" ? "Type your PIN, then use your fingerprint." : how.mode === "either" ? "Use your fingerprint, or type your PIN." : "Type your PIN.";
+  $("lockFinger").hidden = how.mode !== "either"; $("lockGo").className = "main";
+  $("lockForm").onsubmit = e => { e.preventDefault(); if (!$("lockPin").value) { $("lockError").textContent = "Type your PIN."; return; } run(() => finger(() => Secret.unlock({ pin: $("lockPin").value }))); };
+  $("lockFinger").onclick = () => run(() => finger(() => Secret.unlock({ finger: true })));
+  $("lockForgot").onclick = () => { if (how.finger) run(async () => { await finger(() => Secret.rescue()); wantPin = true; }); else { $("lock").close(); openLost(); } };
+  $("lock").onclose = () => { const y = unlocking; unlocking = null; $("lockPin").value = ""; if (y) y(Secret.isOpen()); };
+  $("lock").showModal(); if (how.mode !== "either") $("lockPin").focus();
+  const ok = await done; if (ok && wantPin) { wantPin = false; openNewPin(); return false; } return ok;
+}
+let wantPin = false;
+$("lockClose").onclick = () => $("lock").close();
+async function openSecret(id) {
+  if (!(await lookSecret()).set) { openSetup(); return; }
+  if (!await askUnlock()) return;
+  openSecretBoard(); if (id && Secret.list().some(i => i.id === id)) openSecretItem(id);
+}
+const secretThumb = i => { if (i.photos.length) { const m = el("img", "thumb"); m.src = Secret.photo(i.photos[0]); m.alt = ""; return m; } return el("i", "thumb", (i.name.trim()[0] || "?").toUpperCase()); };
+const dayTag = i => { const n = i.date ? daysLeft(i.date) : null; return el("span", "tag " + (n === null || i.gone ? "" : n < 0 ? "expired" : n <= 30 ? "soon" : ""), i.gone ? (i.gone === "used" ? "Used" : "Thrown away") : n === null ? "Ask me" : when(n)); };
+const openSecretBoard = () => openPage(() => {
+  if (!Secret.isOpen()) return null;
+  const rows = el("div"), all = [...Secret.list()].sort((a, b) => !a.date - !b.date || (a.date ? lastDay(a.date) - lastDay(b.date) : 0)), live = all.filter(i => !i.gone), gone = all.filter(i => i.gone);
+  const one = i => { const b = el("button", "rowitem"), w = el("span"); w.append(el("b", "", nameOf(i)), el("span", "soft", i.date ? show(i.date) : "No date yet")); b.append(secretThumb(i), w, dayTag(i)); b.onclick = () => openSecretItem(i.id); return b; };
+  rows.append(...live.map(one)); if (!live.length) rows.append(el("p", "pad", "Nothing here yet."));
+  if (gone.length) { const d = el("details"); d.append(el("summary", "", "Used or thrown away"), ...gone.map(one)); rows.append(d); }
+  const menu = el("div", "menu"), entry = (name, text, action) => { const b = btn("", action); b.append(icon(name), text); menu.append(b); };
+  entry("Lock", "Lock now", lockNow); entry("Edit", "Change PIN", openNewPin); entry("Edit", "Change how it opens", openHow); entry("Delete", "Erase the Secret board", openErase);
+  return [el("h1", "", "Secret board"), el("p", "soft", "Only on this " + DEVICE + ". It locks when you leave the app."), rows, el("h2", "", "Add an item here"), put(el("div", "stack"), iconBtn("Scan", "Scan", openScanner, "main")), ways(), menu,
+    el("p", "soft pad", "Notifications only say \"A secret item\". Names and photos are locked. This keeps out people who pick up your " + DEVICE + ", but not an expert with full access to it.")];
+}, { secret: true, board: "secret" });
+const openSecretItem = id => openPage(() => {
+  const i = Secret.list().find(x => x.id === id); if (!i) return null;
+  const set = async (values, text) => { try { await Secret.change(id, values); drawPage(); syncReminders(); toast(text); } catch (e) { problem(secretWhy(e)); } };
+  const h = el("div", "hero"), w = el("div"), tags = el("div", "tags"); w.style.minWidth = 0; tags.append(dayTag(i)); w.append(el("h1", "", nameOf(i)), el("p", "date", i.date ? show(i.date) : "No date yet"), tags); h.append(secretThumb(i), w);
+  const out = [h, put(el("div", "stack pad"), ...(i.gone ? [btn("Put back", () => set({ gone: null }, "Put back"))] : [btn("I used it", () => set({ gone: "used" }, "Marked as used"), "main"), btn("Thrown away", () => set({ gone: "thrown" }, "Marked as thrown away"))]))];
+  const menu = el("div", "menu"), entry = (name, text, side, action) => { const b = btn("", action); b.append(icon(name), text); if (side) b.append(el("span", "", side)); menu.append(b); };
+  if (!i.gone) entry("Edit", "Change name, date or reminder", i.reminders ? i.reminders.length ? "" : "No reminder" : "", () => openSecretEdit(id));
+  entry("Move", "Move out of the Secret board", "", () => openSure(`Move ${nameOf(i)} out?`, "It goes back to your normal list, where anyone holding this " + DEVICE + " can see it.", "Move it out", () => moveOut(id), "Moved to your list", 2));
+  entry("Delete", "Delete", "", () => openSure(`Delete ${nameOf(i)}?`, "It's deleted for good, with its photos.", "Delete", async () => { await Secret.remove(id); syncReminders(); }, "Deleted", 2)); out.push(menu);
+  if (i.photos.length) { const t = el("div", "thumbs"); i.photos.forEach((p, k) => { const a = el("button"), m = el("img"); a.setAttribute("aria-label", `Photo ${k + 1}, open larger`); m.src = Secret.photo(p); m.alt = ""; a.append(m); a.onclick = () => { const big = el("img"); big.src = m.src; big.alt = `Photo ${k + 1}`; big.style.cssText = "display:block;max-width:100%;max-height:70vh;margin:0 auto 14px"; $("viewerBody").replaceChildren(big); $("viewer").showModal(); }; t.append(a); }); out.push(el("h2", "", "Photos"), t); }
+  return out;
+}, { secret: true, board: "secret", id: "s|" + id });
+function openSecretEdit(id) {
+  const i = Secret.list().find(x => x.id === id), three = el("div", "three"), pick = datePicker(three, "s"), set = el("fieldset", "pad"), f = el("div", "field pad"), l = el("label", "", "Item name"), n = el("input"), g = el("div", "field"), gl = el("label", "", "Reminder"), sel = el("select"), own = el("div", "period"), days = el("input"), time = el("input"), error = el("p", "error");
+  set.append(el("legend", "", "Expiry date"), three, el("p", "soft note", "Leave the day empty if only a month and year are printed.")); pick.set(i.date);
+  n.type = "text"; n.maxLength = 80; n.autocomplete = "off"; n.id = l.htmlFor = "sName"; n.value = i.name; f.append(l, n);
+  sel.id = gl.htmlFor = "sRem"; sel.append(new Option("My usual: " + (settings.reminders.map(sayReminder).join("; ") || "none set"), "usual"), new Option("Choose days and time", "own"), new Option("No reminder", "none")); const x = i.reminders && i.reminders[0]; sel.value = !i.reminders ? "usual" : x ? "own" : "none";
+  days.type = "text"; days.inputMode = "numeric"; days.maxLength = 3; days.value = x ? x.days : 5; days.id = "sDays"; time.type = "time"; time.value = x ? x.time : "09:00"; time.id = "sTime";
+  for (const [t, e] of [["Days before", days], ["Time", time]]) { const d = el("div"), y = el("label", "", t); y.htmlFor = e.id; d.append(y, e); own.append(d); } own.hidden = sel.value !== "own"; sel.onchange = () => { own.hidden = sel.value !== "own"; }; g.append(gl, sel, own);
+  openPage(() => !Secret.isOpen() ? null : [el("h1", "", "Change item"), set, f, g, put(el("div", "stack pad"), error, btn("Save", async () => {
+    const d = pick.read(); if (d.error && !(pick.blank() && !i.date)) { error.textContent = d.error; d.at.focus(); return; }
+    if (sel.value === "own" && !(/^\d{1,3}$/.test(days.value.trim()) && time.value)) { error.textContent = "Fill in the days and the time."; return; }
+    try { await Secret.change(id, { name: n.value.trim(), date: d.date || null, reminders: sel.value === "usual" ? null : sel.value === "none" ? [] : [{ days: Number(days.value), time: time.value }] }); goBack(); syncReminders(); toast("Saved"); } catch (e) { error.textContent = secretWhy(e); }
+  }, "main"), btn("Cancel", goBack))], { still: true, secret: true });
+}
+async function finishSecret(name, date, reminders) {
+  if (!Secret.isOpen() && !await askUnlock()) return;
+  conf.busy = true; $("cYes").disabled = true;
+  try {
+    const blobs = []; for (const s of conf.shots) blobs.push(await shrink(s.blob));
+    await Secret.add({ name, date, reminders }, blobs); $("confirm").close(); drop(packet ? packet.shots : conf.shots); conf = null; packet = null; wantSecret = false; $("cName").value = ""; for (const x of ["suggest", "confirmProof", "confirmDate"]) $(x).replaceChildren();
+    if (pages.length && !pages.at(-1).still) drawPage(); if (!pages.some(p => p.secret)) lockNow(); syncReminders(); keepSafe(); toast("Saved in your Secret board", null, "save");
+  } catch (e) { $("cError").textContent = secretWhy(e); if (conf) conf.busy = false; } finally { $("cYes").disabled = false; }
+}
+async function makeSecret(id) {
+  if (!(await lookSecret()).set) { openSetup(); return; } if (!await askUnlock()) return;
+  const i = items.find(x => x.id === id);
+  try {
+    const blobs = []; for (const p of i.photos) blobs.push(await (await fetch(photoUrl(p))).blob());
+    await Secret.add({ name: i.name, date: i.checked ? i.date : null, reminders: i.reminders || null, note: i.note }, blobs);
+    try { accept(await call("/api/take", { id })); } catch (e) { await Secret.remove(Secret.list().at(-1).id); throw e; } for (const p of i.photos) { URL.revokeObjectURL(photoUrls.get(p)); photoUrls.delete(p); } lockNow(); openTab(tab); toast("Moved to your Secret board");
+  } catch (e) { problem(secretWhy(e)); }
+}
+async function moveOut(id) {
+  const i = Secret.list().find(x => x.id === id), s = await call("/api/add", { values: { name: i.name, date: i.date, checked: !!i.date, reminders: i.reminders, board: suggestBoard(i.name) } }); accept(s);
+  for (const p of i.photos) accept(await call("/api/photo?item=" + encodeURIComponent(s.id), await (await fetch(Secret.photo(p))).blob()));
+  if (i.photos.length) accept(await call("/api/reading", { id: s.id, reading: { status: "unclear", made: null, expiry: null, reason: "Moved from the Secret board.", saw: "", box: null, noBox: "", looked: items.find(x => x.id === s.id).photos } }));
+  await Secret.remove(id);
+}
+// ---- Setting it up ----
+const WAYS = { either: ["Fingerprint or PIN", "Either one opens it."], both: ["Fingerprint and PIN", "You need both, every time."], pin: ["PIN only", "If you forget the PIN, nobody can open it, not even you."] };
+function wayPicker(now, finger) {
+  const box = el("div", "opts pad"), pick = { value: now, box };
+  for (const [k, [t, d]] of Object.entries(WAYS)) if (finger || k === "pin") { const b = btn("", () => { pick.value = k; for (const c of box.children) c.setAttribute("aria-pressed", c === b); if (pick.changed) pick.changed(); }); b.append(el("b", "", t), el("span", "", d)); b.dataset.way = k; b.setAttribute("aria-pressed", k === now); box.append(b); } return pick;
+}
+const wayNotes = way => way === "pin" ? "If you forget this PIN, the board can't be opened again. Write it down somewhere safe." : way === "both" ? "Your phone's own check appears, and it may also accept your screen lock. If that check ever stops working here, the board can't be opened." : "Your phone's own check appears, and it may also accept your screen lock. Anyone who knows your screen lock could then open this board.";
+function pinBoxes() {
+  const box = el("div"), error = el("p", "error"), make = (id, t) => { const f = el("div", "field pad"), l = el("label", "", t), i = el("input"); i.type = "password"; i.inputMode = "numeric"; i.maxLength = 12; i.autocomplete = "off"; i.id = l.htmlFor = id; i.oninput = () => { i.value = i.value.replace(/\D/g, ""); error.textContent = ""; }; f.append(l, i); box.append(f); return i; }, a = make("pinA", "New PIN, 4 to 12 numbers"), b = make("pinB", "Type it again"); box.append(error);
+  return { box, error, read() {
+    const easy = /^(\d)\1+$/.test(a.value) || "01234567890123".includes(a.value) || "98765432109876".includes(a.value), bad = a.value.length < 4 ? ["Use at least 4 numbers.", a] : easy ? ["That's too easy to guess. Choose another.", a] : a.value !== b.value ? ["The two PINs don't match.", b] : null;
+    if (bad) { error.textContent = bad[0]; bad[1].focus(); return null; } return a.value; } };
+}
+async function openSetup() {
+  const finger = await Secret.canFinger(), pick = wayPicker(finger ? "either" : "pin", finger), pin = pinBoxes(), note = el("p", "warn pad"), say = () => { note.textContent = wayNotes(pick.value); }; pick.changed = say; say();
+  const go = btn("Make the Secret board", async () => {
+    const p = pin.read(); if (!p) return; go.disabled = true; go.textContent = "Setting up…"; fingerBusy = true;
+    try { await Secret.start(pick.value, p); secretSet = true; swapPage(openSecretBoard); toast("Your Secret board is ready"); } catch (e) { pin.error.textContent = e.why === "finger" ? "The fingerprint wasn't added. Try again, or choose PIN only." : secretWhy(e); go.disabled = false; go.textContent = "Make the Secret board"; } fingerBusy = false;
+  }, "main");
+  openPage(() => [el("h1", "", "Secret board"), talk("", "For things you don't want others to see."), el("p", "", "Hidden from your lists, search, counts and groups. Notifications only say \"A secret item\"."), el("h2", "", "How should it open?"), pick.box, finger ? "" : el("p", "soft pad", `Fingerprint isn't available on this ${DEVICE}, so you'll use a PIN.`), note, el("p", "soft pad", "Use a different PIN from your screen lock."), pin.box, put(el("div", "stack"), go)].filter(Boolean), { still: true });
+}
+function openNewPin() {
+  if (!Secret.isOpen()) return; const pin = pinBoxes(), go = btn("Save the new PIN", async () => { const p = pin.read(); if (!p) return; go.disabled = true; try { await Secret.newPin(p); if (pages.length > 1) goBack(); else swapPage(openSecretBoard); toast("New PIN saved"); } catch (e) { pin.error.textContent = secretWhy(e); go.disabled = false; } }, "main");
+  openPage(() => [el("h1", "", "New PIN"), pin.box, put(el("div", "stack"), go, btn("Cancel", goBack))], { still: true, secret: true });
+}
+async function openHow() {
+  const how = await Secret.info(), finger = await Secret.canFinger(), pick = wayPicker(how.mode, finger || how.finger), note = el("p", "warn pad"), error = el("p", "error"), say = () => { note.textContent = wayNotes(pick.value); }; pick.changed = say; say();
+  const go = btn("Save", async () => { go.disabled = true; fingerBusy = true; try { await Secret.newMode(pick.value); goBack(); toast("Saved"); } catch (e) { error.textContent = e.why === "finger" ? "The fingerprint wasn't added, so nothing changed." : secretWhy(e); go.disabled = false; } fingerBusy = false; }, "main");
+  openPage(() => [el("h1", "", "How should it open?"), pick.box, finger || how.finger ? "" : el("p", "soft pad", `Fingerprint isn't available on this ${DEVICE}.`), note, put(el("div", "stack"), error, go, btn("Cancel", goBack))].filter(Boolean), { still: true, secret: true });
+}
+const eraseWork = async () => { await Secret.erase(); secretSet = false; syncReminders(); };
+const openErase = () => openSure("Erase the Secret board?", "Everything in it is deleted for good: items, photos and reminders. This can't be undone.", "Erase everything", eraseWork, "Secret board erased", 2);
+const openLost = () => openPage(() => [el("h1", "", "Forgot your PIN?"), el("p", "pad", "This board opens with a PIN only, so there's no way to get in without it. Not even the maker of this app can open it."), el("p", "pad", "If you're sure you can't remember, you can erase the board and start again."), put(el("div", "stack"), btn("Try my PIN again", () => swapPage(() => openSecret()), "main"), btn("Erase and start again", () => openSure("Erase the Secret board?", "Everything in it is deleted for good: items, photos and reminders. This can't be undone.", "Erase everything", eraseWork, "Secret board erased", 2)))], { still: true });
 
 // ---- Reminder choices ----
 function openReminders(id) {
@@ -1657,6 +1815,8 @@ function openConfirm({ item, shots, found, given, edit }) {
   fillBoards($("cType"), item ? boardOf(item) : packet && packet.board || "");
   $("suggest").replaceChildren(...(item && item.name ? [] : names.list.filter(t => t !== $("cName").value)).map(t => {
     const b = el("button", "", t); b.setAttribute("aria-label", "Use the name " + t); b.onclick = () => { $("cName").value = t; guessBoard(); }; return b; }));
+  // Started from the Secret board, which locked itself while the camera was open.
+  if (!item && wantSecret && secretSet && !(packet && packet.board)) { $("cType").value = "secret"; conf.boardChosen = true; }
   if (!item && pages.length && pages.at(-1).board && !(packet && packet.board)) { $("cType").value = pages.at(-1).board; conf.boardChosen = true; }
   $("cError").textContent = ""; cPicker.set(conf.date || ""); guessBoard(); fillReminder(item); fillWhere(item);
   drawConfirm(); $("confirm").showModal(); $("confirm").scrollTop = 0; if (edit) cPicker.focus();
@@ -1732,7 +1892,7 @@ function guessBoard() {
   const b = suggestBoard($("cName").value); $("cType").value = b; $("cGuess").hidden = !b;
 }
 $("cName").oninput = guessBoard;
-$("cType").onchange = () => { conf.boardChosen = true; $("cGuess").hidden = true; };
+$("cType").onchange = () => { conf.boardChosen = true; $("cGuess").hidden = true; drawShare(); };
 
 // ---- The reminder on that screen ----
 function fillReminder(item) {
@@ -1780,6 +1940,7 @@ async function finish(date) {
   if (conf.busy) return;
   const name = $("cName").value.trim(), board = $("cType").value, reminders = chosenReminder(), { shots, found } = conf;
   if (reminders === undefined) { $("cError").textContent = "Fill in the reminder's days and time, or choose another reminder."; $("cRemDays").focus(); return; }
+  if (board === "secret") { await finishSecret(name, date, reminders); return; }
   conf.busy = true; $("cError").textContent = ""; for (const b of ["cYes", "cNo", "cAsk", "cCancel"]) $(b).disabled = true;
   try {
     const values = { name, board, date, checked: !!date, cant: false, reminders, group: $("cGroup").value, shared: !!$("cGroup").value && conf.shared };
@@ -2019,7 +2180,7 @@ for (const id of ["pick", "snap"]) $(id).onchange = () => { const f = [...$(id).
 document.addEventListener("visibilitychange", () => { if (document.hidden) stopScan(); else if ($("scanner").open && !scan) startCamera(); });
 
 // ---- Settings and new versions ----
-const APP_VERSION = "5, part 2";
+const APP_VERSION = "5, part 3";
 $("lastReport").onclick = () => openReport(true);
 $("startPreview").onclick = async () => { try { sessionStorage.removeItem("awake"); } catch (e) {} await Store.wipeTest(); location.href = location.pathname + "?preview=1"; };
 $("leavePreview").onclick = async () => { try { sessionStorage.removeItem("awake"); } catch (e) {} await Store.wipeTest(); location.href = location.pathname; };
@@ -2053,7 +2214,7 @@ async function begin() {
   accept(await call("/api/items"));
   let awake = false; try { awake = sessionStorage.getItem("awake") === "1"; } catch (e) {}
   // Only someone with an empty list who hasn't been welcomed meets the sleeping squirrel.
-  if (!Store.PREVIEW) { push = await Remind.info().catch(() => push); checkInvite(); await loadGroups().catch(() => {}); }
+  if (!Store.PREVIEW) { push = await Remind.info().catch(() => push); checkInvite(); await lookSecret().catch(() => {}); await loadGroups().catch(() => {}); }
   // Someone who has tried the sample has already woken the squirrel.
   if (!items.some(i => !i.sample) && !settings.first) welcome(awake || !!push.sample || !!push.sampled); else openTab("Home");
   tidySample();

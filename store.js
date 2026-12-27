@@ -107,6 +107,9 @@ const Store = (() => {
       added: new Date().toISOString(), board: state.boards.some(b => b.id === "food") ? "food" : "", reminders: [], sample: Date.now() });
   });
 
+  // An item that moved to the Secret board leaves this list at once, with its photos.
+  const take = key => edit((state, photos) => { const i = find(state, key); for (const p of i.photos) photos.delete(p); state.items = state.items.filter(x => x !== i); });
+
   // Items deleted as mistakes stay hidden for a while so Undo works, then they and their photos go for good.
   const purge = () => edit((state, photos) => {
     const old = state.items.filter(i => i.gone === "deleted" && Date.now() - Date.parse(i.goneAt) > 60000);
@@ -139,6 +142,7 @@ const Store = (() => {
   async function call(path, body) {
     if (path === "/api/settings") return settings(body);
     if (path === "/api/board") return board(body);
+    if (path === "/api/take") return take(body.id);
     if (path === "/api/sample") return sample(body.on);
     if (path === "/api/purge") return purge();
     if (path === "/api/items") return all();

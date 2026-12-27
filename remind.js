@@ -18,8 +18,8 @@ var Remind = (() => {
     const db = await open();
     try {
       return await new Promise((yes, no) => {
-        const t = db.transaction("list", "readwrite"), s = t.objectStore("list"), a = s.get("state"), b = s.get("push"), c = s.get("groups"); let out;
-        c.onsuccess = () => { try { const p = { on: false, token: "", plan: [], done: {}, ...b.result }; const list = a.result || { items: [] }; list.groups = (c.result && c.result.list) || []; out = work(p, list); delete list.groups;
+        const t = db.transaction("list", "readwrite"), s = t.objectStore("list"), a = s.get("state"), b = s.get("push"), c = s.get("groups"), d = s.get("secret"); let out;
+        d.onsuccess = () => { try { const p = { on: false, token: "", plan: [], done: {}, ...b.result }; const list = a.result || { items: [] }; list.groups = (c.result && c.result.list) || []; list.secret = (d.result && d.result.items) || []; out = work(p, list); delete list.groups; delete list.secret;
           if (p.touched) { delete p.touched; list.rev++; s.put(list, "state"); } s.put(p, "push"); } catch (e) { t.abort(); no(e); } };
         t.oncomplete = () => yes(out); t.onabort = t.onerror = () => no(t.error || new Error("storage"));
       });
@@ -42,6 +42,11 @@ var Remind = (() => {
         out.set(key, { key, id: i.id, via: !!(group && group.sent[i.id]), t: new Date(e.getFullYear(), e.getMonth(), e.getDate() - x.days, h, m).getTime() });
       }
     }
+    // The Secret board gives only a date and times. Its names are locked, and this file can't read them.
+    for (const i of state.secret) if (i.date && !i.off) {
+      const e = lastDay(i.date);
+      for (const x of i.reminders || usual) { const [h, m] = x.time.split(":").map(Number), key = ["s", i.id, i.date, x.days, x.time].join("|"); out.set(key, { key, id: "s|" + i.id, t: new Date(e.getFullYear(), e.getMonth(), e.getDate() - x.days, h, m).getTime() }); }
+    }
     // What others share with this person.
     for (const g of state.groups) for (const i of g.items || []) if (i.s && i.o !== g.me) {
       const e = lastDay(i.d), id = ["g", g.g, i.id].join("|");
@@ -51,6 +56,7 @@ var Remind = (() => {
   }
   // An item of this person's, or one shared with them.
   function find(state, id) {
+    if (id.startsWith("s|")) { const i = state.secret.find(x => "s|" + x.id === id); return i && { id, name: "A secret item", date: i.date }; }
     if (!id.startsWith("g|")) return state.items.find(i => i.id === id);
     const [, g, iid] = id.split("|"), group = state.groups.find(x => x.g === g), i = group && group.items.find(x => x.id === iid); return i && { id, name: i.n, date: i.d, group: group.name };
   }
