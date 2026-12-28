@@ -13,6 +13,7 @@
 <title>Expiry tracker</title>
 <style>
 :root {
+  --sign: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 4l9 16H3zM12 10v4.500M12 17.200h.01'/%3E%3C/svg%3E");
   color-scheme: light;
   --bg: #eef2f3; --card: #ffffff; --ink: #17262b; --soft: #52646a; --line: #cfd9dc; --edge: #7d8f95; --tag: #e7edef; --heard: #e4f1f3;
   --main: #0b5563; --on-main: #ffffff; --link: #0b5563; --focus: #1d8197;
@@ -90,7 +91,11 @@ fieldset { border: 0; padding: 0; margin: 0 0 8px; min-width: 0; }
 .boxed i { position: absolute; outline: 2px solid #e3170a; outline-offset: 1px; box-shadow: 0 0 0 4px #fff; border-radius: 1px; }
 .question { font-weight: 600; margin-top: 12px; }
 .wide { grid-column: 1 / -1; }
-.warn { background: var(--amber-bg); color: var(--amber); padding: 8px 10px; border-radius: 6px; margin-top: 8px; }
+.warn { background: var(--red-bg); color: var(--red); padding: 10px 12px 10px 42px; border-radius: 8px; margin-top: 8px; position: relative; font-weight: 600; } .warn:empty { display: none; }
+.warn::before, .error:not(:empty)::before { content: ""; background: currentColor; -webkit-mask: var(--sign) center / contain no-repeat; mask: var(--sign) center / contain no-repeat; width: 22px; height: 22px; }
+.warn::before { position: absolute; left: 11px; top: 11px; } .error:not(:empty)::before { display: inline-block; width: 18px; height: 18px; margin-right: 6px; vertical-align: -3px; }
+#resetNote { margin-bottom: 18px; }
+.news { background: var(--amber-bg); color: var(--amber); padding: 8px 10px; border-radius: 6px; margin-top: 8px; }
 .heard { background: var(--heard); border-radius: 8px; padding: 12px; margin: 12px 0; }
 .heard .date { margin: 4px 0 10px; }
 .item details summary { font-size: .95rem; margin: 6px 0 0; min-height: 44px; padding: 10px 0; }
@@ -346,6 +351,8 @@ function setLook(values) {
   try { localStorage.setItem(LOOK, JSON.stringify(look)); } catch (e) {}
   showLook();
 }
+// What Google sends back is read once and taken off the address at once.
+let fromGoogle = null; if (/[#&](id_token|error)=/.test(location.hash) && /[#&]state=/.test(location.hash)) { fromGoogle = new URLSearchParams(location.hash.slice(1)); history.replaceState(history.state, "", location.pathname); }
 showLook();
 deviceDark.addEventListener("change", showLook);
 </script>
@@ -355,8 +362,9 @@ deviceDark.addEventListener("change", showLook);
 <main>
   <div id="notes">
     <p id="problem" role="alert" hidden></p>
-    <p id="tip" class="warn" hidden></p>
-    <p id="fresh" class="warn" hidden>A new version is ready. Your items stay as they are. <button id="freshGo" class="main">Update now</button></p>
+    <p id="tip" class="news" hidden></p>
+    <div id="resetNote" hidden></div>
+    <p id="fresh" class="news" hidden>A new version is ready. Your items stay as they are. <button id="freshGo" class="main">Update now</button></p>
   </div>
   <section class="view" id="viewJoin" hidden></section>
   <script>
@@ -441,7 +449,7 @@ const Join = (() => {
     <div class="panel"><h2>Scanning</h2><p class="soft">If a scan goes wrong, this shows what the camera saw.</p><button id="lastReport">Last scan report</button></div>
     <div class="panel"><h2>App version</h2><p id="versionText"></p><button id="checkUpdate">Check for a new version</button><p class="soft" id="updateText" role="status"></p></div>
     <div class="panel"><h2>Your list</h2><p id="savedText"></p><p class="soft">Clearing the browser's data deletes what is saved here.</p></div>
-    <div class="panel" id="privacy"><h2>Privacy</h2><p id="where">Photos, notes and everything under "For me" stay on this <span data-device></span>. People in a group see the names and dates you put there. Reminders send only their times.</p><p id="voiceLine"></p></div>
+    <div class="panel" id="privacy"><h2>Privacy</h2><p id="where">Photos, notes and everything under "For me" stay on this <span data-device></span>. People in a group see the names and dates you put there. Reminders send only their times. If you turn on PIN recovery, half of a spare key is kept online. It can't open anything by itself.</p><p id="voiceLine"></p></div>
   </section>
 </main>
 <div id="bar" role="status">
@@ -569,6 +577,7 @@ const Join = (() => {
 <script src="groups.js"></script>
 <script src="remind.js"></script>
 <script src="voice.js"></script>
+<script src="recover.js"></script>
 <script src="store.js"></script>
 <script src="squirrel.js"></script>
 <script>
@@ -796,7 +805,7 @@ function itemPage(id) {
   else {
     if (n !== null && n < 0) out.push(talk("expired", "This one's date has passed. It happens."));
     const acts = el("div", "stack pad"), used = (cls = "") => btn("I used it", () => remove(item, "used"), cls), thrown = (cls = "") => btn("Thrown away", () => remove(item, "thrown"), cls);
-    if (item.needsReading) acts.append(el("p", "warn", "New photos not read yet."), btn("Read the photos", () => readItem(item), item.date ? "" : "main"));
+    if (item.needsReading) acts.append(el("p", "news", "New photos not read yet."), btn("Read the photos", () => readItem(item), item.date ? "" : "main"));
     if (item.date && !item.checked) acts.append(el("p", "question", "Does this match the packet?"), btn("Yes, it matches", () => change(item, { checked: true }, "Date confirmed"), "main"), btn("No, change the date", () => openFix(item)));
     if (!item.date) { acts.append(btn("Type or say the date", () => openFix(item), item.needsReading ? "" : "main")); if (!item.cant) acts.append(btn("Can't read it", () => change(item, { cant: true }, "Marked as can't read"))); }
     const settled = item.date && item.checked;
@@ -811,7 +820,7 @@ function itemPage(id) {
     out.push(menu);
   }
   if (r && r.status === "unclear" && !item.checked) out.push(el("p", "warn", r.reason));
-  if (item.checked && item.date && r && r.expiry && r.expiry !== item.date) out.push(el("p", "warn", `The photo seems to say ${show(r.expiry)}, but I kept the date you gave.`));
+  if (item.checked && item.date && r && r.expiry && r.expiry !== item.date) out.push(el("p", "news", `The photo seems to say ${show(r.expiry)}, but I kept the date you gave.`));
   if (item.memo) out.push(el("p", "pad", "Note: " + item.memo));
   if (item.note) out.push(el("p", "soft pad", "From the photo: " + item.note));
   if (item.photos.length) {
@@ -1339,11 +1348,12 @@ let wantSecret = false, swapping = false, secretSet = false, unlocking = null, f
 const SECRET_WHY = { finger: "That didn't work. Try the fingerprint again, or use your PIN.", space: "There's no space left here, so that wasn't saved.", storage: "That could not be saved. Please try again.", locked: "The Secret board is locked. Please unlock it again." };
 const secretWhy = e => e.why === "wait" ? `Too many wrong PINs. Try again at ${new Date(e.until).toLocaleTimeString([], { hour: "numeric", minute: "2-digit", second: "2-digit" })}.` : e.why === "pin" ? `That PIN isn't right. ${plural(e.left, "try").replace("trys", "tries")} left before a short wait.` : SECRET_WHY[e.why] || "Something went wrong. Please try again.";
 let secretMode = "", wantFinger = false;
-const lookSecret = async () => { const i = await Secret.info(); secretSet = i.set; secretMode = i.mode || ""; return i; };
+let secretSafe = false;
+const lookSecret = async () => { const i = await Secret.info(); secretSet = i.set; secretSafe = !!i.spare; secretMode = i.mode || ""; return i; };
 // No name, count or date is shown until it's unlocked.
 function secretTile() { const b = el("button", "board"), p = el("span", "pics n0"), l = el("i", "thumb lock"), i = el("span", "info"); l.append(icon("Lock")); p.append(l); i.append(el("b", "", "Secret board"), el("span", "soft", "Locked")); b.append(p, i); b.id = "secretTile"; b.onclick = () => openSecret(); return b; }
 function lockNow() {
-  if (!Secret.isOpen()) return; Secret.lock(); $("viewer").close(); $("viewerBody").replaceChildren();
+  if (!Secret.isOpen()) return; Secret.lock(); setTimeout(showReset, 0); $("viewer").close(); $("viewerBody").replaceChildren();
   // Closed pages stay in memory until the next one opens, so names and photos are wiped here.
   if (!pages.length) $("viewPage").replaceChildren();
   if (pages.some(p => p.secret)) { $("viewPage").replaceChildren(); openTab(tab); }
@@ -1369,10 +1379,10 @@ async function askUnlock() {
   $("lockForm").onsubmit = e => { e.preventDefault(); if (!$("lockPin").value) { $("lockError").textContent = "Type your PIN."; return; } run(() => finger(() => Secret.unlock({ pin: $("lockPin").value }))); };
   const useFinger = () => run(async () => { if (!both) { await finger(() => Secret.unlock({ finger: true })); return; } await finger(Secret.prove); done1 = true; say(); return false; });
   $("lockFinger").onclick = useFinger; $("lockWhy").onclick = () => { $("lock").close(); openFingerTest(); };
-  $("lockForgot").onclick = () => { if (how.finger) run(async () => { await finger(() => Secret.rescue()); wantPin = true; }); else { $("lock").close(); openLost(); } };
+  $("lockForgot").onclick = () => { if (how.finger && !how.spare) run(async () => { await finger(() => Secret.rescue()); wantPin = true; }); else { $("lock").close(); openLost(); } };
   $("lock").onclose = () => { const y = unlocking; unlocking = null; $("lockPin").value = ""; if (y) y(Secret.isOpen()); };
   $("lock").showModal(); if (touch) useFinger().then(() => { if (done1) $("lockPin").focus(); }); else $("lockPin").focus();
-  const ok = await done; if (ok && wantPin) { wantPin = false; openNewPin(); return false; } return ok;
+  const ok = await done; if (Secret.wasStopped()) { showReset(); toast("The PIN reset was stopped"); } if (ok && wantPin) { wantPin = false; openNewPin(); return false; } return ok;
 }
 let wantPin = false;
 $("lockClose").onclick = () => $("lock").close();
@@ -1390,7 +1400,7 @@ const openSecretBoard = () => openPage(() => {
   rows.append(...live.map(one)); if (!live.length) rows.append(el("p", "pad", "Nothing here yet."));
   if (gone.length) { const d = el("details"); d.append(el("summary", "", "Used or thrown away"), ...gone.map(one)); rows.append(d); }
   const menu = el("div", "menu"), entry = (name, text, action) => { const b = btn("", action); b.append(icon(name), text); menu.append(b); };
-  entry("Lock", "Lock now", lockNow); entry("Edit", "Change PIN", openNewPin); entry("Edit", "Change how it opens", openHow); entry("Delete", "Erase the Secret board", openErase);
+  entry("Lock", "Lock now", lockNow); entry("Edit", "Change PIN", openNewPin); entry("Edit", "Change how it opens", openHow); if (Recover.ready() || secretSafe) { entry("Lock", "If you forget your PIN", () => openRecovery()); menu.lastChild.append(el("span", "", secretSafe ? "Recovery is on" : "Recovery is off")); } entry("Delete", "Erase the Secret board", openErase);
   const on = secretMode === "pin" && Secret.offerFinger() ? btn("", openTurnOn, "big withicon") : null; if (on) on.append(icon("Finger"), "Turn on fingerprint");
   return [el("h1", "", "Secret board"), el("p", "soft", "Only on this " + DEVICE + ". It locks when you leave the app."), on ? put(el("div", "stack pad"), on) : "", rows, el("h2", "", "Add an item here"), put(el("div", "stack"), iconBtn("Scan", "Scan", openScanner, "main")), ways(), menu,
     el("p", "soft pad", "Notifications only say \"A secret item\". Names and photos are locked. This keeps out people who pick up your " + DEVICE + ", but not an expert with full access to it.")];
@@ -1423,23 +1433,30 @@ async function finishSecret(name, date, reminders, memo) {
   conf.busy = true; $("cYes").disabled = true;
   try {
     const blobs = []; for (const s of conf.shots) blobs.push(await shrink(s.blob));
-    await Secret.add({ name, date, reminders, memo }, blobs); $("confirm").close(); drop(packet ? packet.shots : conf.shots); conf = null; packet = null; wantSecret = false; $("cName").value = $("cMemo").value = ""; $("cWords").replaceChildren(); for (const x of ["suggest", "confirmProof", "confirmDate"]) $(x).replaceChildren();
+    const offer = !!conf.madeSecret && Recover.ready() && !secretSafe; await Secret.add({ name, date, reminders, memo }, blobs); if (offer) { swapping = true; await openRecovery(true); swapping = false; } $("confirm").close(); drop(packet ? packet.shots : conf.shots); conf = null; packet = null; wantSecret = false; $("cName").value = $("cMemo").value = ""; $("cWords").replaceChildren(); for (const x of ["suggest", "confirmProof", "confirmDate"]) $(x).replaceChildren();
     if (pages.length && !pages.at(-1).still) drawPage(); if (!pages.some(p => p.secret)) lockNow(); syncReminders(); keepSafe(); const at = date && nextReminder(reminders, date); toast("Saved in your Secret board." + (at ? " Next reminder: " + sayMoment(at) : ""), null, "save");
   } catch (e) { $("cError").textContent = secretWhy(e); if (conf) conf.busy = false; } finally { $("cYes").disabled = false; }
 }
-async function makeSecret(id) {
+async function makeSecret(id, fresh) {
   if (!(await lookSecret()).set) { openSetup(id); return; } if (!await askUnlock()) return;
   const i = items.find(x => x.id === id);
   try {
     const blobs = []; for (const p of i.photos) blobs.push(await (await fetch(photoUrl(p))).blob());
     await Secret.add({ name: i.name, date: i.checked ? i.date : null, reminders: i.reminders || null, note: i.note, memo: i.memo || "" }, blobs); forgetName(i.name);
-    try { accept(await call("/api/take", { id })); } catch (e) { await Secret.remove(Secret.list().at(-1).id); throw e; } for (const p of i.photos) { URL.revokeObjectURL(photoUrls.get(p)); photoUrls.delete(p); } lockNow(); openTab(tab); toast("Moved to your Secret board");
+    try { accept(await call("/api/take", { id })); } catch (e) { await Secret.remove(Secret.list().at(-1).id); throw e; } for (const p of i.photos) { URL.revokeObjectURL(photoUrls.get(p)); photoUrls.delete(p); } toast("Moved to your Secret board");
+    if (!fresh || !Recover.ready()) { lockNow(); openTab(tab); return; }
+    swapping = true; const had = pages.length; openTab(tab); if (had) await new Promise(y => { addEventListener("popstate", () => setTimeout(y, 60), { once: true }); }); await openRecovery(true); swapping = false;
   } catch (e) { problem(secretWhy(e)); }
 }
 const openMoveOut = id => openPage(() => {
   const i = Secret.list().find(x => x.id === id); if (!i) return null; const s = el("div", "stack pad"), guess = suggestBoard(i.name);
-  for (const [b, name] of [...boards.map(b => [b.id, b.name]), ["", "Unsorted"]]) s.append(btn(name, () => openSure(`Move ${nameOf(i)} to ${name}?`, "It leaves the Secret board, and anyone holding this " + DEVICE + " can see it.", "Move it", () => moveOut(id, b), "Moved to " + name, 3), b && b === guess ? "main" : ""));
+  for (const [b, name] of [...boards.map(b => [b.id, b.name]), ["", "Unsorted"]]) s.append(btn(name, () => openLeave(id, b, name), b && b === guess ? "main" : ""));
   return [el("h1", "", `Move ${nameOf(i)} to`), s];
+}, { secret: true });
+const openLeave = (id, board, name) => openPage(() => {
+  const i = Secret.list().find(x => x.id === id); if (!i) return null; const error = el("p", "error");
+  const go = btn("Move it", async () => { go.disabled = true; try { await moveOut(id, board); history.go(-3); syncReminders(); toast("Moved to " + name); } catch (e) { error.textContent = secretWhy(e); go.disabled = false; } });
+  return [el("h1", "", `Move ${nameOf(i)} to ${name}?`), alarm(`Anyone who opens this app on this ${DEVICE} will see its ${["name", "date", i.photos.length && "photos", i.memo && "note"].filter(Boolean).join(", ").replace(/, (\w+)$/, " and $1")}. Its reminders will show its name.`), el("p", "pad", "People in your groups won't see it, unless you share it with them later."), put(el("div", "stack"), error, btn("Keep it secret", goBack, "main"), go)];
 }, { secret: true });
 async function moveOut(id, board) {
   const i = Secret.list().find(x => x.id === id), s = await call("/api/add", { values: { name: i.name, date: i.date, checked: !!i.date, reminders: i.reminders, board, memo: i.memo || "" } }); accept(s);
@@ -1494,12 +1511,13 @@ const openTurnOn = () => {
   openPage(() => [el("h1", "", "Turn on fingerprint"), el("p", "pad", "Tap the button, then touch your phone's sensor when it asks."), put(el("div", "stack"), go), error, said, more, el("p", "warn", wayNotes("either"))], { still: true, secret: true });
 };
 // ---- Setting it up ----
-const WAYS = { either: ["Fingerprint or PIN", "Either one opens it."], both: ["Fingerprint and PIN", "You need both, every time."], pin: ["PIN only", "If you forget the PIN, nobody can open it, not even you."] };
+const WAYS = { either: ["Fingerprint or PIN", "Either one opens it."], both: ["Fingerprint and PIN", "You need both, every time."], pin: ["PIN only", "You type it every time."] };
 function wayPicker(now, finger) {
   const box = el("div", "opts pad"), pick = { value: now, box };
   for (const [k, [t, d]] of Object.entries(WAYS)) if (finger || k === "pin") { const b = btn("", () => { pick.value = k; for (const c of box.children) c.setAttribute("aria-pressed", c === b); if (pick.changed) pick.changed(); }); b.append(el("b", "", t), el("span", "", d)); b.dataset.way = k; b.setAttribute("aria-pressed", k === now); box.append(b); } return pick;
 }
-const wayNotes = way => way === "pin" ? "If you forget this PIN, the board can't be opened again. Write it down somewhere safe." : way === "both" ? "Your phone's own check appears, and it may also accept your screen lock. If that check ever stops working here, the board can't be opened." : "Your phone's own check appears, and it may also accept your screen lock. Anyone who knows your screen lock could then open this board.";
+const LOST = "If you forget this PIN, nobody can open the board, not even you.";
+const wayNotes = (way, safe) => way === "pin" ? safe ? "" : LOST + (Recover.ready() ? " Next, you can turn on recovery." : " Write it down somewhere safe.") : way === "both" ? "Your phone's own check appears, and it may also accept your screen lock. If that check ever stops working here, " + (safe ? "you'll need your Google account to open the board." : "nobody can open the board.") : "Your phone's own check appears, and it may also accept your screen lock. Anyone who knows your screen lock could then open this board.";
 function pinBoxes() {
   const box = el("div"), error = el("p", "error"), make = (id, t) => { const f = el("div", "field pad"), l = el("label", "", t), i = el("input"); i.type = "password"; i.inputMode = "numeric"; i.maxLength = 12; i.autocomplete = "off"; i.id = l.htmlFor = id; i.oninput = () => { i.value = i.value.replace(/\D/g, ""); error.textContent = ""; }; f.append(l, i); box.append(f); return i; }, a = make("pinA", "New PIN, 4 to 12 numbers"), b = make("pinB", "Type it again"); box.append(error);
   return { box, error, read() {
@@ -1516,21 +1534,67 @@ async function setupParts(done) {
   return [el("h1", "", "Secret board"), talk("", "For things you don't want others to see."), el("p", "", "Hidden from your lists, search, counts and groups. Notifications only say \"A secret item\"."), el("h2", "", "How should it open?"), pick.box, ready ? "" : el("p", "soft pad", finger ? "Your phone says no fingerprint is ready for this app. You can still choose it and try." : `Fingerprint isn't available on this ${DEVICE}, so you'll use a PIN.`), note, el("p", "soft pad", "Use a different PIN from your screen lock."), pin.box, put(el("div", "stack"), go)].filter(Boolean);
 }
 async function openSetup(item) {
-  const parts = await setupParts(() => { swapPage(item ? () => makeSecret(item) : openSecretBoard); toast("Your Secret board is ready"); });
+  const parts = await setupParts(() => { swapPage(item ? () => makeSecret(item, true) : () => { openSecretBoard(); if (Recover.ready()) openRecovery(true); }); toast("Your Secret board is ready"); });
   openPage(() => parts, { still: true });
 }
 function openNewPin() {
-  if (!Secret.isOpen()) return; const pin = pinBoxes(), go = btn("Save the new PIN", async () => { const p = pin.read(); if (!p) return; go.disabled = true; try { await Secret.newPin(p); if (pages.length > 1) goBack(); else swapPage(openSecretBoard); toast("New PIN saved"); } catch (e) { pin.error.textContent = secretWhy(e); go.disabled = false; } }, "main");
-  openPage(() => [el("h1", "", "New PIN"), pin.box, put(el("div", "stack"), go, btn("Cancel", goBack))], { still: true, secret: true });
+  if (!Secret.isOpen()) return; const pin = pinBoxes(), go = btn("Save the new PIN", async () => { const p = pin.read(); if (!p) return; go.disabled = true; try { await Secret.newPin(p); await Recover.done(); await lookSecret(); showReset(); if (pages.length > 1) goBack(); else swapPage(openSecretBoard); toast("New PIN saved"); } catch (e) { pin.error.textContent = secretWhy(e); go.disabled = false; } }, "main");
+  openPage(() => [el("h1", "", "New PIN"), secretSafe ? "" : el("p", "warn pad", "Recovery is off. " + LOST), pin.box, put(el("div", "stack"), go, btn("Cancel", goBack))], { still: true, secret: true });
 }
 async function openHow() {
-  const how = await Secret.info(), finger = Secret.offerFinger(), pick = wayPicker(how.mode, finger || how.finger), note = el("p", "warn pad"), error = el("p", "error"), say = () => { note.textContent = wayNotes(pick.value); }; pick.changed = say; say();
+  const how = await Secret.info(), finger = Secret.offerFinger(), pick = wayPicker(how.mode, finger || how.finger), note = el("p", "warn pad"), error = el("p", "error"), say = () => { note.textContent = wayNotes(pick.value, how.spare).replace(" Next, you can turn on recovery.", ""); }; pick.changed = say; say();
   const go = btn("Save", async () => { go.disabled = true; fingerBusy = true; try { await Secret.newMode(pick.value); goBack(); await lookSecret(); toast("Saved"); } catch (e) { error.textContent = e.why === "finger" ? "The fingerprint wasn't added, so nothing changed." + (e.row ? " The phone's answer: " + fingerSaid(e.row) : "") : secretWhy(e); go.disabled = false; } fingerBusy = false; }, "main");
   openPage(() => [el("h1", "", "How should it open?"), pick.box, finger || how.finger ? "" : el("p", "soft pad", `Fingerprint isn't available on this ${DEVICE}.`), note, put(el("div", "stack"), error, go, btn("Cancel", goBack))].filter(Boolean), { still: true, secret: true });
 }
-const eraseWork = async () => { await Secret.erase(); secretSet = false; syncReminders(); };
+const eraseWork = async () => { await Recover.turnOff().catch(() => {}); await Secret.erase(); secretSet = false; syncReminders(); };
 const openErase = () => openSure("Erase the Secret board?", "Everything in it is deleted for good: items, photos and reminders. This can't be undone.", "Erase everything", eraseWork, "Secret board erased", 2);
-const openLost = () => openPage(() => [el("h1", "", "Forgot your PIN?"), el("p", "pad", "This board opens with a PIN only, so there's no way to get in without it. Not even the maker of this app can open it."), el("p", "pad", "If you're sure you can't remember, you can erase the board and start again."), put(el("div", "stack"), btn("Try my PIN again", () => swapPage(() => openSecret()), "main"), btn("Erase and start again", () => openSure("Erase the Secret board?", "Everything in it is deleted for good: items, photos and reminders. This can't be undone.", "Erase everything", eraseWork, "Secret board erased", 2)))], { still: true });
+const eraseAsk = () => openSure("Erase the Secret board?", "Everything in it is deleted for good: items, photos and reminders. This can't be undone.", "Erase everything", eraseWork, "Secret board erased", 2);
+const RECOVER_WHY = { offline: "I couldn't reach the internet. Please try again.", busy: "Too many tries at once. Wait a minute, then try again.", lost: "That sign-in took too long or was started somewhere else. Please start again here.", stopped: "You stopped before finishing at Google. Nothing changed.", google: "Google's answer couldn't be checked. Please try again.",
+  "other-account": "That's a different Google account. Use the one you chose when you turned recovery on.", expired: "That reset is no longer valid. Please ask for a new one.", wait: "The 24 hours aren't over yet.", none: "Recovery isn't working for this board.", broken: "The spare key doesn't fit this board, so recovery can't open it." };
+const recoverWhy = e => RECOVER_WHY[e.why] || "Something went wrong. Please try again.";
+const atTime = t => new Date(t).toDateString() === new Date().toDateString() ? "today at " + say(t) : sayMoment(t);
+const googleBtn = (work, error) => { const b = btn("Continue with Google", async () => { b.disabled = true; error.textContent = ""; try { await work(); } catch (e) { error.textContent = recoverWhy(e); b.disabled = false; } }, "main"); return b; };
+// Forgot PIN. Only what will really work is offered.
+async function openLost() {
+  const how = await Secret.info(), error = el("p", "error"), title = el("h1", "", "Forgot your PIN?"), tryPin = cls => btn("Try my PIN again", () => swapPage(() => openSecret()), cls);
+  const page = parts => openPage(() => [title, ...parts], { still: true });
+  if (!how.spare) { page([alarm("Recovery is off for this board. Without the PIN, nobody can open it, not even the maker of this app."), el("p", "pad", "If you're sure you can't remember, you can erase the board and start again."), put(el("div", "stack"), tryPin("main"), btn("Erase and start again", eraseAsk))]); return; }
+  if (how.ask) {
+    if (Date.now() < how.ask.at) { page([alarm(`You can choose a new PIN from ${atTime(how.ask.at)}. Opening the board before then stops this.`), put(el("div", "stack"), tryPin("main"))]); return; }
+    const go = btn("Choose a new PIN", async () => { go.disabled = true; try { await Recover.open(); showReset(); swapping = true; goBack(); addEventListener("popstate", () => setTimeout(() => { swapping = false; openNewPin(); }, 60), { once: true }); } catch (e) { error.textContent = recoverWhy(e); go.disabled = false; if (e.why === "expired") { await Secret.setAsk(null); showReset(); swapPage(openLost); } } }, "main");
+    page([el("p", "pad", "The wait is over."), put(el("div", "stack"), error, go, tryPin(""))]); return;
+  }
+  const said = el("p", "soft pad", "Checking your recovery…"), acts = el("div", "stack"); page([said, acts]);
+  let on = null; try { on = (await Recover.status()).on; } catch (e) { said.textContent = recoverWhy(e); acts.append(tryPin("main")); return; }
+  if (!on) { said.replaceWith(alarm("Recovery isn't working for this board, so a new PIN can't be set. Only your PIN opens it.")); acts.append(tryPin("main"), btn("Erase and start again", eraseAsk)); return; }
+  said.className = "pad"; said.textContent = "Sign in with the Google account you chose for this board. After 24 hours, you can choose a new PIN here. Your items stay.";
+  acts.append(error, googleBtn(Recover.forgot, error), how.finger ? btn("Use my fingerprint", async () => { fingerBusy = true; try { await Secret.rescue(); swapping = true; goBack(); addEventListener("popstate", () => setTimeout(() => { swapping = false; openNewPin(); }, 60), { once: true }); } catch (e) { error.textContent = secretWhy(e); } fingerBusy = false; }) : "", tryPin(""));
+}
+// Turning recovery on or off, while the board is open. After a new board is made, this page offers it.
+async function openRecovery(fresh) {
+  const how = await Secret.info(), error = el("p", "error"), body = el("div");
+  const offer = red => [alarm(red), el("p", "pad", `With recovery on, you sign in with the same Google account, wait 24 hours, then choose a new PIN. It works only on this ${DEVICE}.`), put(el("div", "stack"), error, googleBtn(Recover.turnOn, error), btn(fresh ? "Not now" : "Back", goBack)), el("p", "soft pad", "Your PIN and email are never saved or sent. Neither Google nor the app's server can open the board.")];
+  const off = btn("Turn recovery off", () => openSure("Turn recovery off?", LOST, "Turn it off", Recover.turnOff, "Recovery is off", 2), "quiet");
+  if (!how.spare) body.append(...offer("Recovery is off. " + LOST));
+  else {
+    const said = el("p", "pad", "Checking…"), acts = put(el("div", "stack"), error); body.append(said, acts);
+    Recover.status().then(r => { if (!r.on) { body.replaceChildren(...offer("Recovery isn't working any more. " + LOST)); return; } said.textContent = "Recovery is on. If you forget your PIN, tap Forgot PIN and sign in with the Google account you chose."; const again = googleBtn(Recover.turnOn, error); again.textContent = "Choose another Google account"; again.className = ""; acts.append(again, off); }, e => { said.textContent = "Recovery is set up, but I couldn't check it just now. " + recoverWhy(e); acts.append(off); });
+  }
+  openPage(() => Secret.isOpen() ? [el("h1", "", "If you forget your PIN"), body] : null, { still: true, secret: true });
+}
+// Back from Google.
+async function openFromGoogle(got) {
+  let out, why; try { out = await Recover.back(got); } catch (e) { why = recoverWhy(e); if (e.why === "other-account") why += " No reset was started."; } await lookSecret().catch(() => {}); showReset();
+  openPage(() => out && out.kind === "on" ? [el("h1", "", "Recovery is on"), talk("save", "If you forget your PIN, I can help."), el("p", "pad", "Remember which Google account you chose. Only that one works."), put(el("div", "stack"), btn("Done", goBack, "main"))]
+    : out ? [el("h1", "", "Reset started"), alarm(`You can choose a new PIN from ${atTime(out.at)}. If you remember your PIN, just open the board, and this stops.`), put(el("div", "stack"), btn("Done", goBack, "main"))]
+    : [el("h1", "", "That didn't work"), alarm(why), put(el("div", "stack"), btn("Close", goBack, "main"))], { still: true });
+}
+// A reset that was asked for is shown on every screen, so the owner notices one they didn't ask for.
+async function showReset() {
+  const a = !Store.PREVIEW && ((await Secret.info().catch(() => ({}))).ask), box = $("resetNote"); box.hidden = !a || Secret.isOpen(); if (box.hidden) { box.replaceChildren(); return; }
+  const ready = Date.now() >= a.at; if (!ready) setTimeout(showReset, Math.min(a.at - Date.now() + 1000, 3600000));
+  box.replaceChildren(alarm(ready ? "A new PIN can now be set for your Secret board. If you didn't ask for this, open the board to stop it." : `Someone asked for a new PIN for your Secret board. It can be set from ${atTime(a.at)}. If it wasn't you, open the board to stop it.`), put(el("div", "stack"), btn("Open the board", () => openSecret()), ready && btn("Choose a new PIN", () => openLost(), "main")));
+}
 
 // ---- Reminder choices ----
 function openReminders(id) {
@@ -2507,7 +2571,7 @@ for (const id of ["pick", "snap"]) $(id).onchange = () => { const f = [...$(id).
 document.addEventListener("visibilitychange", () => { if (document.hidden) stopScan(); else if ($("scanner").open && !scan) startCamera(); });
 
 // ---- Settings and new versions ----
-const APP_VERSION = "6, part 3";
+const APP_VERSION = "6, part 4a";
 $("voiceLine").textContent = `When you speak, ${IPHONE ? "Apple" : "Google"} turns your voice into words.`; $("voiceLine").hidden = !CAN_SPEAK;
 $("lastReport").onclick = () => openReport(true);
 $("startPreview").onclick = async () => { try { sessionStorage.removeItem("awake"); } catch (e) {} await Store.wipeTest(); location.href = location.pathname + "?preview=1"; };
@@ -2544,10 +2608,11 @@ async function begin() {
   // Only someone with an empty list who hasn't been welcomed meets the sleeping squirrel.
   if (!Store.PREVIEW) { push = await Remind.info().catch(() => push); checkInvite(); await lookSecret().catch(() => {}); await loadGroups().catch(() => {}); }
   // Someone who has tried the sample has already woken the squirrel.
-  if (!invited && !items.some(i => !i.sample) && !settings.first) welcome(awake || !!push.sample || !!push.sampled); else openTab("Home");
+  if (!invited && !fromGoogle && !secretSet && !items.some(i => !i.sample) && !settings.first) welcome(awake || !!push.sample || !!push.sampled); else openTab("Home");
   tidySample();
   const wanted = new URLSearchParams(location.search).get("item");
   if (wanted) { history.replaceState({ n: 0 }, "", location.pathname); openAny(wanted); }
+  if (fromGoogle && !Store.PREVIEW) await openFromGoogle(fromGoogle); else if (!Store.PREVIEW) showReset();
   if (invited && !Store.PREVIEW) { byInvite = true; const form = openJoin(invited); if (form) await Promise.race([form.asked.catch(() => {}), new Promise(y => setTimeout(y, 5000))]); }
   // A group page that is open looks for news now and then.
   setInterval(() => { if (!document.hidden && pages.some(p => p.group)) syncGroups(); }, 30000);

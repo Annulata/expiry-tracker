@@ -1,6 +1,6 @@
 // The Secret board. Names and photos are encrypted on this phone with a random key, and that key is itself locked with the PIN,
 // the fingerprint, or both. The PIN is never stored. Only each item's date and reminder times stay readable, because reminders
-// must work while the board is locked. Nothing here is ever sent to a group or anywhere else.
+// must work while the board is locked. The only thing that ever leaves this phone is one half of a spare key, and only if recovery is turned on.
 "use strict";
 var Secret = (() => {
   const ROUNDS = 600000, bytes = n => crypto.getRandomValues(new Uint8Array(n)), text = new TextEncoder(), plain = new TextDecoder();
@@ -59,7 +59,7 @@ var Secret = (() => {
   }
 
   // ---- Opening and locking ----
-  async function info() { const r = await load(); return r ? { set: true, mode: r.mode, finger: !!r.finger, until: r.until || 0 } : { set: false }; }
+  async function info() { const r = await load(); return r ? { set: true, mode: r.mode, finger: !!r.finger, until: r.until || 0, spare: r.spare ? r.spare.id : "", ask: r.ask || null } : { set: false }; }
   async function start(mode, pin) {
     if (await load()) throw new Trouble("exists");
     raw = bytes(32); key = await aes(raw); items = [];
@@ -83,10 +83,10 @@ var Secret = (() => {
     const r = await load(); if (!r) throw new Trouble("none"); let got;
     if (r.mode === "both") { if (Date.now() - proved > 120000) await prove(); got = await byPin(r, pin || ""); proved = 0; }
     else if (finger && r.finger) got = new Uint8Array(await openFinger(r)); else got = await byPin(r, pin || "");
-    await enter(got);
+    await enter(got); await stopAsk();
   }
   // Forgot PIN: the fingerprint alone is enough to choose a new one.
-  async function rescue() { const r = await load(); if (!r || !r.finger) throw new Trouble("finger"); const got = new Uint8Array(await openFinger(r)); await enter(got); await keep({ ...await load(), tries: 0, until: 0 }); }
+  async function rescue() { const r = await load(); if (!r || !r.finger) throw new Trouble("finger"); const got = new Uint8Array(await openFinger(r)); await enter(got); await keep({ ...await load(), tries: 0, until: 0 }); await stopAsk(); }
   async function enter(got) {
     raw = got; key = await aes(raw); const r = await load(), list = [];
     for (const i of r.items) list.push({ ...JSON.parse(plain.decode(await opened(key, i.box))), id: i.id, date: i.date, reminders: i.reminders });
@@ -94,6 +94,27 @@ var Secret = (() => {
   }
   function lock() { proved = 0; if (raw) raw.fill(0); raw = key = null; items = []; for (const u of urls.values()) URL.revokeObjectURL(u); urls.clear(); }
   async function show(p) { if (urls.has(p)) return; const box = await store("readonly", s => s.get("secret-photo|" + p)); if (box) urls.set(p, URL.createObjectURL(new Blob([await opened(key, box)], { type: "image/jpeg" }))); }
+
+  // ---- The spare key, for a forgotten PIN ----
+  const hex = b => [...b].map(x => x.toString(16).padStart(2, "0")).join(""), unhex = t => new Uint8Array(t.match(/../g).map(x => parseInt(x, 16)));
+  async function joined(half, away) {
+    const base = await crypto.subtle.importKey("raw", new Uint8Array([...half, ...away]), "HKDF", false, ["deriveKey"]);
+    return crypto.subtle.deriveKey({ name: "HKDF", hash: "SHA-256", salt: new Uint8Array(32), info: text.encode("expiry-tracker spare key") }, base, { name: "AES-GCM", length: 256 }, false, ["encrypt", "decrypt"]);
+  }
+  // The new spare key waits as "next" until the service has its half. The half that goes away is never written down here.
+  async function cutSpare(id = hex(bytes(32))) { must(); const half = bytes(32), away = bytes(32), next = { id, half, box: await shut(await joined(half, away), raw) }; await keep({ ...await load(), next }); return { id, away: hex(away) }; }
+  async function useSpare(id) { const { next, ...r } = await load(); if (!next || next.id !== id) throw new Trouble("lost"); const old = r.spare && r.spare.id !== id ? r.spare.id : ""; await keep({ ...r, spare: next, ask: null }); return old; }
+  async function dropSpare() { const { next, spare, ask, ...r } = await load(); await keep(r); }
+  async function setAsk(ask) { const r = await load(); if (r) await keep({ ...r, ask }); }
+  // Opening the board in the normal way stops a reset that someone else may have asked for.
+  let stopped = false;
+  async function stopAsk() { const r = await load(); if (!r.ask) return; stopped = true; await Recover.cancel(r.spare.id); }
+  async function openSpare(away) {
+    // If the last exchange of halves was cut off, the service may already hold the newer one.
+    const r = await load(), fits = s => joined(s.half, unhex(away)).then(k => opened(k, s.box)); await enter(new Uint8Array(await fits(r.spare).catch(e => { if (r.next && r.next.id === r.spare.id) return fits(r.next); throw e; })));
+    // If the fingerprint was needed as well, it may be what stopped working, so the new PIN opens it alone.
+    const now = await load(); await keep({ ...now, tries: 0, until: 0, ...(now.mode === "both" ? { mode: "pin", finger: null } : {}) });
+  }
 
   // ---- Items ----
   const must = () => { if (!key) throw new Trouble("locked"); };
@@ -124,5 +145,5 @@ var Secret = (() => {
     else if (part === "use") { const k = await useFinger(trial); await step("open", () => opened(k, trial.box)); }
     else { const r = await load(); await openFinger(r); }
   }
-  return { log, test, prove, info, canFinger, offerFinger, start, unlock, rescue, lock, add, change, remove, newPin, newMode, erase, list: () => items, photo: p => urls.get(p) || "", isOpen: () => !!key };
+  return { cutSpare, useSpare, dropSpare, setAsk, openSpare, wasStopped: () => { const s = stopped; stopped = false; return s; }, log, test, prove, info, canFinger, offerFinger, start, unlock, rescue, lock, add, change, remove, newPin, newMode, erase, list: () => items, photo: p => urls.get(p) || "", isOpen: () => !!key };
 })();
