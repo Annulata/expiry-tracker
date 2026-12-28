@@ -1,5 +1,5 @@
 "use strict";
-const { squirrel, sleepyTree, HOME_ICON, calm } = (() => {
+const { squirrel, wakeUp, loadMoves, sleepyTree, calm } = (() => {
 // The squirrel, drawn for this app. squirrel(host, pose) draws it; reactions move for under a second, then it goes back to resting.
 const SQ_CSS = `
 span.sq>svg{display:block;width:100%;height:auto;overflow:visible}
@@ -85,9 +85,39 @@ function draw(pose, box = "") {
 <path d="M39 81q20 9 40 0l1 7q-21 9-42 0z" fill="${SCARF}"/><path d="M73 86l9 13-9 2-5-13z" fill="#17697b"/>${front}</g></svg>`;
 }
 const sqTimers = new WeakMap();
+// Four moves are Lottie files. Until the player is here, and with reduced motion, the drawing above is used instead.
+const MOVE = { "": "idle", save: "saved", soon: "expiring" }, players = new Map();
+let moves = null;
+const canMove = () => window.lottie && window.MOVES && !calm();
+function loadMoves() {
+  if (calm()) return Promise.resolve();
+  const get = src => new Promise((ok, no) => document.head.append(Object.assign(document.createElement("script"), { src, onload: ok, onerror: no })));
+  return moves = moves || Promise.all([get("lottie.js"), get("moves.js")]).then(() => { lottie.setSubframeRendering && lottie.setSubframeRendering(false); for (const h of document.querySelectorAll("span.sq")) if (h.firstChild && !players.has(h) && !h.classList.contains("moving") && !h.dataset.wait) squirrel(h); }).catch(() => {});
+}
+// A squirrel that is off the screen is paused, and one that has left the page is let go.
+const seen = new IntersectionObserver(list => { for (const { target, isIntersecting } of list) { const p = players.get(target); if (!p) continue; if (!target.isConnected) stop(target); else if (isIntersecting) { if (!p.done) p.play(); } else p.pause(); } });
+function stop(host) { const p = players.get(host); if (p) { players.delete(host); seen.unobserve(host); p.destroy(); } }
+function play(host, name, then) {
+  for (const [h, p] of players) if (!h.isConnected && Date.now() - p.born > 2000) stop(h);
+  stop(host); host.textContent = "";
+  const p = lottie.loadAnimation({ container: host, renderer: "svg", loop: name === "idle", autoplay: true, animationData: JSON.parse(JSON.stringify(MOVES[name])) });
+  if (name !== "idle") p.setSpeed(1.1);  // every reaction stays under a second
+  const svg = host.firstChild, whole = svg && svg.querySelector("g[clip-path]"); if (whole) whole.removeAttribute("clip-path");  // a jump may go above its box
+  if (svg) svg.setAttribute("aria-hidden", "true");
+  p.born = Date.now(); p.addEventListener("complete", () => { p.done = true; if (then) then(); }); players.set(host, p); seen.observe(host);
+}
+// Home, once each time the app opens: asleep, then up. If the player is slow, it's simply awake.
+function wakeUp(host, pose) {
+  if (calm()) return squirrel(host, pose());
+  clearTimeout(sqTimers.get(host)); stop(host); host.classList.remove("moving", ...Object.keys(POSES).filter(Boolean)); host.classList.add("sq"); host.dataset.wait = "1";
+  host.innerHTML = draw("").replace(EYES.open, `<path d="M37 51q7 7 14 0M67 51q7 7 14 0" fill="none" stroke="${INK}" stroke-width="3.500" stroke-linecap="round"/>`);
+  const go = () => { if (!host.dataset.wait) return; clearTimeout(late); if (canMove()) { delete host.dataset.wait; play(host, "wake", () => squirrel(host, pose())); } else squirrel(host, pose()); }, late = setTimeout(go, 1500);
+  loadMoves().then(go);
+}
 function squirrel(host, pose = "", hold = 2600) {
-  clearTimeout(sqTimers.get(host));
-  host.classList.remove("moving", ...Object.keys(POSES).filter(Boolean)); host.classList.add("sq"); if (pose) host.classList.add(pose, "moving"); host.innerHTML = draw(pose);
+  clearTimeout(sqTimers.get(host)); delete host.dataset.wait;
+  host.classList.remove("moving", ...Object.keys(POSES).filter(Boolean)); host.classList.add("sq"); if (pose) host.classList.add(pose, "moving");
+  if (pose in MOVE && canMove()) play(host, MOVE[pose]); else { stop(host); host.innerHTML = draw(pose); }
   if (pose && hold) sqTimers.set(host, setTimeout(() => squirrel(host), hold));
 }
 // First visit: asleep in the tree hole, then up in 2 seconds. Stir 0-0.45, eyes 0.3-0.6, stretch 0.85-1.35, climb out 1.35-2.
@@ -136,7 +166,5 @@ function sleepyTree(host, onAwake) {
   const up = () => { clearTimeout(timer); timer = null; host.className = "tree awake"; onAwake(); };
   return () => { if (host.className.includes("awake")) return; if (timer || calm()) return up(); host.className = "tree waking"; timer = setTimeout(() => host.isConnected && up(), 2000); };
 }
-// Home tab: a squirrel holding an acorn in a round tree hole. "gap" parts take the bar's own colour.
-const HOME_ICON = `<svg class="homeIcon" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="15.500" fill="currentColor"/><g class="gap"><path d="M14 27C6.500 27.500 4 21.500 6.500 17c1.300-2.400.6-3.600 0-5.300C5.300 7.800 10.500 5 13 8.500c1.800 2.700.2 5-.2 7.500-.2 1.700.3 3 1.200 4z"/><ellipse cx="17" cy="21.800" rx="4.300" ry="5.600"/><path d="M15.600 10.800 15.900 4.800 19.600 8.300c3.300.1 5.900 2.200 6.300 4.700.2 1.700-2.500 3.300-5.700 3.300-3 0-5.200-1.600-5.200-3.700 0-.7.200-1.300.6-1.800z"/><ellipse cx="18.500" cy="26.600" rx="4.300" ry="1.400"/><path d="M21.500 19.500h6.200q-.1 3.700-3.100 5.300-3-1.600-3.100-5.300z"/><path d="M20.900 18.700q.2-2.700 3.700-2.700t3.700 2.700z"/></g><circle cx="21" cy="11.800" r="1.150" fill="currentColor"/><path d="M20.300 18.500v5" stroke="currentColor" stroke-width="1"/></svg>`;
-return { squirrel, sleepyTree, HOME_ICON, calm };
+return { squirrel, wakeUp, loadMoves, sleepyTree, calm };
 })();

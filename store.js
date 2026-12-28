@@ -122,7 +122,7 @@ const Store = (() => {
   });
 
   const SETTINGS = { who: v => ["", "PG", "Flatmates", "Family", "Just me"].includes(v), first: v => typeof v === "boolean", name: v => typeof v === "string" && v.length <= 40,
-    picture: v => v === "" || typeof v === "string" && v.length < 90000 && /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(v), reminders: goodReminders };
+    picture: v => v === "" || typeof v === "string" && v.length < 90000 && /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(v), animal: v => typeof v === "string" && /^[a-z]{0,12}$/.test(v), reminders: goodReminders };
   const settings = values => edit(state => { for (const [k, v] of Object.entries(values)) { if (!SETTINGS[k] || !SETTINGS[k](v)) throw new Error("That setting could not be saved."); state.settings[k] = v; } });
   // Deleting a board never deletes items: they move to Unsorted. Undo sends back "restore" with the same board and items.
   const board = ({ op, id: key, name, at, items: ids }) => edit(state => {

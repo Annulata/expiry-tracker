@@ -327,7 +327,14 @@ button.withicon svg { width: 22px; height: 22px; fill: none; stroke: currentColo
 .round svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .round img, .face img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .face { width: 96px; height: 96px; border-radius: 50%; overflow: hidden; display: grid; place-items: center; background: var(--tag); font-size: 2.4rem; font-weight: 700; font-style: normal; flex: none; }
+.round svg.feathers { width: 38px; height: 38px; stroke: none; }
+.ic svg.feathers, .menu svg.feathers { width: 32px; height: 32px; margin: 0 -4px; stroke: none; }
+.pets { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; margin: 10px 0 4px; }
+.pets button { padding: 3px; min-width: 0; min-height: 0; aspect-ratio: 1; border-radius: 50%; border: 0; background: none; }
+.pets button svg { display: block; width: 100%; height: 100%; border-radius: 50%; }
+.pets [aria-pressed=true] { box-shadow: 0 0 0 3px var(--main); }
 .face svg { width: 48px; height: 48px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; }
+.face svg.pet, .round svg.pet { width: 100%; height: 100%; stroke: none; display: block; }
 .who { display: flex; align-items: center; gap: 16px; margin: 14px 0; }
 .who > div { min-width: 0; overflow-wrap: anywhere; }
 [hidden] { display: none !important; }
@@ -405,7 +412,7 @@ const Join = (() => {
   </script>
   <section class="view" id="viewFirst" aria-label="Welcome" hidden></section>
   <section class="view" id="viewHome" aria-labelledby="hHome" hidden>
-    <div class="top"><h1 id="hHome">Expiry tracker</h1><div class="icons"><button class="round" id="openThemes" aria-label="Themes"><svg viewBox="0 0 24 24"><path d="M4 5.5l2-2 2 2 2-2 2 2 2-2 2 2 2-2 2 2v13l-2 2-2-2-2 2-2-2-2 2-2-2-2 2-2-2z"/><path d="M9 9.5h.01M15 9.5h.01M12 12.5h.01M9 15.5h.01M15 15.5h.01" stroke-width="2.6"/></svg></button><button class="round" id="openProfile" aria-label="Profile"></button></div></div>
+    <div class="top"><h1 id="hHome">Expiry tracker</h1><div class="icons"><button class="round" id="openThemes" aria-label="Themes"></button><button class="round" id="openProfile" aria-label="Profile"></button></div></div>
     <div class="talk"><span class="sq" id="homeSquirrel"></span><p class="bubble" id="hello"></p></div>
     <button class="panel stat" id="homeSaved"><b id="homeSavedN"></b><span id="homeSavedText"></span></button>
     <div id="homeSoon"></div>
@@ -579,6 +586,7 @@ const Join = (() => {
 <script src="voice.js"></script>
 <script src="recover.js"></script>
 <script src="store.js"></script>
+<script src="art.js"></script>
 <script src="squirrel.js"></script>
 <script>
 "use strict";
@@ -695,13 +703,12 @@ const ICONS = { Scan: '<path d="M4 8V4h4M16 4h4v4M20 16v4h-4M8 20H4v-4M7.500 9v6
   Type: '<path d="M4 20l1-4L16 5l3 3L8 19zM14 7l3 3"/>', Speak: '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.500 11.500a6.500 6.500 0 0 0 13 0M12 18v3"/>', Reminder: '<path d="M6 16V11a6 6 0 0 1 12 0v5l1.500 2h-15zM10 20.500h4"/>',
   Person: '<circle cx="12" cy="8" r="4"/><path d="M4.5 20.5c.5-4.5 3.500-7 7.500-7s7 2.500 7.500 7"/>',
   Bell: '<path d="M6 16V11a6 6 0 0 1 12 0v5l1.500 2h-15zM10 20.500h4"/>',
-  Swatch: '<path d="M4 5.5l2-2 2 2 2-2 2 2 2-2 2 2 2-2 2 2v13l-2 2-2-2-2 2-2-2-2 2-2-2-2 2-2-2z"/><path d="M9 9.5h.01M15 9.5h.01M12 12.5h.01M9 15.5h.01M15 15.5h.01" stroke-width="2.6"/>',
   Finger: '<path d="M6 18c1-2 1.5-4 1.5-6.5a4.5 4.5 0 0 1 9 0c0 3-.5 5.5-1.5 8M12 11.5c0 3.5-.7 6-2 8.5M4 14.5c.3-1 .5-2 .5-3a7.5 7.5 0 0 1 15 0c0 2-.1 3.5-.5 5"/>',
   Warn: '<path d="M12 4l9 16H3zM12 10v4.5M12 17.2h.01"/>',
   Lock: '<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3M12 15v2"/>',
   People: '<circle cx="9" cy="8" r="3.500"/><path d="M3 20c0-4 2.500-6 6-6s6 2 6 6M15.500 5a3.500 3.500 0 0 1 0 6.500M17.500 14.500c2.500.700 3.500 2.700 3.500 5.500"/>',
   Move: '<path d="M4 7h6l2 2h8v10H4zM9 14h6M13 12l2 2-2 2"/>', Edit: '<path d="M4 20l1-4L16 5l3 3L8 19z"/>', Delete: '<path d="M5 7h14M9 7V4.500h6V7M7 7l1 13h8l1-13"/>' };
-function icon(name) { const s = el("span"); s.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true">${ICONS[name]}</svg>`; return s.firstChild; }
+function icon(name) { if (name === "Swatch") { const s = el("span"); s.innerHTML = Art.FEATHERS; return s.firstChild; } const s = el("span"); s.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true">${ICONS[name]}</svg>`; return s.firstChild; }
 const iconBtn = (name, text, action, cls = "") => { const b = btn("", action, "ic " + cls); b.append(icon(name), text); return b; };
 function talk(pose, text) { const t = el("div", "talk"), s = el("span", "sq"); squirrel(s, pose); t.append(s, el("p", "bubble", text)); return t; }
 const boardOf = item => boards.some(b => b.id === item.board) ? item.board : "";
@@ -959,7 +966,7 @@ async function remove(item, gone) {
 
 // ---- Tabs and pages ----
 let tab = "Home", pages = []; const scrolls = {}, mainEl = document.querySelector("main");
-$("homeIcon").innerHTML = HOME_ICON;
+$("homeIcon").innerHTML = Art.HOME; $("openThemes").innerHTML = Art.FEATHERS;
 function showView(name) {
   for (const v of document.querySelectorAll(".view")) v.hidden = v.id !== "view" + name;
   document.body.classList.toggle("welcoming", name === "First");
@@ -1318,7 +1325,9 @@ const openThemes = () => openPage(() => {
 $("openThemes").onclick = $("setThemes").onclick = openThemes;
 
 // ---- Profile: a name and picture, kept only here. Groups see just the name typed when joining. ----
-function face(cls) { const f = el("i", cls), n = (settings.name || "").trim(); if (settings.picture) { const m = el("img"); m.src = settings.picture; m.alt = ""; f.append(m); } else if (n) f.textContent = [...n][0].toUpperCase(); else f.append(icon("Person")); return f; }
+function face(cls) { const f = el("i", cls), n = (settings.name || "").trim(); if (settings.picture) { const m = el("img"); m.src = settings.picture; m.alt = ""; f.append(m); } else if (Art.names.includes(settings.animal)) f.innerHTML = Art.animal(settings.animal); else if (n) f.textContent = [...n][0].toUpperCase(); else f.append(icon("Person")); return f; }
+// Someone new gets an animal. Anyone with a name or a picture keeps what they have until they choose.
+async function firstAnimal() { if (!settings.animal && !settings.picture && !(settings.name || "").trim()) accept(await call("/api/settings", { animal: Art.any() })); }
 function drawFace() { $("openProfile").replaceChildren(...face("").childNodes); }
 const openProfile = () => openPage(() => {
   const who = el("div", "who"), w = el("div"), menu = el("div", "menu"), entry = (name, text, side, action) => { const b = btn("", action); b.append(icon(name), text, el("span", "", side)); menu.append(b); };
@@ -1331,16 +1340,21 @@ const openProfile = () => openPage(() => {
 });
 $("openProfile").onclick = openProfile;
 function openMe() {
-  let picture = settings.picture || ""; const f = el("div", "field pad"), l = el("label", "", "Your name"), i = el("input"), who = el("div", "who"), acts = el("div", "stack"), error = el("p", "error");
+  let picture = settings.picture || "", animal = settings.animal || ""; const pets = el("div", "pets"), f = el("div", "field pad"), l = el("label", "", "Your name"), i = el("input"), who = el("div", "who"), acts = el("div", "stack"), error = el("p", "error");
   i.type = "text"; i.maxLength = 40; i.autocomplete = "given-name"; i.id = l.htmlFor = "myName"; i.value = settings.name || ""; f.append(l, i);
-  const draw = () => { const was = settings; settings = { ...was, picture, name: i.value }; who.replaceChildren(face("face"), acts); settings = was; acts.replaceChildren(btn(picture ? "Change picture" : "Choose a picture", () => $("facePick").click()), ...(picture ? [btn("Remove picture", () => { picture = ""; draw(); })] : [])); };
+  for (const k of Art.names) { const b = btn("", () => { animal = k; picture = ""; draw(); }); b.innerHTML = Art.animal(k); b.dataset.pet = k; b.setAttribute("aria-label", Art.nameOf(k)); pets.append(b); }
+  const draw = () => {
+    const was = settings; settings = { ...was, picture, animal, name: i.value }; who.replaceChildren(face("face"), acts); settings = was;
+    acts.replaceChildren(btn(picture ? "Change photo" : "Use my own photo", () => $("facePick").click()), ...(picture ? [btn("Remove photo", () => { picture = ""; draw(); })] : []));
+    for (const b of pets.children) b.setAttribute("aria-pressed", !picture && b.dataset.pet === animal);
+  };
   $("facePick").onchange = async () => {
     const file = $("facePick").files[0]; $("facePick").value = ""; if (!file) return; error.textContent = "";
     try { const b = await createImageBitmap(file), n = Math.min(b.width, b.height), c = document.createElement("canvas"); c.width = c.height = 256; const g = c.getContext("2d"); g.imageSmoothingQuality = "high"; g.fillStyle = "#fff"; g.fillRect(0, 0, 256, 256); g.drawImage(b, (b.width - n) / 2, (b.height - n) / 2, n, n, 0, 0, 256, 256); b.close(); picture = c.toDataURL("image/jpeg", .82); draw(); }
     catch (e) { error.textContent = "I couldn't open that picture. Try another one."; }
   };
   i.oninput = () => { if (!picture) draw(); }; draw();
-  openPage(() => [el("h1", "", "Name and picture"), who, f, el("p", "soft", "Both are optional. Groups see the name you type when you join, never your picture."), put(el("div", "stack pad"), error, btn("Save", async () => { try { accept(await call("/api/settings", { name: i.value.trim(), picture })); goBack(); toast("Saved"); } catch (e) { error.textContent = e.message; } }, "main"), btn("Cancel", goBack))], { still: true });
+  openPage(() => [el("h1", "", "Name and picture"), who, el("p", "", "Or pick an animal"), pets, f, el("p", "soft", "Both are optional. Groups see the name you type when you join, never your picture."), put(el("div", "stack pad"), error, btn("Save", async () => { try { accept(await call("/api/settings", { name: i.value.trim(), picture, animal })); goBack(); toast("Saved"); } catch (e) { error.textContent = e.message; } }, "main"), btn("Cancel", goBack))], { still: true });
 }
 
 // ---- Secret board ----
@@ -1628,12 +1642,12 @@ function counts() {
   return { saved: of("used", "yes"), used: of("used"), notHelped: of("used", "no"), usedNone: of("used", null), thrown: of("thrown"), expired: of("thrown", "expired"), early: of("thrown", "early"), other: of("thrown", "other"), thrownNone: of("thrown", null) };
 }
 function line(text, tag, cls, action) { const b = el("button", "line"); b.append(el("span", "", text), el("span", "tag " + cls, tag)); b.onclick = action; return b; }
-let homeSaid = "";
+let homeSaid = "", homePose = "";
 function renderHome() {
   const live = items.filter(i => !i.gone), dated = live.filter(i => i.date).sort(byDate), soon = dated.filter(isSoon), over = dated.filter(isExpired), asks = live.filter(i => passes("ask", i) || isWaiting(i)), n = counts().saved, next = soon[0], left = next && daysLeft(next.date);
   const [pose, text] = !live.length ? ["wave", items.length ? "Hi! Tap Scan to add a packet." : "Hi! Tap Scan to add your first packet."] : next ? ["soon", `${nameOf(next)} expires ${left ? "in " + plural(left, "day") : "today"}. Use it soon?`] : over.length ? ["expired", `${nameOf(over.at(-1))}'s date has passed. It happens.`] : ["", "Nothing expires in the next 30 days."];
   // The squirrel only reacts again when there is something new to say.
-  if (homeSaid !== pose + text) { homeSaid = pose + text; $("hello").textContent = text; squirrel($("homeSquirrel"), pose); }
+  if (homeSaid !== pose + text) { homeSaid = pose + text; $("hello").textContent = text; homePose = pose; if (!$("homeSquirrel").dataset.wait) squirrel($("homeSquirrel"), pose); }
   $("homeSavedN").textContent = n; $("homeSavedText").textContent = (n === 1 ? "item" : "items") + " saved in time"; $("homeSaved").hidden = !items.length;
   const box = $("homeSoon"); box.replaceChildren();
   const theirs = groups.flatMap(g => (g.items || []).filter(i => i.s && i.o !== g.me && daysLeft(i.d) <= 30).map(i => [g, i])).sort((a, b) => lastDay(a[1].d) - lastDay(b[1].d)).slice(0, 5);
@@ -2571,7 +2585,7 @@ for (const id of ["pick", "snap"]) $(id).onchange = () => { const f = [...$(id).
 document.addEventListener("visibilitychange", () => { if (document.hidden) stopScan(); else if ($("scanner").open && !scan) startCamera(); });
 
 // ---- Settings and new versions ----
-const APP_VERSION = "6, part 4a";
+const APP_VERSION = "6, part 5";
 $("voiceLine").textContent = `When you speak, ${IPHONE ? "Apple" : "Google"} turns your voice into words.`; $("voiceLine").hidden = !CAN_SPEAK;
 $("lastReport").onclick = () => openReport(true);
 $("startPreview").onclick = async () => { try { sessionStorage.removeItem("awake"); } catch (e) {} await Store.wipeTest(); location.href = location.pathname + "?preview=1"; };
@@ -2608,7 +2622,7 @@ async function begin() {
   // Only someone with an empty list who hasn't been welcomed meets the sleeping squirrel.
   if (!Store.PREVIEW) { push = await Remind.info().catch(() => push); checkInvite(); await lookSecret().catch(() => {}); await loadGroups().catch(() => {}); }
   // Someone who has tried the sample has already woken the squirrel.
-  if (!invited && !fromGoogle && !secretSet && !items.some(i => !i.sample) && !settings.first) welcome(awake || !!push.sample || !!push.sampled); else openTab("Home");
+  if (!invited && !fromGoogle && !secretSet && !items.some(i => !i.sample) && !settings.first) welcome(awake || !!push.sample || !!push.sampled); else { openTab("Home"); if (!invited && !fromGoogle && !location.search.includes("item=")) wakeUp($("homeSquirrel"), () => homePose); }
   tidySample();
   const wanted = new URLSearchParams(location.search).get("item");
   if (wanted) { history.replaceState({ n: 0 }, "", location.pathname); openAny(wanted); }
@@ -2620,7 +2634,7 @@ async function begin() {
   if ((await call("/api/items")).items.some(i => i.gone === "deleted")) accept(await call("/api/purge"));
   setInterval(refresh, 30000);
   document.addEventListener("visibilitychange", refresh);
-  showTip();
+  showTip(); firstAnimal().catch(() => {}); loadMoves();
   if ("serviceWorker" in navigator) {
     await navigator.serviceWorker.register("sw.js"); await navigator.serviceWorker.ready;
     // One reload on the first visit lets the text reader run faster.

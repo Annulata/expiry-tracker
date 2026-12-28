@@ -25,7 +25,7 @@ var Art = (() => {
     frog: ["Frog", "#f4efc6", both(`<circle cx="20" cy="21" r="8.500" fill="#79b85a"/><circle cx="20" cy="20.500" r="5.600" fill="#fff"/><circle cx="20.800" cy="21" r="3.600" fill="${INK}"/><circle cx="21.800" cy="19.500" r="1.200" fill="#fff"/>`) + headOf("#79b85a", 21, 16, 38) + `<path d="M20 40q12 10 24 0" fill="none" stroke="${INK}" stroke-width="2" stroke-linecap="round"/><path d="M29.500 34.500h.1M34.500 34.500h.1" stroke="${INK}" stroke-width="2" stroke-linecap="round"/>` + blush(40, 17)],
     owl: ["Owl", "#e2e6fb", both(`<path d="M15 25 13 11q8 1 12 7z" fill="#8a6bb0" stroke="#8a6bb0" stroke-width="2" stroke-linejoin="round"/>`) + headOf("#8a6bb0", 20, 20) + `<path d="M14 45q18 16 36 0-5 11-18 11t-18-11z" fill="#d9c7ef"/>` + [23, 41].map(x => `<circle cx="${x}" cy="33" r="9" fill="#fff6e4"/><circle cx="${x}" cy="33.500" r="4.600" fill="${INK}"/><circle cx="${x + 1.600}" cy="31.600" r="1.600" fill="#fff"/>`).join("") + `<path d="M29 39h6l-3 6z" fill="#f5a83b" stroke="#f5a83b" stroke-width="1.500" stroke-linejoin="round"/>` + blush(44, 15)]
   };
-  const animal = id => { const [, back, parts] = ANIMALS[id]; return `<svg viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" fill="${back}"/>${parts}</svg>`; };
+  const animal = id => { const [, back, parts] = ANIMALS[id]; return `<svg class="pet" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" fill="${back}"/>${parts}</svg>`; };
   const names = Object.keys(ANIMALS), any = () => names[crypto.getRandomValues(new Uint8Array(1))[0] % names.length];
   return { HOME, FEATHERS, animal, names, any, nameOf: id => ANIMALS[id][0] };
 })();
