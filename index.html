@@ -337,6 +337,63 @@ button.withicon svg { width: 22px; height: 22px; fill: none; stroke: currentColo
 .face svg.pet, .round svg.pet { width: 100%; height: 100%; stroke: none; display: block; }
 .who { display: flex; align-items: center; gap: 16px; margin: 14px 0; }
 .who > div { min-width: 0; overflow-wrap: anywhere; }
+/* Version 6, part 6: softer cards, colours that show how close a date is, and gentle movement. Every movement is skipped with "Less movement" or the phone's "reduce motion". */
+@property --p { syntax: "<number>"; inherits: false; initial-value: 0; }
+:root { --shadow: 0 1px 2px rgb(20 45 52 / .06), 0 6px 16px -6px rgb(20 45 52 / .16); --lift: 0 2px 6px rgb(20 45 52 / .08), 0 14px 30px -10px rgb(20 45 52 / .28); --r: 14px;
+  --fresh: #1b5f33; --fresh-bg: #dbf0e1; --urgent: #8a2a00; --urgent-bg: #ffe0cc; }
+:root[data-theme=light][data-warm=off][data-fabric=""] { --bg: #f2f3ee; --line: #d6ddd9; }
+:root[data-theme=dark] { --shadow: 0 1px 2px rgb(0 0 0 / .35), 0 6px 16px -6px rgb(0 0 0 / .55); --lift: 0 2px 6px rgb(0 0 0 / .4), 0 14px 30px -10px rgb(0 0 0 / .7);
+  --fresh: #9fe3b4; --fresh-bg: #173a25; --urgent: #ffb48c; --urgent-bg: #4a2413; }
+button { border-radius: 10px; }
+.panel, .line, .rowitem, .menu, .board, .item, .bubble, .ways button, .hi, dialog { border-radius: var(--r); box-shadow: var(--shadow); }
+.panel, .line, .rowitem, .menu, .board, .item { border-color: color-mix(in srgb, var(--line) 75%, transparent); }
+.panel { padding: 16px; margin-top: 14px; } .line { margin-top: 10px; } .rowitem { margin-bottom: 10px; }
+.line:hover, .rowitem:hover, .board:hover { box-shadow: var(--lift); }
+.stat b { font-size: 2.4rem; color: var(--link); display: inline-block; }
+.tag { display: inline-flex; align-items: center; gap: 5px; border-radius: 999px; padding: 2px 10px; }
+.tag.fresh { background: var(--fresh-bg); color: var(--fresh); }
+.tag.urgent { background: var(--urgent-bg); color: var(--urgent); }
+.tag .ring { flex: none; width: 13px; height: 13px; border-radius: 50%; background: conic-gradient(currentColor calc(var(--p) * 360deg), transparent 0); box-shadow: inset 0 0 0 1.6px currentColor; }
+/* The tab marker glides to the open tab. */
+#tabs { position: relative; box-shadow: 0 -6px 18px -12px rgb(20 45 52 / .3); }
+#tabs [aria-current=page] { box-shadow: none; }
+#tabMark { position: absolute; top: 0; left: 0; height: 3px; width: 0; border-radius: 0 0 3px 3px; background: var(--link); pointer-events: none; }
+#scan i { position: relative; box-shadow: var(--lift); }
+#scan i::after { content: ""; position: absolute; inset: 0; border-radius: 50%; pointer-events: none; }
+/* The "Saved" message: smaller, with a line that shows how long it stays. Tap it to close it. */
+#toast { position: relative; overflow: hidden; padding: 8px 12px; gap: 10px; border-color: var(--line); box-shadow: var(--lift); cursor: pointer; }
+#toast .sq { width: 56px; margin: -6px 0; }
+#toast b { font-size: .95rem; line-height: 1.35; }
+#toast .timer { position: absolute; left: 0; bottom: 0; width: 100%; height: 3px; background: var(--main); opacity: .45; transform-origin: left; transform: scaleX(0); }
+#question .bubble { box-shadow: var(--lift); }
+.burst { position: fixed; inset: 0; pointer-events: none; z-index: 50; overflow: hidden; }
+.burst i { position: absolute; left: 0; top: 0; width: 20px; height: 22px; }
+.burst i svg { display: block; width: 100%; height: 100%; }
+@media (prefers-reduced-motion:no-preference) {
+  :root:not(.still) button { transition: transform .16s cubic-bezier(.3,.7,.4,1.5), box-shadow .2s; }
+  :root:not(.still) button:active { transform: scale(.95); }
+  :root:not(.still) :is(.line, .rowitem, .board, .panel > button, .menu button):active { transform: scale(.98); }
+  :root:not(.still) .view.enter.go-r { animation: vInR .3s cubic-bezier(.2,.8,.2,1) backwards; }
+  :root:not(.still) .view.enter.go-l { animation: vInL .3s cubic-bezier(.2,.8,.2,1) backwards; }
+  :root:not(.still) .enter :is(.line, .rowitem, .board, .panel, .menu, .talk) { animation: eUp .34s cubic-bezier(.2,.8,.2,1) backwards; animation-delay: calc(40ms + var(--i, 0) * 40ms); }
+  :root:not(.still) .tag .ring { animation: ringIn .8s .15s cubic-bezier(.3,.7,.3,1) backwards; }
+  :root:not(.still) #tabMark { transition: transform .34s cubic-bezier(.3,.8,.3,1.1), width .34s; }
+  :root:not(.still) #tabs [aria-current=page] svg { animation: tabPop .4s cubic-bezier(.3,.7,.4,1.6); }
+  :root:not(.still) #scan.pulse i::after { animation: pulse 2.2s ease-out infinite; }
+  :root:not(.still) #toast.show, :root:not(.still) #question.show { animation: tIn .36s cubic-bezier(.2,.9,.3,1.25); }
+  :root:not(.still) #toast.out { animation: tOut .2s ease-in forwards; }
+  :root:not(.still) #toast.show .timer { animation: drain var(--t, 7s) linear forwards; transform: scaleX(1); }
+  :root:not(.still) .stat b.bump { animation: bump .45s cubic-bezier(.3,.7,.4,1.6); }
+}
+@keyframes vInR { from { opacity: 0; transform: translateX(32px); } }
+@keyframes vInL { from { opacity: 0; transform: translateX(-32px); } }
+@keyframes ringIn { from { --p: 0; } }
+@keyframes tabPop { 40% { transform: translateY(-4px) scale(1.12); } }
+@keyframes pulse { 0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--main) 60%, transparent); } 70%, 100% { box-shadow: 0 0 0 18px transparent; } }
+@keyframes tIn { from { opacity: 0; transform: translateY(22px) scale(.96); } }
+@keyframes tOut { to { opacity: 0; transform: translateY(16px) scale(.98); } }
+@keyframes drain { from { transform: scaleX(1); } to { transform: scaleX(0); } }
+@keyframes bump { 50% { transform: scale(1.25); } }
 [hidden] { display: none !important; }
 </style>
 <script>
@@ -352,6 +409,9 @@ function showLook() {
   for (const b of document.querySelectorAll("#look [data-set]")) b.setAttribute("aria-pressed", b.dataset.set === root.dataset.theme);
   const warm = document.getElementById("warm");
   if (warm) { warm.setAttribute("aria-pressed", look.warm === true); warm.textContent = look.warm === true ? "Warm on" : "Warm off"; }
+  if ("calm" in look) root.classList.toggle("still", look.calm === true);
+  const calmBtn = document.getElementById("lessMove");
+  if (calmBtn) { calmBtn.setAttribute("aria-pressed", look.calm === true); calmBtn.textContent = look.calm === true ? "Less movement: on" : "Less movement: off"; }
 }
 function setLook(values) {
   Object.assign(look, values);
@@ -446,7 +506,7 @@ const Join = (() => {
   <section class="view" id="viewSettings" aria-labelledby="hSettings" hidden>
     <h1 id="hSettings">Settings</h1>
     <div class="panel"><h2>Look</h2>
-      <div id="look" role="group" aria-label="Look"><div class="pair"><button data-set="light">Light</button><button data-set="dark">Dark</button></div><button id="warm" aria-label="Warm colours">Warm off</button></div><button id="setThemes" style="margin-top:8px;width:100%">Backgrounds</button></div>
+      <div id="look" role="group" aria-label="Look"><div class="pair"><button data-set="light">Light</button><button data-set="dark">Dark</button></div><button id="warm" aria-label="Warm colours">Warm off</button></div><button id="setThemes" style="margin-top:8px;width:100%">Backgrounds</button><button id="lessMove" style="margin-top:8px;width:100%" aria-pressed="false">Less movement: off</button></div>
     <div class="panel"><h2>Reminders</h2><p id="remText"></p><button id="setReminders">Change reminders</button></div>
     <div class="panel"><h2>Notifications</h2><div class="note" data-test></div></div>
     <div class="panel"><h2>Groups</h2><p id="groupText"></p><button id="openGroups">See groups</button></div>
@@ -461,9 +521,10 @@ const Join = (() => {
 </main>
 <div id="bar" role="status">
   <div id="question" hidden><div class="talk"><span class="sq" id="askSquirrel"></span><p class="bubble" id="askText"></p></div><div class="answers" id="askButtons"></div><button class="quiet" id="askUndo">Undo</button></div>
-  <div id="toast" hidden><span class="sq" id="toastSquirrel" hidden></span><b id="toastText"></b><button id="toastUndo">Undo</button></div>
+  <div id="toast" hidden><span class="sq" id="toastSquirrel" hidden></span><b id="toastText"></b><button id="toastUndo">Undo</button><i class="timer" aria-hidden="true"></i></div>
 </div>
 <nav id="tabs" aria-label="Main">
+  <i id="tabMark" aria-hidden="true"></i>
   <button data-tab="Home"><span id="homeIcon"></span>Home</button>
   <button data-tab="Items"><svg viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01"/></svg>Items</button>
   <button id="scan"><i><svg viewBox="0 0 24 24"><path d="M4 8V4h4M16 4h4v4M20 16v4h-4M8 20H4v-4M7.5 9v6M10.5 9v6M13.5 9v6M16.5 9v6"/></svg></i>Scan</button>
@@ -592,6 +653,7 @@ const Join = (() => {
 "use strict";
 for (const b of document.querySelectorAll("#look [data-set]")) b.onclick = () => setLook({ theme: b.dataset.set });
 document.getElementById("warm").onclick = () => setLook({ warm: look.warm !== true });
+document.getElementById("lessMove").onclick = () => setLook({ calm: look.calm !== true });
 showLook();
 const MONTHS = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
 const MAX_PHOTOS = 5;
@@ -783,7 +845,7 @@ function row(item) {
   const b = el("button", "rowitem"), words = el("span"); b.dataset.id = item.id;
   const n = item.date ? daysLeft(item.date) : null, state = n === null ? "" : n < 0 ? "expired" : n <= 30 ? "soon" : "";
   words.append(el("b", "", nameOf(item)), el("span", "soft", (item.date ? show(item.date) : "No date yet") + ", " + boardName(boardOf(item)) + (groupOf(item) ? ", " + groupOf(item).name : "")));
-  const tag = item.gone ? el("span", "tag", item.gone === "used" ? "Used" : "Thrown away") : n === null ? el("span", "tag", isWaiting(item) ? "Read photos" : "Ask me") : !item.checked ? el("span", "tag unchecked", "Check date") : el("span", "tag " + state, when(n));
+  const tag = item.gone ? el("span", "tag", item.gone === "used" ? "Used" : "Thrown away") : n === null ? el("span", "tag", isWaiting(item) ? "Read photos" : "Ask me") : !item.checked ? el("span", "tag unchecked", "Check date") : dtag(n);
   b.append(thumb(item), words, tag); b.onclick = () => openItem(item.id); return b;
 }
 // "Next reminder: Fri, 1 Jan 2027 at 9:00 AM" on an item's page, or a red note when none will come.
@@ -803,7 +865,7 @@ function itemPage(id) {
   const hero = el("div", "hero"), words = el("div"), tags = el("div", "tags");
   words.append(el("h1", "", nameOf(item)), el("p", "date", item.date ? show(item.date) : "No date yet"), tags); words.style.minWidth = 0;
   if (item.gone) tags.append(el("span", "tag", item.gone === "used" ? "Used" : "Thrown away"), el("span", "tag", { yes: "I helped", no: "I didn't help", expired: "Expired", early: "Went bad early", other: "Other" }[item.answer] || "Not answered"));
-  else if (n !== null) tags.append(el("span", "tag " + state, n < 0 ? "Expired " + when(n) : when(n)));
+  else if (n !== null) tags.append(dtag(n, n < 0 ? "Expired " + when(n) : when(n)));
   if (item.date && !item.checked) tags.append(el("span", "tag unchecked", "Not checked yet"));
   if (item.cant) tags.append(el("span", "tag", "Can't read the date"));
   hero.append(thumb(item), words); out.push(hero);
@@ -936,9 +998,16 @@ function toast(text, onUndo, pose) {
   undo = onUndo || null;
   $("toastText").textContent = text; $("toastUndo").hidden = !undo;
   $("toastSquirrel").hidden = !pose; if (pose) squirrel($("toastSquirrel"), pose);
-  $("question").hidden = true; $("toast").hidden = false;
-  toastTimer = setTimeout(() => { $("toast").hidden = true; }, 7000);
+  const t = $("toast"), stay = undo ? 7000 : 5000; t.classList.remove("show", "out"); t.style.setProperty("--t", stay + "ms");
+  $("question").hidden = true; t.hidden = false; void t.offsetWidth; t.classList.add("show");
+  toastTimer = setTimeout(hideToast, stay);
 }
+function hideToast() {
+  const t = $("toast"); clearTimeout(toastTimer); if (t.hidden) return;
+  if (stillNow()) { t.hidden = true; return; }
+  t.classList.add("out"); toastTimer = setTimeout(() => { t.hidden = true; t.classList.remove("out", "show"); }, 200);
+}
+$("toast").onclick = e => { if (e.target.closest("button")) return; hideToast(); };
 $("toastUndo").onclick = () => { $("toast").hidden = true; if (undo) undo(); undo = null; };
 
 // ---- After an item is used or thrown away ----
@@ -955,7 +1024,9 @@ async function remove(item, gone) {
   if (gone === "deleted") { toast("Deleted", undoAll); return; }
   const [text, choices] = QUESTIONS[gone];
   clearTimeout(toastTimer); $("toast").hidden = true;
-  $("askText").textContent = text; squirrel($("askSquirrel"));
+  $("askText").textContent = text; squirrel($("askSquirrel"), gone === "used" ? "yes" : "");
+  if (gone === "used") burst();
+  const q = $("question"); q.classList.remove("show"); void q.offsetWidth; q.classList.add("show");
   $("askButtons").className = "answers" + (choices.length > 3 ? " four" : "");
   $("askButtons").replaceChildren(...choices.map(([value, label]) => btn(label, async () => {
     $("question").hidden = true;
@@ -970,16 +1041,29 @@ $("homeIcon").innerHTML = Art.HOME; $("openThemes").innerHTML = Art.FEATHERS;
 function showView(name) {
   for (const v of document.querySelectorAll(".view")) v.hidden = v.id !== "view" + name;
   document.body.classList.toggle("welcoming", name === "First");
-  const v = $("view" + name); v.classList.remove("enter"); void v.offsetWidth; v.classList.add("enter");
+  const v = $("view" + name); v.classList.remove("enter", "go-r", "go-l"); void v.offsetWidth; v.classList.add("enter"); if (slideDir) v.classList.add("go-" + slideDir); slideDir = "";
+  // Cards come in one after another, only when a screen opens, never while typing or saving.
+  clearTimeout(v.enterTimer); requestAnimationFrame(() => { let k = 0; for (const c of v.querySelectorAll(".line, .rowitem, .board, .panel, .menu, .talk")) c.style.setProperty("--i", Math.min(k++, 10)); });
+  v.enterTimer = setTimeout(() => v.classList.remove("enter", "go-r", "go-l"), 1000);
 }
+let slideDir = "";
+const TABS = ["Home", "Items", "Saved", "Settings"];
+function moveMark() {
+  const m = $("tabMark"), b = document.querySelector("#tabs [aria-current=page]");
+  if (!b || !b.offsetWidth) { m.style.width = "0"; return; }
+  const w = Math.min(56, b.offsetWidth - 8); m.style.width = w + "px"; m.style.transform = `translateX(${b.offsetLeft + (b.offsetWidth - w) / 2}px)`;
+}
+new ResizeObserver(moveMark).observe($("tabs"));
 function openTab(name, top) {
   if (leaving) { addEventListener("popstate", () => setTimeout(openTab, 60, name, top), { once: true }); return; }
   problem("");
   if (!pages.length && tab) scrolls[tab] = mainEl.scrollTop;
   // Leaves any open pages, and keeps the phone's Back button in step.
   if (pages.length) { const n = pages.length; pages = []; history.go(-n); }
+  if (name !== tab && TABS.includes(name) && TABS.includes(tab)) slideDir = TABS.indexOf(name) > TABS.indexOf(tab) ? "r" : "l";
   tab = name; showView(name);
   for (const b of document.querySelectorAll("#tabs [data-tab]")) b.dataset.tab === name ? b.setAttribute("aria-current", "page") : b.removeAttribute("aria-current");
+  moveMark();
   if (name === "Settings") { $("versionText").textContent = "Version " + APP_VERSION; $("updateText").textContent = ""; checkNote(); }
   if (name === "Home") { homeSaid = ""; renderHome(); }
   mainEl.scrollTop = top ? 0 : scrolls[name] || 0; tidyLock();
@@ -990,7 +1074,7 @@ $("homeSaved").onclick = () => openTab("Saved", true);
 function openPage(draw, more = {}) {
   problem("");
   if (pages.length) pages.at(-1).scroll = mainEl.scrollTop; else scrolls[tab] = mainEl.scrollTop;
-  pages.push({ draw, ...more }); history.pushState({ n: pages.length }, ""); showView("Page"); drawPage(); mainEl.scrollTop = 0;
+  pages.push({ draw, ...more }); history.pushState({ n: pages.length }, ""); slideDir = "r"; showView("Page"); drawPage(); mainEl.scrollTop = 0;
 }
 function drawPage() {
   const p = pages.at(-1), body = p.draw(); if (!body) { goBack(); return; }
@@ -1003,7 +1087,7 @@ const goBack = () => { if (!leaving && pages.length) { leaving = true; history.b
 addEventListener("popstate", e => {
   leaving = false;
   const n = (e.state && e.state.n) || 0; if (n >= pages.length) return;
-  pages.length = n;
+  pages.length = n; slideDir = "l";
   if (n) { showView("Page"); drawPage(); mainEl.scrollTop = pages.at(-1).scroll || 0; tidyLock(); } else { const at = scrolls[tab] || 0; openTab(tab); mainEl.scrollTop = at; }
 });
 history.replaceState({ n: 0 }, "");
@@ -1174,7 +1258,7 @@ const isMine = (g, i) => i.o === g.me;
 function groupRow(g, i) {
   const b = el("button", "rowitem"), words = el("span"), n = daysLeft(i.d), own = isMine(g, i) && items.find(x => x.id === i.id), tags = el("span", "tags");
   words.append(el("b", "", i.n), el("span", "soft", `${show(i.d)}, ${isMine(g, i) ? "you" : label(g.people.find(p => p.id === i.o), g)}`)); words.style.minWidth = 0;
-  tags.append(el("span", "tag " + (n < 0 ? "expired" : n <= 30 ? "soon" : ""), when(n)), el("span", "tag", i.s ? "Shared" : "Mine"));
+  tags.append(dtag(n), el("span", "tag", i.s ? "Shared" : "Mine"));
   b.append(own ? thumb(own) : el("i", "thumb", (i.n[0] || "?").toUpperCase()), words, tags); b.onclick = () => own ? openItem(own.id) : openTheirs(g.g, i.id); return b;
 }
 const openGroup = id => { openPage(() => {
@@ -1204,7 +1288,7 @@ function openSure(title, text, yes, work, done, steps = 1) {
 const openTheirs = (gid, iid) => openPage(() => {
   const g = groups.find(x => x.g === gid), i = g && g.items.find(x => x.id === iid); if (!i) return null;
   const n = daysLeft(i.d), who = g.people.find(p => p.id === i.o), h = el("div", "hero"), w = el("div"), tags = el("div", "tags"); w.style.minWidth = 0;
-  tags.append(el("span", "tag " + (n < 0 ? "expired" : n <= 30 ? "soon" : ""), n < 0 ? "Expired " + when(n) : when(n)), el("span", "tag", i.s ? "Shared" : "Mine")); w.append(el("h1", "", i.n), el("p", "date", show(i.d)), tags); h.append(el("i", "thumb", (i.n[0] || "?").toUpperCase()), w);
+  tags.append(dtag(n, n < 0 ? "Expired " + when(n) : when(n)), el("span", "tag", i.s ? "Shared" : "Mine")); w.append(el("h1", "", i.n), el("p", "date", show(i.d)), tags); h.append(el("i", "thumb", (i.n[0] || "?").toUpperCase()), w);
   return [h, el("p", "pad", `Added to ${g.name} by ${label(who, g)}.`), el("p", "soft pad", `${i.s ? "Everyone here is reminded about it." : `Only ${who ? who.name : "its owner"} is reminded about it.`} Only ${who ? who.name : "its owner"} can change it.`)];
 });
 // A small form: gives the typed details, or null after showing what is missing.
@@ -1406,7 +1490,7 @@ async function openSecret(id) {
   openSecretBoard(); if (wantFinger) { wantFinger = false; openTurnOn(); return; } if (id && Secret.list().some(i => i.id === id)) openSecretItem(id);
 }
 const secretThumb = i => { if (i.photos.length) { const m = el("img", "thumb"); m.src = Secret.photo(i.photos[0]); m.alt = ""; return m; } return el("i", "thumb", (i.name.trim()[0] || "?").toUpperCase()); };
-const dayTag = i => { const n = i.date ? daysLeft(i.date) : null; return el("span", "tag " + (n === null || i.gone ? "" : n < 0 ? "expired" : n <= 30 ? "soon" : ""), i.gone ? (i.gone === "used" ? "Used" : "Thrown away") : n === null ? "Ask me" : when(n)); };
+const dayTag = i => { const n = i.date ? daysLeft(i.date) : null; if (n !== null && !i.gone) return dtag(n); return el("span", "tag " + (n === null || i.gone ? "" : n < 0 ? "expired" : n <= 30 ? "soon" : ""), i.gone ? (i.gone === "used" ? "Used" : "Thrown away") : n === null ? "Ask me" : when(n)); };
 const openSecretBoard = () => openPage(() => {
   if (!Secret.isOpen()) return null;
   const rows = el("div"), all = [...Secret.list()].sort((a, b) => !a.date - !b.date || (a.date ? lastDay(a.date) - lastDay(b.date) : 0)), live = all.filter(i => !i.gone), gone = all.filter(i => i.gone);
@@ -1421,7 +1505,7 @@ const openSecretBoard = () => openPage(() => {
 }, { secret: true, board: "secret" });
 const openSecretItem = id => openPage(() => {
   const i = Secret.list().find(x => x.id === id); if (!i) return null;
-  const set = async (values, text) => { try { await Secret.change(id, values); drawPage(); syncReminders(); toast(text); } catch (e) { problem(secretWhy(e)); } };
+  const set = async (values, text) => { try { await Secret.change(id, values); if (values.gone === "used") burst(); drawPage(); syncReminders(); toast(text); } catch (e) { problem(secretWhy(e)); } };
   const h = el("div", "hero"), w = el("div"), tags = el("div", "tags"), more = !i.gone && i.date ? nextLine(i.reminders, i.date, () => openSecretEdit(id)) : []; w.style.minWidth = 0; tags.append(dayTag(i)); w.append(el("h1", "", nameOf(i)), el("p", "date", i.date ? show(i.date) : "No date yet"), tags); h.append(secretThumb(i), w);
   const out = [h, ...more, ...(i.memo ? [el("p", "pad", "Note: " + i.memo)] : []), put(el("div", "stack pad"), ...(i.gone ? [btn("Put back", () => set({ gone: null }, "Put back"))] : [btn("I used it", () => set({ gone: "used" }, "Marked as used"), "main"), btn("Thrown away", () => set({ gone: "thrown" }, "Marked as thrown away"))]))];
   const menu = el("div", "menu"), entry = (name, text, side, action) => { const b = btn("", action); b.append(icon(name), text); if (side) b.append(el("span", "", side)); menu.append(b); };
@@ -1641,19 +1725,50 @@ function counts() {
   const of = (gone, answer) => items.filter(i => i.gone === gone && (answer === undefined || (answer === null ? !i.answer || i.answer === "skip" : i.answer === answer))).length;
   return { saved: of("used", "yes"), used: of("used"), notHelped: of("used", "no"), usedNone: of("used", null), thrown: of("thrown"), expired: of("thrown", "expired"), early: of("thrown", "early"), other: of("thrown", "other"), thrownNone: of("thrown", null) };
 }
-function line(text, tag, cls, action) { const b = el("button", "line"); b.append(el("span", "", text), el("span", "tag " + cls, tag)); b.onclick = action; return b; }
+function line(text, tag, cls, action, n) { const b = el("button", "line"); b.append(el("span", "", text), typeof n === "number" ? dtag(n, tag) : el("span", "tag " + cls, tag)); b.onclick = action; return b; }
+// Colour by how close the date is: green (more than 30 days), amber (8 to 30), orange (a week or less), red (expired). The ring empties as the date comes near.
+const urgency = n => n < 0 ? "expired" : n <= 7 ? "soon urgent" : n <= 30 ? "soon" : "fresh";
+function dtag(n, text) {
+  const t = el("span", "tag " + urgency(n), text === undefined ? when(n) : text);
+  if (n >= 0) { const r = el("i", "ring"); r.setAttribute("aria-hidden", "true"); r.style.setProperty("--p", Math.min(1, n / 30).toFixed(3)); t.prepend(r); }
+  return t;
+}
+const stillNow = () => document.documentElement.classList.contains("still") || matchMedia("(prefers-reduced-motion: reduce)").matches;
+// Counts up to the new number, then gives a small bounce.
+function countTo(node, n) {
+  const from = Number(node.dataset.n || 0); node.dataset.n = n;
+  if (stillNow() || from === n) { node.textContent = n; return; }
+  const t0 = performance.now(), d = 700;
+  const step = t => { const k = Math.min(1, (t - t0) / d); node.textContent = Math.round(from + (n - from) * (1 - Math.pow(1 - k, 3))); if (k < 1) requestAnimationFrame(step); else if (n > from) { node.classList.remove("bump"); void node.offsetWidth; node.classList.add("bump"); } };
+  node.textContent = from; requestAnimationFrame(step);
+}
+// Acorns and leaves fly out from where the finger was, when something is used in time.
+let lastTap = null; addEventListener("pointerdown", e => { lastTap = [e.clientX, e.clientY]; }, true);
+const BITS = ['<svg viewBox="0 0 20 24"><path d="M10 1.5v3.5" stroke="#6b4423" stroke-width="2" stroke-linecap="round"/><path d="M2 10.5c0-4 3.6-6 8-6s8 2 8 6z" fill="#8a5a2b"/><path d="M3.6 10.5h12.8c0 6-3 10.800-6.400 12.800-3.400-2-6.400-6.800-6.400-12.800z" fill="#e0a04a"/></svg>',
+  '<svg viewBox="0 0 20 20"><path d="M3 17C3 8 8 3 17 3c0 9-5 14-14 14z" fill="#5faf70"/><path d="M5.500 14.500 13 7" stroke="#2f7a45" stroke-width="1.500" stroke-linecap="round"/></svg>',
+  '<svg viewBox="0 0 20 20"><path d="M10 1l2.400 6.600L19 10l-6.600 2.400L10 19l-2.400-6.600L1 10l6.600-2.400z" fill="#f4c542"/></svg>'];
+function burst() {
+  if (stillNow()) return;
+  const [x, y] = lastTap || [innerWidth / 2, innerHeight * .7], box = el("div", "burst"); box.setAttribute("aria-hidden", "true"); document.body.append(box);
+  for (let k = 0; k < 16; k++) {
+    const b = el("i"); b.innerHTML = BITS[k % 3]; box.append(b);
+    const a = -Math.PI / 2 + (Math.random() - .5) * 2.4, v = 90 + Math.random() * 110, dx = Math.cos(a) * v, dy = Math.sin(a) * v, turn = (Math.random() - .5) * 720, s = .7 + Math.random() * .6;
+    b.animate([{ transform: `translate(${x - 10}px,${y - 11}px) scale(.3)`, opacity: 1 }, { transform: `translate(${x - 10 + dx}px,${y - 11 + dy}px) rotate(${turn / 2}deg) scale(${s})`, opacity: 1, offset: .45 }, { transform: `translate(${x - 10 + dx * 1.3}px,${y - 11 + dy + 160}px) rotate(${turn}deg) scale(${s * .8})`, opacity: 0 }], { duration: 900 + Math.random() * 400, easing: "cubic-bezier(.2,.7,.4,1)", fill: "forwards" });
+  }
+  setTimeout(() => box.remove(), 1500);
+}
 let homeSaid = "", homePose = "";
 function renderHome() {
   const live = items.filter(i => !i.gone), dated = live.filter(i => i.date).sort(byDate), soon = dated.filter(isSoon), over = dated.filter(isExpired), asks = live.filter(i => passes("ask", i) || isWaiting(i)), n = counts().saved, next = soon[0], left = next && daysLeft(next.date);
   const [pose, text] = !live.length ? ["wave", items.length ? "Hi! Tap Scan to add a packet." : "Hi! Tap Scan to add your first packet."] : next ? ["soon", `${nameOf(next)} expires ${left ? "in " + plural(left, "day") : "today"}. Use it soon?`] : over.length ? ["expired", `${nameOf(over.at(-1))}'s date has passed. It happens.`] : ["", "Nothing expires in the next 30 days."];
   // The squirrel only reacts again when there is something new to say.
   if (homeSaid !== pose + text) { homeSaid = pose + text; $("hello").textContent = text; homePose = pose; if (!$("homeSquirrel").dataset.wait) squirrel($("homeSquirrel"), pose); }
-  $("homeSavedN").textContent = n; $("homeSavedText").textContent = (n === 1 ? "item" : "items") + " saved in time"; $("homeSaved").hidden = !items.length;
+  countTo($("homeSavedN"), n); $("scan").classList.toggle("pulse", !live.length); $("homeSavedText").textContent = (n === 1 ? "item" : "items") + " saved in time"; $("homeSaved").hidden = !items.length;
   const box = $("homeSoon"); box.replaceChildren();
   const theirs = groups.flatMap(g => (g.items || []).filter(i => i.s && i.o !== g.me && daysLeft(i.d) <= 30).map(i => [g, i])).sort((a, b) => lastDay(a[1].d) - lastDay(b[1].d)).slice(0, 5);
-  const withMe = () => { if (theirs.length) box.append(el("h2", "", "Shared with you"), ...theirs.map(([g, i]) => line(`${i.n} (${g.name})`, when(daysLeft(i.d)), daysLeft(i.d) < 0 ? "expired" : "soon", () => openTheirs(g.g, i.id)))); };
+  const withMe = () => { if (theirs.length) box.append(el("h2", "", "Shared with you"), ...theirs.map(([g, i]) => line(`${i.n} (${g.name})`, when(daysLeft(i.d)), "", () => openTheirs(g.g, i.id), daysLeft(i.d)))); };
   if (!live.length) { withMe(); return; }
-  if (soon.length) box.append(el("h2", "", "Expires soon"), ...soon.slice(0, 5).map(i => line(nameOf(i), when(daysLeft(i.date)), "soon", () => openItem(i.id))));
+  if (soon.length) box.append(el("h2", "", "Expires soon"), ...soon.slice(0, 5).map(i => line(nameOf(i), when(daysLeft(i.date)), "", () => openItem(i.id), daysLeft(i.date))));
   if (soon.length > 5) box.append(line("See all of them", String(soon.length), "", () => openList("soon")));
   withMe();
   if (over.length || asks.length) box.append(el("h2", "", "Needs a look"));
@@ -2585,7 +2700,7 @@ for (const id of ["pick", "snap"]) $(id).onchange = () => { const f = [...$(id).
 document.addEventListener("visibilitychange", () => { if (document.hidden) stopScan(); else if ($("scanner").open && !scan) startCamera(); });
 
 // ---- Settings and new versions ----
-const APP_VERSION = "6, part 5";
+const APP_VERSION = "6, part 6";
 $("voiceLine").textContent = `When you speak, ${IPHONE ? "Apple" : "Google"} turns your voice into words.`; $("voiceLine").hidden = !CAN_SPEAK;
 $("lastReport").onclick = () => openReport(true);
 $("startPreview").onclick = async () => { try { sessionStorage.removeItem("awake"); } catch (e) {} await Store.wipeTest(); location.href = location.pathname + "?preview=1"; };
