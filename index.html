@@ -302,6 +302,9 @@ body { background-image: var(--pat, none); background-size: 120px 120px; }
 .picks { display: flex; flex-wrap: wrap; gap: 8px; }
 .picks button { min-height: 48px; padding: 8px 14px; }
 .picks .wide { width: 100%; }
+#cPicks { margin: 4px 0 8px; } #cPicks:empty { display: none; }
+#cSecret { margin-top: 10px; } #cSecret button, #cWords button { min-height: 48px; margin-top: 8px; } #cSecret button { width: 100%; }
+#cWords p { margin: 0 0 6px; overflow-wrap: anywhere; } #cWords .picks { margin: 6px 0; }
 #cRemNext .next, #cRemNext .soft { margin: 0; text-align: center; }
 #cRemNext .alarm { margin: 0; }
 .picks [aria-pressed=true] { background: var(--main); border-color: var(--main); color: var(--on-main); font-weight: 600; }
@@ -437,7 +440,8 @@ const Join = (() => {
     <div class="panel"><h2>Fingerprint</h2><p class="soft">If it doesn't open your Secret board, this shows why.</p><button id="fingerTest">Test my fingerprint</button></div>
     <div class="panel"><h2>Scanning</h2><p class="soft">If a scan goes wrong, this shows what the camera saw.</p><button id="lastReport">Last scan report</button></div>
     <div class="panel"><h2>App version</h2><p id="versionText"></p><button id="checkUpdate">Check for a new version</button><p class="soft" id="updateText" role="status"></p></div>
-    <div class="panel"><h2>Your list</h2><p id="savedText"></p><p class="soft" id="where">Photos, answers and everything under "For me" are saved only in this app, on this <span data-device></span>. Items you put in a group are also online, so its members can see their names and dates. Clearing the browser's data deletes what is saved here.</p></div>
+    <div class="panel"><h2>Your list</h2><p id="savedText"></p><p class="soft">Clearing the browser's data deletes what is saved here.</p></div>
+    <div class="panel" id="privacy"><h2>Privacy</h2><p id="where">Photos, notes and everything under "For me" stay on this <span data-device></span>. People in a group see the names and dates you put there. Reminders send only their times.</p><p id="voiceLine"></p></div>
   </section>
 </main>
 <div id="bar" role="status">
@@ -457,6 +461,7 @@ const Join = (() => {
     <div class="row"><h1 id="editorTitle">Change date or name</h1><button type="button" id="cancel">Close</button></div>
     <fieldset class="field"><legend>Expiry date</legend><div class="three" id="editThree"></div><p class="soft note">Leave the day empty if only a month and year are printed.</p></fieldset>
     <div class="field"><label for="name">Item name</label><input type="text" id="name" maxlength="80" autocomplete="off"></div>
+    <div class="field"><label for="memo">Note</label><input type="text" id="memo" maxlength="200" autocomplete="off"></div>
     <div class="field"><label for="files">Add photos</label><input type="file" id="files" accept="image/*" multiple><p class="soft" id="filesHelp"></p></div>
     <div class="stack sticky"><p class="error" id="error" role="alert"></p><button class="main" id="saveItem">Save</button></div>
   </form>
@@ -508,7 +513,6 @@ const Join = (() => {
   <div id="stuck" hidden><p id="stuckText"></p><div class="stack pad"><button id="tryAgain" class="main" hidden>Try the camera again</button>
     <button id="stuckSnap">Use my <span data-device></span>'s camera</button></div>
     <div class="ways"><button id="stuckPhoto">Gallery</button><button id="stuckType">Type</button><button id="stuckSay">Speak</button></div></div>
-  <button class="quiet" id="openReport">Scan report</button>
 </dialog>
 <input type="file" id="pick" accept="image/*" multiple hidden>
 <input type="file" id="facePick" accept="image/*" hidden>
@@ -521,10 +525,11 @@ const Join = (() => {
 </dialog>
 <dialog id="report" aria-labelledby="reportTitle"><h2 id="reportTitle">Scan report</h2><p class="soft">Take a screenshot of this if scanning goes wrong. It stays on this <span data-device></span>.</p><pre id="reportText"></pre>
   <div class="buttons"><button id="reportCopy">Copy</button><button class="main" id="reportClose">Close</button></div></dialog>
-<dialog id="reading" aria-labelledby="readingText"><h2 id="readingText"></h2><p class="soft">This happens on this <span data-device></span> and can take a minute. Your photos aren't sent anywhere.</p><div class="buttons"><button id="readingCancel" class="wide">Cancel</button></div></dialog>
+<dialog id="reading" aria-labelledby="readingText"><h2 id="readingText"></h2><p class="soft">This can take a minute. Your photos stay on this <span data-device></span>.</p><div class="buttons"><button id="readingCancel" class="wide">Cancel</button></div></dialog>
 <dialog id="confirm" class="full" aria-labelledby="confirmTitle">
   <div class="row"><h1 id="confirmTitle"></h1><button id="cCancel">Close</button></div>
   <div class="talk"><span class="sq" id="confirmSquirrel"></span><p class="bubble" id="confirmSay"></p></div>
+  <div class="heard" id="cWords" hidden></div>
   <div class="heard" id="confirmHeard"><p class="soft" id="confirmLabel">Expiry date</p><p class="date" id="confirmDate"></p><p class="soft" id="confirmHow"></p><button class="quiet" id="cNo">Change the date</button></div>
   <p class="warn" id="confirmWhy"></p>
   <div id="confirmProof"></div>
@@ -532,16 +537,18 @@ const Join = (() => {
   <fieldset class="pad" id="cBoxes" hidden><legend>Expiry date</legend><div class="three" id="cThree"></div><p class="soft note" id="cLive"></p><button class="quiet" id="cOnlyMade">There's no expiry, only a made date</button></fieldset>
   <div id="cRest">
     <div class="field pad"><label for="cName">Item name</label><input type="text" id="cName" maxlength="80" autocomplete="off" placeholder="You can add this later"><div id="suggest"></div></div>
-    <div class="field pad"><label for="cType">Board <span class="soft" id="cGuess" hidden>(my suggestion)</span></label><select id="cType"></select></div>
+    <div class="field pad"><label for="cType">Board <span class="soft" id="cGuess" hidden>(my suggestion)</span></label><div class="picks" id="cPicks" role="group" aria-label="Suggested boards"></div><select id="cType"></select><div id="cSecret" hidden></div></div>
     <div class="field pad" id="cWhere" hidden><label for="cGroup">Who is it for?</label><select id="cGroup"></select>
       <div class="seg" id="cShare" role="group" aria-label="Who gets reminded" hidden><button type="button" id="cMine">Mine</button><button type="button" id="cShared">Shared</button></div>
       <p class="soft note" id="cShareSay" role="status"></p></div>
     <div class="field rem" role="group" aria-labelledby="cRemName"><b id="cRemName">Reminder</b><div id="cRem"></div><div id="cRemOff"></div></div>
+    <div class="field pad"><label for="cMemo">Note <span class="soft">(if you want one)</span></label><input type="text" id="cMemo" maxlength="200" autocomplete="off"></div>
   </div>
   <div class="stack" id="confirmActs"><div id="cRemNext"></div><p class="error" id="cError" role="alert"></p><button class="main" id="cYes"></button><button id="cSay">Say the date</button>
     <button id="cMade" hidden>Type or say the made date</button><button id="cMore">Take a photo of another side</button><button id="cCrop">Draw a box around it</button><button id="cAsk">Save under "Ask me"</button></div>
 </dialog>
 
+<dialog id="setup" class="full" aria-label="Make a Secret board"><div class="row"><span></span><button id="setupClose">Close</button></div><div id="setupBody"></div></dialog>
 <dialog id="lock" class="full" aria-labelledby="lockTitle">
   <form id="lockForm" novalidate>
     <div class="row"><h1 id="lockTitle">Secret board</h1><button type="button" id="lockClose">Close</button></div>
@@ -561,6 +568,7 @@ const Join = (() => {
 <script src="secret.js"></script>
 <script src="groups.js"></script>
 <script src="remind.js"></script>
+<script src="voice.js"></script>
 <script src="store.js"></script>
 <script src="squirrel.js"></script>
 <script>
@@ -689,7 +697,7 @@ const iconBtn = (name, text, action, cls = "") => { const b = btn("", action, "i
 function talk(pose, text) { const t = el("div", "talk"), s = el("span", "sq"); squirrel(s, pose); t.append(s, el("p", "bubble", text)); return t; }
 const boardOf = item => boards.some(b => b.id === item.board) ? item.board : "";
 const boardName = id => (boards.find(b => b.id === id) || { name: "Unsorted" }).name;
-function fillBoards(select, value) { select.replaceChildren(...boards.map(b => new Option(b.name, b.id)), new Option("Unsorted", ""), ...(secretSet && !Store.PREVIEW && !(conf && conf.item) ? [new Option("Secret board", "secret")] : [])); select.value = value === "secret" || boards.some(b => b.id === value) ? value : ""; if (select.selectedIndex < 0) select.value = ""; }
+function fillBoards(select, value) { select.replaceChildren(...boards.map(b => new Option(b.name, b.id)), new Option("Unsorted", ""), ...(!Store.PREVIEW && !(conf && conf.item) ? [new Option("Secret board" + (secretSet ? "" : " (make one)"), "secret")] : [])); select.value = value === "secret" || boards.some(b => b.id === value) ? value : ""; if (select.selectedIndex < 0) select.value = ""; }
 function thumb(item) {
   if (item.photos.length) { const i = el("img", "thumb"); i.src = photoUrl(item.photos[0]); i.alt = ""; return i; }
   return el("i", "thumb", (item.name.trim()[0] || "?").toUpperCase());
@@ -804,6 +812,7 @@ function itemPage(id) {
   }
   if (r && r.status === "unclear" && !item.checked) out.push(el("p", "warn", r.reason));
   if (item.checked && item.date && r && r.expiry && r.expiry !== item.date) out.push(el("p", "warn", `The photo seems to say ${show(r.expiry)}, but I kept the date you gave.`));
+  if (item.memo) out.push(el("p", "pad", "Note: " + item.memo));
   if (item.note) out.push(el("p", "soft pad", "From the photo: " + item.note));
   if (item.photos.length) {
     const t = el("div", "thumbs");
@@ -1034,7 +1043,7 @@ function dropBoard(id) {
 const openMove = id => openPage(() => {
   const item = items.find(i => i.id === id); if (!item) return null;
   const now = boardOf(item), s = el("div", "stack pad");
-  for (const [b, name] of [...boards.map(b => [b.id, b.name]), ["", "Unsorted"]]) s.append(btn(name + (b === now ? " (now)" : ""), async () => { if (b !== now) await change(item, { board: b }, "Moved to " + name); goBack(); }));
+  for (const [b, name] of [...boards.map(b => [b.id, b.name]), ["", "Unsorted"]]) s.append(btn(name + (b === now ? " (now)" : ""), async () => { if (b !== now) { await change(item, { board: b }, "Moved to " + name); learnBoard(item.name, b); } goBack(); }));
   if (!Store.PREVIEW) { const b = btn("", () => makeSecret(id), "withicon"); b.append(icon("Lock"), "Secret board"); s.append(b); }
   s.append(btn("+ New board", () => nameBoard("", async b => { accept(await call("/api/change", { id, values: { board: b } })); })));
   return [el("h1", "", `Move ${nameOf(item)} to`), s];
@@ -1076,7 +1085,7 @@ function drawNote(box) {
     line("Notifications are off.");
     if (Notification.permission === "denied") line(BLOCKED, "warn"); else if (noteError) line(noteError, "warn");
     const b = btn(noteBusy ? "Turning on…" : "Turn on notifications", turnOnNotes); b.disabled = noteBusy; out.push(b);
-    line(`To reach you, only this ${DEVICE}'s notification address, a random code and the reminder times go online for this. Photos never do. Item names go online only if you put them in a group.`, "soft");
+    line(`Only the reminder times go online for this, never your photos. Item names go online only if you put them in a group.`, "soft");
   } else {
     const r = testResult(), wrong = Notification.permission !== "granted" ? BLOCKED : noteError || WHY[push.error];
     line(wrong ? "Notifications are on, but there's a problem." : "Notifications are on."); if (wrong) line(wrong, "warn");
@@ -1390,9 +1399,9 @@ const openSecretItem = id => openPage(() => {
   const i = Secret.list().find(x => x.id === id); if (!i) return null;
   const set = async (values, text) => { try { await Secret.change(id, values); drawPage(); syncReminders(); toast(text); } catch (e) { problem(secretWhy(e)); } };
   const h = el("div", "hero"), w = el("div"), tags = el("div", "tags"), more = !i.gone && i.date ? nextLine(i.reminders, i.date, () => openSecretEdit(id)) : []; w.style.minWidth = 0; tags.append(dayTag(i)); w.append(el("h1", "", nameOf(i)), el("p", "date", i.date ? show(i.date) : "No date yet"), tags); h.append(secretThumb(i), w);
-  const out = [h, ...more, put(el("div", "stack pad"), ...(i.gone ? [btn("Put back", () => set({ gone: null }, "Put back"))] : [btn("I used it", () => set({ gone: "used" }, "Marked as used"), "main"), btn("Thrown away", () => set({ gone: "thrown" }, "Marked as thrown away"))]))];
+  const out = [h, ...more, ...(i.memo ? [el("p", "pad", "Note: " + i.memo)] : []), put(el("div", "stack pad"), ...(i.gone ? [btn("Put back", () => set({ gone: null }, "Put back"))] : [btn("I used it", () => set({ gone: "used" }, "Marked as used"), "main"), btn("Thrown away", () => set({ gone: "thrown" }, "Marked as thrown away"))]))];
   const menu = el("div", "menu"), entry = (name, text, side, action) => { const b = btn("", action); b.append(icon(name), text); if (side) b.append(el("span", "", side)); menu.append(b); };
-  if (!i.gone) entry("Edit", "Change name, date or reminder", i.reminders ? i.reminders.length ? "" : "No reminder" : "", () => openSecretEdit(id));
+  if (!i.gone) entry("Edit", "Change name, date, reminder or note", i.reminders ? i.reminders.length ? "" : "No reminder" : "", () => openSecretEdit(id));
   entry("Move", "Move to another board", "Secret board", () => openMoveOut(id));
   entry("Delete", "Delete", "", () => openSure(`Delete ${nameOf(i)}?`, "It's deleted for good, with its photos.", "Delete", async () => { await Secret.remove(id); syncReminders(); }, "Deleted", 2)); out.push(menu);
   if (i.photos.length) { const t = el("div", "thumbs"); i.photos.forEach((p, k) => { const a = el("button"), m = el("img"); a.setAttribute("aria-label", `Photo ${k + 1}, open larger`); m.src = Secret.photo(p); m.alt = ""; a.append(m); a.onclick = () => { const big = el("img"); big.src = m.src; big.alt = `Photo ${k + 1}`; big.style.cssText = "display:block;max-width:100%;max-height:70vh;margin:0 auto 14px"; $("viewerBody").replaceChildren(big); $("viewer").showModal(); }; t.append(a); }); out.push(el("h2", "", "Photos"), t); }
@@ -1401,20 +1410,20 @@ const openSecretItem = id => openPage(() => {
 function openSecretEdit(id) {
   const i = Secret.list().find(x => x.id === id), three = el("div", "three"), pick = datePicker(three, "s"), set = el("fieldset", "pad"), f = el("div", "field pad"), l = el("label", "", "Item name"), n = el("input"), g = el("div", "field"), rem = el("div"), error = el("p", "error");
   set.append(el("legend", "", "Expiry date"), three, el("p", "soft note", "Leave the day empty if only a month and year are printed.")); pick.set(i.date);
-  n.type = "text"; n.maxLength = 80; n.autocomplete = "off"; n.id = l.htmlFor = "sName"; n.value = i.name; f.append(l, n);
+  n.type = "text"; n.maxLength = 80; n.autocomplete = "off"; n.id = l.htmlFor = "sName"; n.value = i.name; f.append(l, n); const nf = el("div", "field pad"), nl = el("label", "", "Note"), nn = el("input"); nn.type = "text"; nn.maxLength = 200; nn.autocomplete = "off"; nn.id = nl.htmlFor = "sMemo"; nn.value = i.memo || ""; nf.append(nl, nn);
   g.className = "field rem"; g.append(el("b", "", "Reminder"), rem); const choice = reminderChoice(rem, "sRem", () => { error.textContent = ""; }); choice.set(i.reminders, i.date); three.addEventListener("input", () => choice.draw(pick.read().date || null));
-  openPage(() => !Secret.isOpen() ? null : [el("h1", "", "Change item"), set, f, g, put(el("div", "stack pad"), error, btn("Save", async () => {
+  openPage(() => !Secret.isOpen() ? null : [el("h1", "", "Change item"), set, f, g, nf, put(el("div", "stack pad"), error, btn("Save", async () => {
     const d = pick.read(); if (d.error && !(pick.blank() && !i.date)) { error.textContent = d.error; d.at.focus(); return; }
     const got = choice.read(d.date || null); if (got.why) { error.textContent = got.why; return; }
-    try { await Secret.change(id, { name: n.value.trim(), date: d.date || null, reminders: got.value }); goBack(); syncReminders(); toast("Saved." + (got.t ? " Next reminder: " + sayMoment(got.t) : "")); } catch (e) { error.textContent = secretWhy(e); }
+    try { await Secret.change(id, { name: n.value.trim(), memo: nn.value.trim(), date: d.date || null, reminders: got.value }); goBack(); syncReminders(); toast("Saved." + (got.t ? " Next reminder: " + sayMoment(got.t) : "")); } catch (e) { error.textContent = secretWhy(e); }
   }, "main"), btn("Cancel", goBack))], { still: true, secret: true });
 }
-async function finishSecret(name, date, reminders) {
+async function finishSecret(name, date, reminders, memo) {
   if (!Secret.isOpen() && !await askUnlock()) return;
   conf.busy = true; $("cYes").disabled = true;
   try {
     const blobs = []; for (const s of conf.shots) blobs.push(await shrink(s.blob));
-    await Secret.add({ name, date, reminders }, blobs); $("confirm").close(); drop(packet ? packet.shots : conf.shots); conf = null; packet = null; wantSecret = false; $("cName").value = ""; for (const x of ["suggest", "confirmProof", "confirmDate"]) $(x).replaceChildren();
+    await Secret.add({ name, date, reminders, memo }, blobs); $("confirm").close(); drop(packet ? packet.shots : conf.shots); conf = null; packet = null; wantSecret = false; $("cName").value = $("cMemo").value = ""; $("cWords").replaceChildren(); for (const x of ["suggest", "confirmProof", "confirmDate"]) $(x).replaceChildren();
     if (pages.length && !pages.at(-1).still) drawPage(); if (!pages.some(p => p.secret)) lockNow(); syncReminders(); keepSafe(); const at = date && nextReminder(reminders, date); toast("Saved in your Secret board." + (at ? " Next reminder: " + sayMoment(at) : ""), null, "save");
   } catch (e) { $("cError").textContent = secretWhy(e); if (conf) conf.busy = false; } finally { $("cYes").disabled = false; }
 }
@@ -1423,7 +1432,7 @@ async function makeSecret(id) {
   const i = items.find(x => x.id === id);
   try {
     const blobs = []; for (const p of i.photos) blobs.push(await (await fetch(photoUrl(p))).blob());
-    await Secret.add({ name: i.name, date: i.checked ? i.date : null, reminders: i.reminders || null, note: i.note }, blobs);
+    await Secret.add({ name: i.name, date: i.checked ? i.date : null, reminders: i.reminders || null, note: i.note, memo: i.memo || "" }, blobs); forgetName(i.name);
     try { accept(await call("/api/take", { id })); } catch (e) { await Secret.remove(Secret.list().at(-1).id); throw e; } for (const p of i.photos) { URL.revokeObjectURL(photoUrls.get(p)); photoUrls.delete(p); } lockNow(); openTab(tab); toast("Moved to your Secret board");
   } catch (e) { problem(secretWhy(e)); }
 }
@@ -1433,7 +1442,7 @@ const openMoveOut = id => openPage(() => {
   return [el("h1", "", `Move ${nameOf(i)} to`), s];
 }, { secret: true });
 async function moveOut(id, board) {
-  const i = Secret.list().find(x => x.id === id), s = await call("/api/add", { values: { name: i.name, date: i.date, checked: !!i.date, reminders: i.reminders, board } }); accept(s);
+  const i = Secret.list().find(x => x.id === id), s = await call("/api/add", { values: { name: i.name, date: i.date, checked: !!i.date, reminders: i.reminders, board, memo: i.memo || "" } }); accept(s);
   for (const p of i.photos) accept(await call("/api/photo?item=" + encodeURIComponent(s.id), await (await fetch(Secret.photo(p))).blob()));
   if (i.photos.length) accept(await call("/api/reading", { id: s.id, reading: { status: "unclear", made: null, expiry: null, reason: "Moved from the Secret board.", saw: "", box: null, noBox: "", looked: items.find(x => x.id === s.id).photos } }));
   await Secret.remove(id);
@@ -1498,13 +1507,17 @@ function pinBoxes() {
     if (bad) { error.textContent = bad[0]; bad[1].focus(); return null; } return a.value; } };
 }
 // With an item, that item moves in as soon as the board is made.
-async function openSetup(item) {
+async function setupParts(done) {
   const finger = Secret.offerFinger(), ready = finger && await Secret.canFinger(), pick = wayPicker(ready ? "either" : "pin", finger), pin = pinBoxes(), note = el("p", "warn pad"), say = () => { note.textContent = wayNotes(pick.value); }; pick.changed = say; say();
   const go = btn("Make the Secret board", async () => {
     const p = pin.read(); if (!p) return; go.disabled = true; go.textContent = "Setting up…"; fingerBusy = true;
-    try { await Secret.start(pick.value, p); await lookSecret(); swapPage(item ? () => makeSecret(item) : openSecretBoard); toast("Your Secret board is ready"); } catch (e) { pin.error.textContent = e.why === "finger" ? "The fingerprint wasn't added. Try again, or choose PIN only." + (e.row ? " The phone's answer: " + fingerSaid(e.row) : "") : secretWhy(e); go.disabled = false; go.textContent = "Make the Secret board"; } fingerBusy = false;
+    try { await Secret.start(pick.value, p); await lookSecret(); done(); } catch (e) { pin.error.textContent = e.why === "finger" ? "The fingerprint wasn't added. Try again, or choose PIN only." + (e.row ? " The phone's answer: " + fingerSaid(e.row) : "") : secretWhy(e); go.disabled = false; go.textContent = "Make the Secret board"; } fingerBusy = false;
   }, "main");
-  openPage(() => [el("h1", "", "Secret board"), talk("", "For things you don't want others to see."), el("p", "", "Hidden from your lists, search, counts and groups. Notifications only say \"A secret item\"."), el("h2", "", "How should it open?"), pick.box, ready ? "" : el("p", "soft pad", finger ? "Your phone says no fingerprint is ready for this app. You can still choose it and try." : `Fingerprint isn't available on this ${DEVICE}, so you'll use a PIN.`), note, el("p", "soft pad", "Use a different PIN from your screen lock."), pin.box, put(el("div", "stack"), go)].filter(Boolean), { still: true });
+  return [el("h1", "", "Secret board"), talk("", "For things you don't want others to see."), el("p", "", "Hidden from your lists, search, counts and groups. Notifications only say \"A secret item\"."), el("h2", "", "How should it open?"), pick.box, ready ? "" : el("p", "soft pad", finger ? "Your phone says no fingerprint is ready for this app. You can still choose it and try." : `Fingerprint isn't available on this ${DEVICE}, so you'll use a PIN.`), note, el("p", "soft pad", "Use a different PIN from your screen lock."), pin.box, put(el("div", "stack"), go)].filter(Boolean);
+}
+async function openSetup(item) {
+  const parts = await setupParts(() => { swapPage(item ? () => makeSecret(item) : openSecretBoard); toast("Your Secret board is ready"); });
+  openPage(() => parts, { still: true });
 }
 function openNewPin() {
   if (!Secret.isOpen()) return; const pin = pinBoxes(), go = btn("Save the new PIN", async () => { const p = pin.read(); if (!p) return; go.disabled = true; try { await Secret.newPin(p); if (pages.length > 1) goBack(); else swapPage(openSecretBoard); toast("New PIN saved"); } catch (e) { pin.error.textContent = secretWhy(e); go.disabled = false; } }, "main");
@@ -1684,7 +1697,7 @@ function openEditor(item) {
   editing = item; const room = roomFor(item);
   $("files").value = ""; $("files").disabled = room === 0;
   $("filesHelp").textContent = room === 0 ? "This item already has 5 added photos." : `Choose up to ${plural(room, "photo")}, such as the front, back, cap or bottom.`;
-  $("name").value = item.name; editPicker.set(item.date); $("error").textContent = ""; $("editor").showModal();
+  $("name").value = item.name; $("memo").value = item.memo || ""; editPicker.set(item.date); $("error").textContent = ""; $("editor").showModal();
 }
 $("cancel").onclick = () => $("editor").close();
 $("editor").addEventListener("cancel", e => { if (busy) e.preventDefault(); });
@@ -1692,7 +1705,7 @@ $("form").onsubmit = async e => {
   e.preventDefault();
   if (busy) return;
   const fail = (text, at) => { $("error").textContent = text; if (at) at.focus(); };
-  const files = [...$("files").files], room = roomFor(editing), values = { name: $("name").value.trim() }, id = editing.id;
+  const files = [...$("files").files], room = roomFor(editing), values = { name: $("name").value.trim(), memo: $("memo").value.trim() }, id = editing.id;
   if (files.length > room) return fail(`You can add ${plural(room, "photo")} here, but you chose ${files.length}.`, $("files"));
   if (!editPicker.blank()) {
     const got = editPicker.read(); if (got.error) return fail(got.error, got.at);
@@ -1742,16 +1755,16 @@ function saved(id, date, isNew) {
 }
 
 // ---- Type or say a date ----
-let fixing = null, heardDate = null, listener = null, fixDone = null, speaking = false;
+let fixing = null, heardDate = null, listener = null, fixDone = null, speaking = false, speakAll = null;
 function openFix(item, done, made, speak) {
   fixDone = done || null; fixing = item; heardDate = null; speaking = !!speak;
   $("fixTitle").textContent = speak ? "Speak" : made ? "Made date" : "Expiry date"; $("fixCant").hidden = !!made;
   $("fixName").textContent = item.name || ""; $("heard").hidden = true; $("fixError").textContent = "";
-  $("fixSay").textContent = made ? "When was it made or packed?" : speak ? "Tap the button and say the date." : "What date is on the packet?";
+  $("fixSay").textContent = made ? "When was it made or packed?" : speak === "all" ? "Tell me the item and its expiry date." : speak ? "Tap the button and say the date." : "What date is on the packet?";
   squirrel($("fixSquirrel"), speak ? "speak" : "type");
   fixPicker.set(!made && !speak && item.date || "");
-  $("mic").hidden = $("micHelp").hidden = !CAN_SPEAK; $("mic").className = speak ? "main" : "";
-  $("micHelp").textContent = `For example, "14 December 2027". Your voice is sent to ${IPHONE ? "Apple" : "Google"} to turn it into words. It's free.`;
+  $("mic").hidden = $("micHelp").hidden = !CAN_SPEAK; $("mic").className = speak ? "main" : ""; $("mic").textContent = speak === "all" ? "Start speaking" : "Say the date"; speakAll = speak === "all" ? done : null;
+  $("micHelp").textContent = speak === "all" ? 'Try: "Milk, expires 5 January 2027, grocery, remind me 2 days before."' : 'For example, "14 December 2027".';
   $("fixOr").textContent = CAN_SPEAK ? "Or type it" : "Type the date"; $("heardSave").textContent = speak ? "Check this date" : "Yes, use this date";
   $("fix").showModal();
 }
@@ -1773,6 +1786,11 @@ $("fix").onclose = () => { if (listener) listener.abort(); };
 $("heardSave").onclick = () => { if (heardDate) saveFix(heardDate); };
 
 function heard(words) {
+  if (speakAll) {
+    const got = Voice.read(words, { boards, time: (settings.reminders[0] || { time: "09:00" }).time, spoken: spokenDate });
+    if (got.name || got.date || got.years) { const done = speakAll; $("fix").close(); done(got.date || undefined, got); return; }
+    $("fixSay").textContent = "Could you say it again?"; $("fixError").textContent = `I heard: "${words}". I couldn't find an item or a date in that.`; squirrel($("fixSquirrel"), "notfound"); return;
+  }
   heardDate = spokenDate(words);
   $("heardWords").textContent = `I heard: "${words}"` + (heardDate ? "" : ". That isn't a full date I can use. Say the day, month and full year, or type it.");
   $("heardOk").hidden = !heardDate;
@@ -1787,7 +1805,7 @@ $("mic").onclick = () => {
   listener = say;
   say.lang = "en-IN"; say.interimResults = false; say.maxAlternatives = 1;
   heardDate = null; $("heard").hidden = true; $("fixError").textContent = "";
-  $("mic").textContent = "Listening. Tap to stop"; $("fixSay").textContent = "I'm listening. Say the date."; squirrel($("fixSquirrel"), "speak");
+  $("mic").textContent = "Listening. Tap to stop"; $("fixSay").textContent = speakAll ? "I'm listening. Say the item and its date." : "I'm listening. Say the date."; squirrel($("fixSquirrel"), "speak");
   say.onresult = e => { if (listener === say) { got = true; heard(e.results[0][0].transcript); } };
   say.onerror = e => {
     if (e.error === "aborted") { got = true; return; }
@@ -1799,7 +1817,7 @@ $("mic").onclick = () => {
   };
   say.onend = () => {
     if (listener === say) listener = null;
-    $("mic").textContent = heardDate ? "Say it again" : "Say the date"; if (!got) $("fixSay").textContent = "Could you say it again?";
+    $("mic").textContent = speakAll ? "Speak again" : heardDate ? "Say it again" : "Say the date"; if (!got) $("fixSay").textContent = "Could you say it again?";
     if (!got && $("fix").open) $("fixError").textContent = "I didn't catch that. Try again, or type the date.";
   };
   try { say.start(); } catch (e) { say.onend(); }
@@ -2028,15 +2046,42 @@ function openConfirm({ item, shots, found, given, edit }) {
   // Started from the Secret board, which locked itself while the camera was open.
   if (!item && wantSecret && secretSet && !(packet && packet.board)) { $("cType").value = "secret"; conf.boardChosen = true; }
   if (!item && pages.length && pages.at(-1).board && !(packet && packet.board)) { $("cType").value = pages.at(-1).board; conf.boardChosen = true; }
-  $("cError").textContent = ""; cPicker.set(conf.date || ""); guessBoard(); fillReminder(item); fillWhere(item);
-  drawConfirm(); $("confirm").showModal(); $("confirm").scrollTop = 0; if (edit) cPicker.focus();
+  $("cMemo").value = item && item.memo || packet && packet.memo || "";
+  $("cError").textContent = ""; cPicker.set(conf.date || ""); fillReminder(item); if (!item && packet && packet.rem) cRem.set(packet.rem, conf.date); useHeard(item); guessBoard(); fillWhere(item);
+  drawConfirm(); $("confirm").showModal(); $("confirm").scrollTop = 0; if (edit && !conf.heard) cPicker.focus();
+}
+// Fills the screen from what was said. Nothing is saved until Save is tapped.
+function useHeard(item) {
+  const h = conf.heard = !item && packet && packet.heard || null; if (!h) return; packet.heard = null;
+  if (h.name) $("cName").value = h.name; if (h.note) $("cMemo").value = h.note;
+  if (h.years && !conf.date) { const [, m, d] = h.near.split("-"); $("cMonth").value = m; $("cDay").value = d || ""; }
+  if (h.board !== null) { $("cType").value = h.board; conf.boardChosen = true; }
+  const r = h.reminder; if (!r) return; if (r.none) { cRem.set([], conf.date); return; }
+  const usual = settings.reminders[0], soon = conf.date || h.near, left = soon ? Math.max(0, daysLeft(soon)) : 0;
+  // "Every week" without a start begins today.
+  const [n, u] = r.n !== null ? [r.n, r.u] : r.every ? left > 999 ? [Math.ceil(left / 30), "m"] : [left, "d"] : usual ? usual.unit ? [usual.n, usual.unit] : [usual.days, "d"] : [5, "d"];
+  cRem.set([makeRule(n, u, r.time, r.every)], conf.date);
+}
+function drawHeard() {
+  const h = conf.heard, box = $("cWords"); box.hidden = !h; if (!h) { box.replaceChildren(); return; }
+  const out = [el("p", "", `I heard: "${h.words}"`)];
+  if (h.years) {
+    const p = el("div", "picks"); p.setAttribute("role", "group"); p.setAttribute("aria-label", "Year");
+    for (const d of h.years) { const b = btn(d.slice(0, 4), () => { conf.date = d; conf.given = true; conf.edit = false; cPicker.set(d); $("cError").textContent = ""; drawConfirm(); }); b.setAttribute("aria-pressed", conf.date === d); p.append(b); }
+    out.push(conf.date ? el("p", "soft", "Year") : alarm("You didn't say the year. Which year is on the packet?"), p);
+  }
+  if (!h.date && !h.years && !conf.date) out.push(alarm(h.made ? `I heard a made date, ${show(h.made)}, but no expiry date.` : "I didn't hear a full expiry date. Type it below, or say it again."));
+  if (h.missed) out.push(alarm("I didn't understand the reminder. Please choose it below."));
+  if (h.extra) out.push(el("p", "soft", `Not used: "${h.extra}"`));
+  out.push(btn("Say it again", () => { const p = packet; $("confirm").close(); packet = p; byHand(true); })); box.replaceChildren(...out);
 }
 function drawConfirm() {
+  drawHeard();
   const { found, shots, date, given, item, edit } = conf;
   const box = given ? null : boxFrom(found.box, found.box && shots[found.box.side], found.how === "worked" ? "Made date" : "Expiry date");
   conf.box = box; const choices = !date && !edit && found.loose.length, wantsMade = !date && !edit && !choices && !!found.period;
   $("confirmTitle").textContent = edit ? "Type the date" : date ? "Check and save" : "No date yet";
-  $("confirmSay").textContent = edit ? "What date is on the packet?" : date ? "Is this date right? Check it against the packet, then tap Save." : choices ? "I found a date. Which one is it?" : wantsMade ? `It lasts ${found.span || ""}. When was it made?`.replace("  ", " ") : "I can't see the expiry date. Can you help?";
+  $("confirmSay").textContent = edit ? conf.heard && conf.heard.years ? "Which year is on the packet?" : "What date is on the packet?" : date ? "Is this date right? Check it against the packet, then tap Save." : choices ? "I found a date. Which one is it?" : wantsMade ? `It lasts ${found.span || ""}. When was it made?`.replace("  ", " ") : "I can't see the expiry date. Can you help?";
   const pose = edit ? "type" : date ? "photo" : "notfound"; if (conf.pose !== pose) { conf.pose = pose; squirrel($("confirmSquirrel"), pose); }
   const p = el("div", "proof"), left = el("div"), right = el("div");
   if (box) { left.append(boxedPhoto(box, "Photo with the date marked")); right.append(zoomView(box, "Zoomed-in " + box.label.toLowerCase()), el("p", "soft", box.label + ", zoomed in")); p.append(left, right); }
@@ -2075,34 +2120,60 @@ const monthOnly = date => `Only the month is printed, so I'm using its last day,
 function drawLive() {
   const { date, edit, shots, item } = conf;
   $("cLive").textContent = !edit ? "" : date ? `${show(date)}: ${daysLeft(date) < 0 ? "expired " : ""}${when(daysLeft(date)).toLowerCase()}.${date.length === 7 ? " " + monthOnly(date) : ""}` : "Leave the day empty if only a month and year are printed.";
-  $("cAsk").hidden = !!date || !!(item && item.checked) || conf.typed && !shots.length;
+  $("cAsk").hidden = !!date || !!(item && item.checked) || conf.typed && !shots.length && !conf.heard;
   sayReminderTime();
 }
 $("cThree").addEventListener("input", () => { conf.date = cPicker.read().date || null; conf.given = true; $("cError").textContent = ""; drawLive(); });
 
-// A board is only suggested. It follows the name until the person picks one.
-const HINTS = {
-  medicine: /tablet|capsule|syrup|medicine|ointment|\bpain|cough|paracetamol|dolo\b|crocin|vitamin|antacid|\beno\b|vicks|\bbalm\b|bandage|drops|\d ?mg\b|inhaler|antiseptic|dettol|\bors\b/i,
-  masala: /masala|turmeric|haldi|chill?i powder|mirch|jeera|cumin|coriander|dhania|garam|pepper|cardamom|elaichi|clove|cinnamon|dalchini|hing|asafoetida|mustard seed|spice|\bajwain|methi/i,
-  cosmetics: /cream|lotion|shampoo|conditioner|\bsoap|face ?wash|serum|sunscreen|\bspf|lipstick|kajal|moistur|body (mist|wash|spray)|perfume|deodorant|\bdeo\b|toothpaste|tooth ?powder|toner|\bgel\b|hair oil|make ?up|foundation|nail/i,
-  food: /milk|curd|paneer|bread|butter|cheese|egg|yog(h)?urt|biscuit|cookie|chips|chocolate|\bcake|juice|jam\b|ketchup|sauce|noodle|maggi|pasta|popcorn|snack|ice ?cream|mousse|namkeen|bhujia|oats|cornflakes|pickle|honey|coffee|\btea\b|drink|soda/i,
-  grocery: /\brice\b|atta|flour|maida|\bdal\b|besan|sugar|\bsalt\b|\boil\b|ghee|rava|sooji|poha|rajma|chana|lentil|\bgrain|detergent/i
-};
-function suggestBoard(name) {
-  const n = name.trim().toLowerCase(); if (!n) return "";
-  // The same name used before wins, then common words.
-  const same = items.filter(i => !i.sample && i.name.trim().toLowerCase() === n && boardOf(i)).at(-1); if (same) return boardOf(same);
-  const own = boards.find(b => n.split(/\s+/).includes(b.name.toLowerCase())); if (own) return own.id;
-  // "Face cream" is not food, and "ice cream" is not a cosmetic.
-  if (/ice ?cream|butter ?milk|cream (biscuit|cheese|cracker)|fresh cream/.test(n)) return boards.some(b => b.id === "food") ? "food" : "";
-  return Object.keys(HINTS).find(k => HINTS[k].test(n) && boards.some(b => b.id === k)) || "";
+// A board is only suggested. It follows the name until the person picks one. The likeliest board comes first in each list.
+const HINTS = [
+  [/ice ?cream|cream (biscuit|cracker)/i, ["food", "grocery"]], [/butter ?milk|cream cheese|fresh cream/i, ["grocery", "food"]],
+  [/tablet|capsule|syrup|medicine|ointment|\bpain|cough|paracetamol|dolo\b|crocin|vitamin|antacid|\beno\b|vicks|\bbalm\b|bandage|drops|\d ?mg\b|inhaler|antiseptic|dettol|\bors\b/i, ["medicine"]],
+  [/masala|turmeric|haldi|chill?i powder|mirch|jeera|cumin|coriander|dhania|garam|pepper|cardamom|elaichi|clove|cinnamon|dalchini|hing|asafoetida|mustard seed|spice|\bajwain|methi/i, ["masala", "grocery"]],
+  [/cream|lotion|shampoo|conditioner|\bsoap|face ?wash|serum|sunscreen|\bspf|lipstick|kajal|moistur|body (mist|wash|spray)|perfume|deodorant|\bdeo\b|toothpaste|tooth ?powder|toner|\bgel\b|hair oil|make ?up|foundation|nail/i, ["cosmetics", "medicine"]],
+  [/biscuit|cookie|chips|chocolate|\bcake|juice|jam\b|ketchup|sauce|noodle|maggi|pasta|popcorn|snack|mousse|namkeen|bhujia|oats|cornflakes|pickle|honey|coffee|\btea\b|drink|soda/i, ["food", "grocery"]],
+  [/milk|curd|paneer|bread|butter|cheese|egg|yog(h)?urt|\brice\b|atta|flour|maida|\bdal\b|besan|sugar|\bsalt\b|\boil\b|ghee|rava|sooji|poha|rajma|chana|lentil|\bgrain|detergent/i, ["grocery", "food"]]
+];
+// What the person corrected before, kept only on this phone. Names on the Secret board are never written here.
+const LEARNT = "expiry-tracker-boards" + (Store.PREVIEW ? "-test" : "");
+const learnt = () => { try { return JSON.parse(localStorage.getItem(LEARNT)) || {}; } catch (e) { return {}; } };
+const keepLearnt = all => { try { localStorage.setItem(LEARNT, JSON.stringify(Object.fromEntries(Object.entries(all).slice(-300)))); } catch (e) {} };
+const wordsOf = name => [...new Set(name.toLowerCase().match(/[\p{L}\p{M}]{3,}/gu) || [])];
+function learnBoard(name, board) {
+  if (!board || board === "secret") return; const all = learnt(), words = wordsOf(name);
+  for (const w of words) { const was = all[w] || {}; delete all[w]; all[w] = { ...was, [board]: Math.min(20, (was[board] || 0) + 8 / words.length) }; } keepLearnt(all);
+}
+function forgetName(name) { const all = learnt(); for (const w of wordsOf(name)) delete all[w]; keepLearnt(all); }
+function rankBoards(name) {
+  const n = name.trim().toLowerCase(), score = new Map(), more = (id, x) => { if (boards.some(b => b.id === id)) score.set(id, (score.get(id) || 0) + x); }; if (!n) return [];
+  const same = items.filter(i => !i.sample && i.name.trim().toLowerCase() === n && boardOf(i)).at(-1); if (same) more(boardOf(same), 100);
+  const own = boards.find(b => n.split(/\s+/).includes(b.name.toLowerCase())); if (own) more(own.id, 12);
+  let first = true; for (const [test, ids] of HINTS) if (test.test(n)) { ids.forEach((id, k) => more(id, first ? [10, 6][k] : [4, 2][k])); first = false; if (/cream/.test(n) && ids.length && ids[0] !== "cosmetics") break; }
+  const known = learnt(); for (const w of wordsOf(n)) for (const [id, x] of Object.entries(known[w] || {})) more(id, x);
+  return [...score].sort((a, b) => b[1] - a[1]).map(x => x[0]);
+}
+const suggestBoard = name => rankBoards(name)[0] || "";
+function drawPicks() {
+  const name = $("cName").value, ids = rankBoards(name).slice(0, 3);
+  // One likely board is not a choice, so the board used most is offered beside it.
+  if (ids.length === 1) { const used = id => items.filter(i => !i.gone && !i.sample && boardOf(i) === id).length, b = boards.filter(b => b.id !== ids[0]).sort((a, b) => used(b.id) - used(a.id))[0]; if (b) ids.push(b.id); }
+  $("cPicks").replaceChildren(...ids.map(id => { const b = btn(boardName(id), () => { $("cType").value = id; boardPicked(); }); b.setAttribute("aria-pressed", $("cType").value === id); return b; }));
+  const make = $("cType").value === "secret" && !secretSet, box = $("cSecret"); box.hidden = !make && !conf.madeSecret || $("cType").value !== "secret";
+  box.replaceChildren(...(make ? [el("p", "soft", "You don't have a Secret board yet. What you typed here is kept."), btn("Make my Secret board", openSetupHere)] : [el("p", "next", "Your Secret board is ready. Tap Save.")]));
 }
 function guessBoard() {
-  if (conf.boardChosen) { $("cGuess").hidden = true; return; }
-  const b = suggestBoard($("cName").value); $("cType").value = b; $("cGuess").hidden = !b;
+  if (!conf.boardChosen) { const b = suggestBoard($("cName").value); $("cType").value = b; $("cGuess").hidden = !b; } else $("cGuess").hidden = true;
+  drawPicks(); if (!$("cWhere").hidden) drawShare();
 }
 $("cName").oninput = guessBoard;
-$("cType").onchange = () => { conf.boardChosen = true; $("cGuess").hidden = true; drawShare(); };
+const boardPicked = () => { conf.boardChosen = true; $("cGuess").hidden = true; drawPicks(); drawShare(); };
+$("cType").onchange = boardPicked;
+// Making the Secret board on top of the save screen, so nothing typed there is lost.
+async function openSetupHere() {
+  $("setupBody").replaceChildren(...await setupParts(() => { $("setup").close(); if (conf) { conf.madeSecret = true; fillBoards($("cType"), "secret"); boardPicked(); } })); $("setup").showModal(); $("setup").scrollTop = 0;
+}
+$("setupClose").onclick = () => $("setup").close(); $("setup").addEventListener("cancel", e => { if (fingerBusy) e.preventDefault(); }); $("setup").onclose = () => $("setupBody").replaceChildren();
+$("confirm").addEventListener("close", () => { if (!pages.some(p => p.secret)) lockNow(); });
 
 // ---- Choosing a reminder ----
 const QUICK = [["1 day", 1, "d"], ["5 days", 5, "d"], ["1 week", 1, "w"], ["1 month", 1, "m"]];
@@ -2175,7 +2246,7 @@ function sayReminderTime() {
   else if (!CAN_PUSH || Notification.permission === "denied") off.append(el("p", "warn", "Notifications can't reach you yet. Settings shows why."));
   else { const b = btn(noteBusy ? "Turning on…" : "Turn on notifications", turnOnNotes); b.disabled = noteBusy; off.append(el("p", "warn", noteError || "Notifications are off, so this can't reach you yet."), b); }
 }
-const keepName = () => { if (packet) { packet.name = $("cName").value; packet.board = conf.boardChosen ? $("cType").value : ""; } };
+const keepName = () => { if (packet) { packet.name = $("cName").value; packet.board = conf.boardChosen ? $("cType").value : ""; packet.memo = $("cMemo").value; packet.rem = cRem.read(null).value || null; } };
 $("cMore").onclick = () => { keepName(); $("confirm").close(); openScanner(true); };
 $("cCrop").onclick = () => { keepName(); const s = conf.shots[0]; $("confirm").close(); openCrop(s, true); };
 $("cMade").onclick = () => openFix({ name: $("cName").value.trim() }, date => {
@@ -2192,10 +2263,11 @@ async function finish(date) {
   if (conf.busy) return;
   const name = $("cName").value.trim(), board = $("cType").value, rem = cRem.read(date), reminders = rem.value, { shots, found } = conf;
   if (rem.why) { $("cRem").scrollIntoView({ block: "center" }); return; }
-  if (board === "secret") { await finishSecret(name, date, reminders); return; }
+  const memo = $("cMemo").value.trim(), corrected = conf.boardChosen && board !== suggestBoard(name);
+  if (board === "secret") { if (!secretSet) { openSetupHere(); return; } await finishSecret(name, date, reminders, memo); return; }
   conf.busy = true; $("cError").textContent = ""; for (const b of ["cYes", "cNo", "cAsk", "cCancel"]) $(b).disabled = true;
   try {
-    const values = { name, board, date, checked: !!date, cant: false, reminders, group: $("cGroup").value, shared: !!$("cGroup").value && conf.shared };
+    const values = { name, board, memo, date, checked: !!date, cant: false, reminders, group: $("cGroup").value, shared: !!$("cGroup").value && conf.shared };
     // If a photo fails to save, trying again must not make a second item.
     let id = conf.item ? conf.item.id : conf.made;
     if (id) accept(await call("/api/change", { id, values }));
@@ -2215,6 +2287,7 @@ async function finish(date) {
       // "Ask me" was chosen, so the date that was read must not be used.
       if (!date) accept(await call("/api/change", { id, values: { date: null, checked: false } }));
     }
+    if (corrected) learnBoard(name, board);
     const isNew = !conf.item; $("confirm").close(); drop(packet ? packet.shots : shots); conf = null; packet = null;
     saved(id, date, isNew);
   } catch (e) { $("cError").textContent = e.message; if (conf) conf.busy = false; }
@@ -2264,7 +2337,6 @@ function openReport(old) {
   let text = report.how ? reportLines() : ""; if (old && !text) try { text = localStorage.getItem("expiry-tracker-report") || ""; } catch (e) {}
   $("reportText").textContent = text || "No scan yet."; $("reportCopy").textContent = "Copy"; $("report").showModal();
 }
-$("openReport").onclick = () => openReport();
 $("reportClose").onclick = () => $("report").close();
 $("reportCopy").onclick = async () => { try { await navigator.clipboard.writeText($("reportText").textContent); $("reportCopy").textContent = "Copied"; } catch (e) { $("reportCopy").textContent = "Couldn't copy"; } };
 
@@ -2414,7 +2486,10 @@ const NOTHING = { made: null, expiry: null, how: "", box: null, loose: [], reaso
 function byHand(speak) {
   const p = packet; closeScanner();
   if (!speak && !(p && p.shots.length)) { openTyping(); return; }
-  openFix({ name: "" }, given => { if (p && p.shots.length) { packet = p; showPacket(p, given); } else openConfirm({ item: null, shots: [], found: { ...NOTHING, reason: "" }, given }); }, false, speak);
+  openFix({ name: "" }, (given, got) => {
+    packet = p && p.shots.length ? p : newPacket(); packet.heard = got || null;
+    if (packet.shots.length) showPacket(packet, given); else openConfirm({ item: null, shots: [], found: { ...NOTHING }, given, edit: !given && !!got });
+  }, false, speak && "all");
   if (speak) $("mic").click();
 }
 $("cantFind").onclick = () => showStuck(CANT_FIND);
@@ -2432,7 +2507,8 @@ for (const id of ["pick", "snap"]) $(id).onchange = () => { const f = [...$(id).
 document.addEventListener("visibilitychange", () => { if (document.hidden) stopScan(); else if ($("scanner").open && !scan) startCamera(); });
 
 // ---- Settings and new versions ----
-const APP_VERSION = "6, part 2";
+const APP_VERSION = "6, part 3";
+$("voiceLine").textContent = `When you speak, ${IPHONE ? "Apple" : "Google"} turns your voice into words.`; $("voiceLine").hidden = !CAN_SPEAK;
 $("lastReport").onclick = () => openReport(true);
 $("startPreview").onclick = async () => { try { sessionStorage.removeItem("awake"); } catch (e) {} await Store.wipeTest(); location.href = location.pathname + "?preview=1"; };
 $("leavePreview").onclick = async () => { try { sessionStorage.removeItem("awake"); } catch (e) {} await Store.wipeTest(); location.href = location.pathname; };

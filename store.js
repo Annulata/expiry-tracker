@@ -35,6 +35,8 @@ const Store = (() => {
     checked: v => typeof v === "boolean", cant: v => typeof v === "boolean", gone: v => [null, "used", "thrown", "deleted"].includes(v),
     // What the person said after removing an item. null means no answer.
     answer: v => [null, "yes", "no", "expired", "early", "other", "skip"].includes(v), goneAt: v => v === null || !isNaN(Date.parse(v)),
+    // The person's own note. "note" is what was read on the photo.
+    memo: v => typeof v === "string" && v.length <= 200,
     board: v => typeof v === "string" && v.length <= 20,
     // "" means "For me". Otherwise the group's code, and whether everyone there is reminded.
     group: v => typeof v === "string" && /^([0-9a-f]{32})?$/.test(v), shared: v => typeof v === "boolean",
