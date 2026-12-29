@@ -244,6 +244,18 @@ main { padding-top: calc(20px + env(safe-area-inset-top)); }
 .thumb { display: grid; place-items: center; object-fit: cover; background: var(--tag); color: var(--soft); font-style: normal; font-weight: 700; font-size: 1.3rem; overflow: hidden; min-width: 0; }
 .hero > .thumb { font-size: 2.6rem; }
 .board .pics.n0 { display: grid; grid-template: 1fr / 1fr; background: var(--tag); }
+/* Version 7: pencil on board cards, cover photos, new board on the save screen */
+.boardwrap { position: relative; display: flex; min-width: 0; }
+.boardwrap > .board { flex: 1; min-width: 0; }
+.pencil { position: absolute; top: 6px; right: 6px; width: 44px; height: 44px; min-height: 0; padding: 0; border-radius: 50%; display: grid; place-items: center; background: var(--card); color: var(--ink); border: 1px solid var(--line); box-shadow: 0 1px 4px rgb(0 0 0 / .18); }
+.pencil svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.covers { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.covers .cover { padding: 0; aspect-ratio: 1; overflow: hidden; border-radius: 10px; min-height: 0; }
+.covers .cover img { width: 100%; height: 100%; object-fit: cover; display: block; }
+#cNewBoard { margin-top: 6px; padding-left: 0; }
+.newboard { margin-top: 10px; padding: 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--tag); }
+.newboard input { width: 100%; }
+.newboard .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; }
 .board .info .soft { display: block; }
 .back { border: 0; background: none; padding: 8px 0; color: var(--link); font-weight: 600; }
 .strip { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0 4px; }
@@ -592,6 +604,7 @@ const Join = (() => {
 </dialog>
 <input type="file" id="pick" accept="image/*" multiple hidden>
 <input type="file" id="facePick" accept="image/*" hidden>
+<input type="file" id="coverPick" accept="image/*" hidden>
 <input type="file" id="snap" accept="image/*" capture="environment" hidden>
 <dialog id="crop" class="full" aria-labelledby="cropTitle">
   <div class="row"><h1 id="cropTitle">Box the date</h1><button id="cropCancel">Close</button></div>
@@ -613,7 +626,7 @@ const Join = (() => {
   <fieldset class="pad" id="cBoxes" hidden><legend>Expiry date</legend><div class="three" id="cThree"></div><p class="soft note" id="cLive"></p><button class="quiet" id="cOnlyMade">There's no expiry, only a made date</button></fieldset>
   <div id="cRest">
     <div class="field pad"><label for="cName">Item name</label><input type="text" id="cName" maxlength="80" autocomplete="off" placeholder="You can add this later"><div id="suggest"></div></div>
-    <div class="field pad"><label for="cType">Board <span class="soft" id="cGuess" hidden>(my suggestion)</span></label><div class="picks" id="cPicks" role="group" aria-label="Suggested boards"></div><select id="cType"></select><div id="cSecret" hidden></div></div>
+    <div class="field pad"><label for="cType">Board <span class="soft" id="cGuess" hidden>(my suggestion)</span></label><div class="picks" id="cPicks" role="group" aria-label="Suggested boards"></div><select id="cType"></select><button type="button" class="quiet" id="cNewBoard">+ New board</button><div class="newboard" id="cNewBox" hidden><label for="cNewName">New board name</label><input type="text" id="cNewName" maxlength="30" autocomplete="off"><p class="error" id="cNewError" role="alert"></p><div class="row2"><button type="button" class="main" id="cNewAdd">Add board</button><button type="button" id="cNewCancel">Cancel</button></div></div><div id="cSecret" hidden></div></div>
     <div class="field pad" id="cWhere" hidden><label for="cGroup">Who is it for?</label><select id="cGroup"></select>
       <div class="seg" id="cShare" role="group" aria-label="Who gets reminded" hidden><button type="button" id="cMine">Mine</button><button type="button" id="cShared">Shared</button></div>
       <p class="soft note" id="cShareSay" role="status"></p></div>
@@ -993,12 +1006,12 @@ function render() {
   main.scrollTop = inner;
 }
 
-function toast(text, onUndo, pose) {
+function toast(text, onUndo, pose, ms) {
   clearTimeout(toastTimer);
   undo = onUndo || null;
   $("toastText").textContent = text; $("toastUndo").hidden = !undo;
   $("toastSquirrel").hidden = !pose; if (pose) squirrel($("toastSquirrel"), pose);
-  const t = $("toast"), stay = undo ? 7000 : 5000; t.classList.remove("show", "out"); t.style.setProperty("--t", stay + "ms");
+  const t = $("toast"), stay = ms || (undo ? 7000 : 5000); t.classList.remove("show", "out"); t.style.setProperty("--t", stay + "ms");
   $("question").hidden = true; t.hidden = false; void t.offsetWidth; t.classList.add("show");
   toastTimer = setTimeout(hideToast, stay);
 }
@@ -1110,7 +1123,11 @@ function renderBoards() {
     const list = inBoard(id), soon = list.filter(isSoon).length, over = list.filter(isExpired).length, b = el("button", "board"), pics = el("span"), info = el("span", "info"), tags = el("span", "tags");
     const seen = [...list].sort((x, y) => !x.photos.length - !y.photos.length).slice(0, 3); pics.className = "pics n" + seen.length; pics.append(...seen.map(thumb)); if (!seen.length) pics.append(el("i", "thumb", ""));
     if (soon) tags.append(el("span", "tag soon", soon + " soon")); if (over) tags.append(el("span", "tag expired", over + " expired")); if (list.length && !soon && !over) tags.append(el("span", "tag", "All fine"));
-    info.append(el("b", "", name), el("span", "soft", plural(list.length, "item")), tags); b.append(pics, info); b.dataset.board = id; b.onclick = () => openBoard(id); return b;
+    const own = boards.find(x => x.id === id);
+    if (own && own.cover && photoUrl(own.cover)) { const c = el("img", "thumb"); c.src = photoUrl(own.cover); c.alt = ""; pics.className = "pics n1"; pics.replaceChildren(c); }
+    info.append(el("b", "", name), el("span", "soft", plural(list.length, "item")), tags); b.append(pics, info); b.dataset.board = id; b.onclick = () => openBoard(id);
+    if (!own) return b;
+    const card = el("div", "boardwrap"), pen = btn("", () => openBoardEdit(id), "pencil"); pen.append(icon("Edit")); pen.setAttribute("aria-label", "Change " + name); card.append(b, pen); return card;
   };
   $("boards").replaceChildren(...boards.map(b => make(b.id, b.name)), ...(inBoard("").length ? [make("", "Unsorted")] : []), ...(Store.PREVIEW ? [] : [secretTile()]), btn("+ New board", () => nameBoard(), "new"));
 }
@@ -1118,13 +1135,18 @@ const openBoard = id => openPage(() => {
   if (id && !boards.some(b => b.id === id)) return null;
   const list = inBoard(id), soon = list.filter(isSoon).length, out = [el("h1", "", boardName(id)), el("p", "soft", plural(list.length, "item") + (soon ? `, ${soon} expiring soon` : ""))], rows = el("div", "pad");
   rows.append(...list.map(row)); if (!list.length) rows.append(el("p", "", "Nothing here yet. Open an item and tap Board to move it here.")); out.push(rows);
-  if (id) { const m = el("div", "menu"), entry = (name, text, action) => { const b = btn("", action); b.append(icon(name), text); m.append(b); }; entry("Edit", "Rename board", () => nameBoard(id)); entry("Delete", "Delete board", () => dropBoard(id)); out.push(m); }
+  if (id) { const m = el("div", "menu"), entry = (name, text, action) => { const b = btn("", action); b.append(icon(name), text); m.append(b); }; entry("Edit", "Rename board", () => nameBoard(id)); entry("Photo", "Change cover photo", () => openCover(id)); entry("Delete", "Delete board", () => dropBoard(id)); out.push(m); }
   return out;
 }, { from: tab === "Items" ? "Boards" : "", board: id });
 function nameBoard(id, then) {
   openPage(() => {
     const f = el("div", "field pad"), l = el("label", "", "Board name"), i = el("input"), error = el("p", "error"); i.type = "text"; i.id = l.htmlFor = "boardName"; i.maxLength = 30; i.autocomplete = "off"; i.value = id ? boardName(id) : ""; f.append(l, i, error);
-    const save = btn("Save", async () => { try { const s = await call("/api/board", { op: id ? "rename" : "add", id, name: i.value }); accept(s); if (then) await then(s.board); goBack(); toast(id ? "Board renamed" : "Board added"); } catch (e) { error.textContent = e.message; } }, "main");
+    const old = id ? boardName(id) : "";
+    const save = btn("Save", async () => { try {
+      const s = await call("/api/board", { op: id ? "rename" : "add", id, name: i.value }); accept(s); if (then) await then(s.board); goBack();
+      if (id && old === i.value.trim()) return;
+      toast(id ? "Board renamed" : "Board added", then ? null : boardUndo(id ? { op: "rename", id, name: old } : { op: "delete", id: s.board }), null, UNDO_BOARD);
+    } catch (e) { error.textContent = e.message; } }, "main");
     i.onkeydown = e => { if (e.key === "Enter") save.click(); };
     return [el("h1", "", id ? "Rename board" : "Name your board"), f, put(el("div", "stack"), save, btn("Cancel", goBack))];
   }, { still: true });
@@ -1136,10 +1158,39 @@ function dropBoard(id) {
     put(el("div", "stack pad"), btn("Delete the board", async () => {
       try {
         const s = await call("/api/board", { op: "delete", id }); accept(s); history.go(-2);
-        toast("Board deleted", async () => { try { accept(await call("/api/board", { op: "restore", id, name, at: s.at, items: s.moved })); } catch (e) { problem(e.message); } });
+        toast("Board deleted", boardUndo({ op: "restore", id, name, at: s.at, items: s.moved, cover: s.cover }), null, UNDO_BOARD);
       } catch (e) { problem(e.message); }
     }, "main"), btn("Keep it", goBack))], { still: true });
 }
+// Undo stays for 10 seconds after any change to a board.
+const UNDO_BOARD = 10000;
+const boardUndo = body => async () => { try { accept(await call("/api/board", body)); } catch (e) { problem(e.message); } };
+// The pencil on a board card.
+const openBoardEdit = id => openPage(() => {
+  if (!boards.some(b => b.id === id)) return null;
+  const m = el("div", "menu"), entry = (name, text, action) => { const b = btn("", action); b.append(icon(name), text); m.append(b); };
+  entry("Edit", "Rename", () => nameBoard(id)); entry("Photo", "Change cover photo", () => openCover(id)); entry("Delete", "Delete", () => dropBoard(id));
+  return [el("h1", "", boardName(id)), m];
+}, { board: id });
+// A cover is a copy of one of the board's photos, or a photo from the phone. It stays on this phone.
+let coverWith = null;
+const openCover = id => openPage(() => {
+  const b = boards.find(x => x.id === id); if (!b) return null;
+  const error = el("p", "error"), grid = el("div", "covers pad");
+  const set = async (body, text) => {
+    error.textContent = "";
+    try { const s = await call("/api/board", { op: "cover", id, ...body }); accept(s); goBack(); toast(text, boardUndo({ op: "cover", id, cover: s.before }), null, UNDO_BOARD); }
+    catch (e) { error.textContent = e.message; }
+  };
+  const useBlob = async file => { try { const blob = await shrink(file, 900); await set({ bytes: await blob.arrayBuffer(), blob }, "Cover changed"); } catch (e) { error.textContent = e.message; } };
+  coverWith = useBlob;
+  const pics = [...new Set(inBoard(id).flatMap(i => i.photos))].slice(0, 12);
+  for (const ref of pics) { const x = btn("", async () => useBlob(await (await fetch(photoUrl(ref))).blob()), "cover"); const i = el("img"); i.src = photoUrl(ref); i.alt = "Use this photo"; x.append(i); grid.append(x); }
+  return [el("h1", "", "Cover photo"), el("p", "soft pad", pics.length ? "Tap a photo from this board, or use one from your phone." : "Use a photo from your phone. Photos of items on this board show here too."),
+    pics.length ? grid : null, error, put(el("div", "stack pad"), btn("Use a photo from my phone", () => $("coverPick").click(), "main"), b.cover ? btn("Remove the cover", () => set({ cover: "" }, "Cover removed")) : null, btn("Cancel", goBack))].filter(Boolean);
+}, { board: id });
+$("coverPick").onchange = () => { const f = $("coverPick").files[0]; $("coverPick").value = ""; if (f && coverWith) coverWith(f); };
+
 const openMove = id => openPage(() => {
   const item = items.find(i => i.id === id); if (!item) return null;
   const now = boardOf(item), s = el("div", "stack pad");
@@ -2361,6 +2412,15 @@ function guessBoard() {
 $("cName").oninput = guessBoard;
 const boardPicked = () => { conf.boardChosen = true; $("cGuess").hidden = true; drawPicks(); drawShare(); };
 $("cType").onchange = boardPicked;
+// "+ New board" on the save screen. Only the board list changes: the name, date, reminder and note stay as typed.
+const newBoardBox = open => { $("cNewBox").hidden = !open; $("cNewBoard").hidden = open; $("cNewError").textContent = ""; if (open) { $("cNewName").value = ""; $("cNewName").focus(); } };
+$("cNewBoard").onclick = () => newBoardBox(true);
+$("cNewCancel").onclick = () => newBoardBox(false);
+$("cNewName").onkeydown = e => { if (e.key === "Enter") { e.preventDefault(); $("cNewAdd").click(); } };
+$("cNewAdd").onclick = async () => {
+  try { const s = await call("/api/board", { op: "add", name: $("cNewName").value }); accept(s); fillBoards($("cType"), s.board); newBoardBox(false); boardPicked(); toast("Board added"); }
+  catch (e) { $("cNewError").textContent = e.message; }
+};
 // Making the Secret board on top of the save screen, so nothing typed there is lost.
 async function openSetupHere() {
   $("setupBody").replaceChildren(...await setupParts(() => { $("setup").close(); if (conf) { conf.madeSecret = true; fillBoards($("cType"), "secret"); boardPicked(); } })); $("setup").showModal(); $("setup").scrollTop = 0;
@@ -2700,7 +2760,7 @@ for (const id of ["pick", "snap"]) $(id).onchange = () => { const f = [...$(id).
 document.addEventListener("visibilitychange", () => { if (document.hidden) stopScan(); else if ($("scanner").open && !scan) startCamera(); });
 
 // ---- Settings and new versions ----
-const APP_VERSION = "6, part 6";
+const APP_VERSION = "7, part 1";
 $("voiceLine").textContent = `When you speak, ${IPHONE ? "Apple" : "Google"} turns your voice into words.`; $("voiceLine").hidden = !CAN_SPEAK;
 $("lastReport").onclick = () => openReport(true);
 $("startPreview").onclick = async () => { try { sessionStorage.removeItem("awake"); } catch (e) {} await Store.wipeTest(); location.href = location.pathname + "?preview=1"; };

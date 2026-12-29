@@ -124,19 +124,33 @@ const Store = (() => {
   const SETTINGS = { who: v => ["", "PG", "Flatmates", "Family", "Just me"].includes(v), first: v => typeof v === "boolean", name: v => typeof v === "string" && v.length <= 40,
     picture: v => v === "" || typeof v === "string" && v.length < 90000 && /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(v), animal: v => typeof v === "string" && /^[a-z]{0,12}$/.test(v), reminders: goodReminders };
   const settings = values => edit(state => { for (const [k, v] of Object.entries(values)) { if (!SETTINGS[k] || !SETTINGS[k](v)) throw new Error("That setting could not be saved."); state.settings[k] = v; } });
-  // Deleting a board never deletes items: they move to Unsorted. Undo sends back "restore" with the same board and items.
-  const board = ({ op, id: key, name, at, items: ids }) => edit(state => {
+  // Deleting a board never deletes items: they move to Unsorted. Undo sends back "restore" with the same board, items and cover.
+  // A cover is its own copy of a photo, so deleting an item never breaks it. The cover just replaced is kept one more change, so Undo can bring it back.
+  const isCover = v => typeof v === "string" && /^cover\/[a-z0-9-]{1,40}\.jpg$/.test(v);
+  const board = ({ op, id: key, name, at, items: ids, cover, bytes }) => edit((state, photos) => {
+    if (op === "cover") {
+      const b = state.boards.find(b => b.id === key); if (!b) throw new Error("That board was not found.");
+      const before = b.cover || "";
+      if (bytes) { cover = `cover/${key}-${id()}.jpg`; photos.put(bytes, cover); }
+      else if (cover && !(isCover(cover) && (state.coverTrash || []).includes(cover))) throw new Error("That cover photo could not be used.");
+      if (cover) b.cover = cover; else delete b.cover;
+      const inUse = new Set(state.boards.map(b => b.cover).filter(Boolean));
+      for (const r of state.coverTrash || []) if (!inUse.has(r) && r !== before) photos.delete(r);
+      state.coverTrash = before && !inUse.has(before) ? [before] : [];
+      return { cover: cover || "", before };
+    }
     name = (name || "").trim().slice(0, 30);
     if (op === "add" || op === "rename" || op === "restore") {
       if (!name) throw new Error("Type a name for the board.");
       if (name.toLowerCase() === "unsorted" || state.boards.some(b => b.id !== key && b.name.toLowerCase() === name.toLowerCase())) throw new Error("You already have a board with that name.");
     }
     if (op === "add") { const b = { id: "b-" + id(), name }; state.boards.push(b); return { board: b.id }; }
-    if (op === "restore") { state.boards.splice(at, 0, { id: key, name }); for (const i of state.items) if (ids.includes(i.id) && !i.board) i.board = key; return; }
+    if (op === "restore") { const b = { id: key, name }; if (isCover(cover) && (state.coverTrash || []).includes(cover)) { b.cover = cover; state.coverTrash = state.coverTrash.filter(r => r !== cover); } state.boards.splice(at, 0, b); for (const i of state.items) if (ids.includes(i.id) && !i.board) i.board = key; return; }
     const n = state.boards.findIndex(b => b.id === key); if (n < 0) throw new Error("That board was not found.");
     if (op === "rename") { state.boards[n].name = name; return; }
-    const moved = state.items.filter(i => i.board === key); for (const i of moved) i.board = "";
-    state.boards.splice(n, 1); return { at: n, moved: moved.map(i => i.id) };
+    const moved = state.items.filter(i => i.board === key), gone = state.boards[n].cover || ""; for (const i of moved) i.board = "";
+    if (gone) { for (const r of state.coverTrash || []) photos.delete(r); state.coverTrash = [gone]; }
+    state.boards.splice(n, 1); return { at: n, moved: moved.map(i => i.id), cover: gone };
   });
   // Only ever empties the test list.
   async function wipeTest() {
@@ -146,7 +160,7 @@ const Store = (() => {
 
   async function call(path, body) {
     if (path === "/api/settings") return settings(body);
-    if (path === "/api/board") return board(body);
+    if (path === "/api/board") { const r = await board(body); if (body.op === "cover" && body.blob && r.cover) photoUrls.set(r.cover, URL.createObjectURL(body.blob)); return r; }
     if (path === "/api/take") return take(body.id);
     if (path === "/api/sample") return sample(body.on);
     if (path === "/api/purge") return purge();

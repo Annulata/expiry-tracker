@@ -43,12 +43,14 @@ const Dates = (() => {
     for (const m of s.matchAll(/(?<![\d\/.\-])(\d{1,2}) ?[\/.\-] ?(20\d\d)(?![\d\/])/g)) add(m, valid(+m[2], +m[1]));
     // A dotted "/" is often misread. These only support the same date read properly in another look.
     for (const m of s.matchAll(/(?<!\d)(0[1-9]|1[0-2])[71X×>:](20[2-4]\d)(?!\d)/g)) { const v = valid(+m[2], +m[1]); if (v) add(m, v, { odd: true }); }
-    for (const m of s.matchAll(/(?<![\d\/.\-])(\d{2}) ?([\/\-]) ?(\d{2})(?![\d\/.\-])/g)) { const v = valid(+m[3], +m[1]); if (v) add(m, v, { short: true }); else if (+m[1] <= 31 && +m[3] <= 12) no.push([m[0], "no year"]); }
-    return found;
+    for (const m of s.matchAll(/(?<![\d\/.\-])(\d{1,2}) ?([\/\-]) ?(\d{2})(?![\d\/.\-])/g)) { const v = valid(+m[3], +m[1]); if (v) add(m, v, { short: true }); else if (+m[1] <= 31 && +m[3] <= 12) no.push([m[0], "no year"]); }
+    // "0626" is June 2026 only when a made or expiry label says so (checked later, like "06/26").
+    for (const m of s.matchAll(/(?<![\d\/.\-A-Z])(0[1-9]|1[0-2])([2-4]\d)(?![\d\/.\-A-Z])/g)) { const v = valid(+m[2], +m[1]); if (v) add(m, v, { short: true, compact: true }); }
+    return found.sort((x, y) => x.a - y.a);
   }
 
   // What the words say a date is. The label nearest to the date wins.
-  const MADE = /\bM[FEI][GQB6]\b|\bMF[GD]|MFD|MANUFACTUR|\bPKD|PACKED|(PAC|AC|C)?[KH]?(AG|K)[I1]NG ?DATE|PAC[KH][I1]NG ?DATE|\bPKG|PCKG|DATE OF (PACK|MANUF)|\bD\.?O\.?M\b/g;
+  const MADE = /\bM[FEI][GQB6]\b|\bMF[GD]|MFD|\bMRD\b|MANUFACTUR|\bPKD|PACKED|(PAC|AC|C)?[KH]?(AG|K)[I1]NG ?DATE|PAC[KH][I1]NG ?DATE|\bPKG|PCKG|DATE OF (PACK|MANUF)|\bD\.?O\.?M\b/g;
   const EXP = /\bEXP|EXPI?RY|EXP(?=[. :]*D(A?TE?|T)?[. :]*\d)|\bE[X×][P?7DFTO]?(?=[ .:]*(\d|$))|USE ?BY|(?:^|\b[UJ]?S?E )BY ?DATE(?=[ .:]*(\d|$))|USE ?BEF|BEST ?BEF|BESTBY|BEST BY|\bB\.?B\.?[ED]?\b(?=[ .:\-]*(\d|$|[A-Z]{3}[ \-]?\d))|CONSUME (BEFORE|BY)/g;
   const OTHER = /BATCH|\bB\.? ?N[O0]\b|\bLOT\b|M\.?R\.?P|\bRS\b|₹|PRICE|U\.?S\.?P\b|\bLIC|FSSAI|PHONE|\bTEL|REGN|\bNO\b/g;
   const AFTER_MADE = /^[A-Z.]*[ .:]*(&[A-Z .]*)?(BY|LIC|ADD|UNIT|FOR|AT|IN)\b/;
@@ -61,6 +63,12 @@ const Dates = (() => {
       all.push({ kind, end });
     }
     return all.sort((a, b) => a.end - b.end);
+  }
+  // The made and expiry labels in printed order: "MFD. USE BEFORE" gives made, expiry. "EXP DATE: EXPIRY" counts once.
+  function order(t) {
+    const seq = [];
+    for (const k of kinds(t.toUpperCase())) if (k.kind !== "other" && seq.at(-1) !== k.kind) seq.push(k.kind);
+    return seq;
   }
   function label(t) {
     t = t.toUpperCase();
@@ -119,6 +127,12 @@ const Dates = (() => {
     let both = false;
     for (const line of lines) {
       const up = line.text.toUpperCase(), found = inLine(line, no).filter(t => { const ok = t.mean >= .8 && t.sure >= .55; if (!ok) no.push([t.raw, "too blurry to trust"]); return ok; });
+      // "MFD. USE BEFORE 06/26 06/29": all labels first, then the same number of dates, matched in printed order.
+      const seq = found.length >= 2 ? order(up.slice(0, found[0].a)) : [];
+      if (found.length >= 2 && seq.length === found.length && found.slice(1).every((t, i) => !kinds(up.slice(found[i].b, t.a)).length)) {
+        for (const [i, t] of found.entries()) { t.kind = seq[i]; t.paired = line; t.spot = spot(t); all.push(t); }
+        continue;
+      }
       let from = 0;
       for (const t of found) {
         const words = up.slice(from, t.a), near = kinds(words).at(-1), k = new Set(kinds(words).map(x => x.kind));
@@ -126,12 +140,39 @@ const Dates = (() => {
         if (k.has("made") && k.has("expiry") && !(near.kind === "made" && period(line))) { both = true; t.kind = null; }
         t.spot = spot(t); from = t.b; all.push(t);
       }
-      if (!found.length && line.text.length <= 32 && line.conf > .6 && !period(line)) { const k = label(line.text); if (k === "both") both = true; else if (k) labels.push({ kind: k, line }); }
+      if (!found.length && line.text.length <= 32 && line.conf > .6 && !period(line)) {
+        const k = label(line.text);
+        if (k === "both") { both = true; const seq = order(line.text); if (seq.length >= 2) labels.push({ kind: "both", seq, line }); }
+        else if (k) labels.push({ kind: k, line });
+      }
+    }
+    // "Mfd., Use before" on one line and "06/26, 06/29" beside or below it: matched in printed order.
+    const near = (l, s, rows = 1) => {
+      const [x, y] = rel(l.line, s), h = Math.max(l.line.h, s.h);
+      if (x > 0 && Math.abs(y) < h * (rows > 1 ? rows * 1.8 : .6) && x < l.line.w * 6 + h * 10) return Math.abs(y) / h + x / h * .01;
+      if (y > h * .5 && y < h * (1.5 + rows * 1.8) && Math.abs(x) < (l.line.w + s.w) * .6) return 2 + y / h;
+      return null;
+    };
+    for (const l of labels) if (l.kind === "both") {
+      let best = null;
+      for (const line of new Set(all.map(t => t.line))) {
+        const ds = all.filter(t => t.line === line);
+        if (ds.length !== l.seq.length || ds.some(t => t.kind) || turnGap(l.line.a, line.a) > .35) continue;
+        const s = { cx: ds.reduce((n, t) => n + t.spot.cx, 0) / ds.length, cy: ds.reduce((n, t) => n + t.spot.cy, 0) / ds.length, w: ds.reduce((n, t) => n + t.spot.w, 0), h: ds[0].spot.h };
+        const score = near(l, s);
+        if (score !== null && (!best || score < best[0])) best = [score, ds];
+      }
+      // Or one date per line, stacked beside or under the label: matched top to bottom.
+      if (!best) {
+        const ds = all.filter(t => !t.kind && turnGap(l.line.a, t.line.a) <= .35 && near(l, t.spot, l.seq.length) !== null);
+        if (ds.length === l.seq.length && new Set(ds.map(t => t.line)).size === ds.length) best = [0, ds.sort((p, q) => rel(l.line, p.spot)[1] - rel(l.line, q.spot)[1])];
+      }
+      if (best) { best[1].forEach((t, i) => { t.kind = l.seq[i]; t.paired = l.line; }); l.used = true; }
     }
     // Labels printed beside or above their dates.
     const pairs = [];
     for (const l of labels) for (const t of all) {
-      if (t.kind || turnGap(l.line.a, t.line.a) > .35) continue;
+      if (l.kind === "both" || t.kind || turnGap(l.line.a, t.line.a) > .35) continue;
       const [x, y] = rel(l.line, t.spot), h = Math.max(l.line.h, t.spot.h);
       if (x > 0 && Math.abs(y) < h * (l.kind === "other" ? .35 : .6) && x < l.line.w * 6 + h * 10) pairs.push([Math.abs(y) / h + x / h * .01, l, t]);
       else if (l.kind !== "other" && y > h * .5 && y < h * 3 && Math.abs(x) < (l.line.w + t.spot.w) * .6) pairs.push([2 + y / h, l, t]);
@@ -142,6 +183,11 @@ const Dates = (() => {
     for (const line of lines) if (!period(line) && LENGTH.test(line.text.toUpperCase()) && line.text.length < 24) for (const l of labels) if (l.kind === "expiry" && !l.used) {
       const [x, y] = rel(l.line, line), h = Math.max(l.line.h, line.h), p = (Math.abs(y) < h * .6 && x > 0 || y > h * .5 && y < h * 2) && period(line, true);
       if (p) { periods.push(p); l.used = true; }
+    }
+    // Dates matched by printed order must make sense: made before expiry. If not, the order is unclear, so ask.
+    for (const p of new Set(all.map(t => t.paired).filter(Boolean))) {
+      const ds = all.filter(t => t.paired === p), m = ds.find(t => t.kind === "made"), e = ds.find(t => t.kind === "expiry");
+      if (m && e && !before(m.value, e.value)) for (const t of ds) { t.unsure = true; t.kind = null; no.push([t.raw, "the order of the dates is unclear"]); }
     }
     for (const t of all) {
       if (t.kind === "other") no.push([t.raw, "beside a batch number or price"]);
