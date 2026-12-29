@@ -10,7 +10,7 @@
 <link rel="preconnect" href="https://reminders.expiry-nudge.workers.dev" crossorigin>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png">
-<title>Expiry tracker</title>
+<title>NoExpiro</title>
 <style>
 :root {
   --sign: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 4l9 16H3zM12 10v4.500M12 17.200h.01'/%3E%3C/svg%3E");
@@ -244,6 +244,16 @@ main { padding-top: calc(20px + env(safe-area-inset-top)); }
 .thumb { display: grid; place-items: center; object-fit: cover; background: var(--tag); color: var(--soft); font-style: normal; font-weight: 700; font-size: 1.3rem; overflow: hidden; min-width: 0; }
 .hero > .thumb { font-size: 2.6rem; }
 .board .pics.n0 { display: grid; grid-template: 1fr / 1fr; background: var(--tag); }
+/* Version 7, part 2: quiet Skip, Squirro's hello, the guided sample, the Secret board guide */
+.first .skip { background: color-mix(in srgb, var(--card) 85%, transparent); border-color: transparent; border-radius: 999px; box-shadow: none; color: var(--soft); font-weight: 400; font-size: .95rem; text-decoration: underline; min-height: 44px; padding: 8px 14px; }
+button.small { font-size: .95rem; min-height: 44px; padding: 8px 10px; }
+.hi { white-space: normal; text-align: center; width: max-content; max-width: calc(100% - 156px); font-size: 1rem; line-height: 1.3; }
+#confirm.tour .dim { opacity: .3; }
+#confirm.tour .lit { position: relative; z-index: 1; border-radius: 12px; outline: 3px solid var(--focus); outline-offset: 4px; box-shadow: 0 0 0 9px color-mix(in srgb, var(--focus) 18%, transparent); }
+#confirm.tour #confirmActs > .dim:not(.lit) { display: none; }
+.coach { position: sticky; bottom: calc(-20px - env(safe-area-inset-bottom)); z-index: 2; margin: 18px -20px calc(-20px - env(safe-area-inset-bottom)); padding: 14px 20px calc(16px + env(safe-area-inset-bottom)); background: var(--card); border-top: 1px solid var(--line); box-shadow: 0 -4px 14px rgb(0 0 0 / .12); }
+.coach .talk { margin: 0; } .coach .row { display: flex; align-items: center; justify-content: space-between; } .coach .main { width: 100%; margin-top: 6px; }
+.guide { display: grid; gap: 10px; padding-left: 20px; } .guide li { line-height: 1.45; }
 /* Version 7: pencil on board cards, cover photos, new board on the save screen */
 .boardwrap { position: relative; display: flex; min-width: 0; }
 .boardwrap > .board { flex: 1; min-width: 0; }
@@ -484,7 +494,7 @@ const Join = (() => {
   </script>
   <section class="view" id="viewFirst" aria-label="Welcome" hidden></section>
   <section class="view" id="viewHome" aria-labelledby="hHome" hidden>
-    <div class="top"><h1 id="hHome">Expiry tracker</h1><div class="icons"><button class="round" id="openThemes" aria-label="Themes"></button><button class="round" id="openProfile" aria-label="Profile"></button></div></div>
+    <div class="top"><h1 id="hHome">NoExpiro</h1><div class="icons"><button class="round" id="openThemes" aria-label="Themes"></button><button class="round" id="openProfile" aria-label="Profile"></button></div></div>
     <div class="talk"><span class="sq" id="homeSquirrel"></span><p class="bubble" id="hello"></p></div>
     <button class="panel stat" id="homeSaved"><b id="homeSavedN"></b><span id="homeSavedText"></span></button>
     <div id="homeSoon"></div>
@@ -1380,7 +1390,7 @@ function openInvite(id) {
     if (!g.code) return [el("h1", "", "Invite someone"), el("p", "pad", "You run this group now. Make a new invite link to add people."), resetBtn(id, "main")];
     const link = inviteLink(g), box = el("input"), said = el("p", "soft pad"); said.setAttribute("role", "status"); box.type = "text"; box.readOnly = true; box.value = link; box.setAttribute("aria-label", "Invite link"); box.onfocus = () => box.select();
     const copy = async () => { try { await navigator.clipboard.writeText(link); said.textContent = "Copied. Paste it in a message."; } catch (e) { box.focus(); said.textContent = "Press and hold the link to copy it."; } };
-    return [el("h1", "", "Invite to " + g.name), talk("", "Send this link to the people you want here."), box, put(el("div", "stack pad"), navigator.share && btn("Send the link", () => navigator.share({ title: "Expiry tracker", text: `Join ${g.name} on Expiry tracker`, url: link }).catch(() => {}), "main"), btn("Copy the link", copy, navigator.share ? "" : "main")), said,
+    return [el("h1", "", "Invite to " + g.name), talk("", "Send this link to the people you want here."), box, put(el("div", "stack pad"), navigator.share && btn("Send the link", () => navigator.share({ title: "NoExpiro", text: `Join ${g.name} on NoExpiro`, url: link }).catch(() => {}), "main"), btn("Copy the link", copy, navigator.share ? "" : "main")), said,
       el("p", "warn", "Anyone with this link can join and see the group. If it reaches the wrong person, make a new one."), resetBtn(id)];
   });
 }
@@ -1500,7 +1510,13 @@ let secretMode = "", wantFinger = false;
 let secretSafe = false;
 const lookSecret = async () => { const i = await Secret.info(); secretSet = i.set; secretSafe = !!i.spare; secretMode = i.mode || ""; return i; };
 // No name, count or date is shown until it's unlocked.
-function secretTile() { const b = el("button", "board"), p = el("span", "pics n0"), l = el("i", "thumb lock"), i = el("span", "info"); l.append(icon("Lock")); p.append(l); i.append(el("b", "", "Secret board"), el("span", "soft", "Locked")); b.append(p, i); b.id = "secretTile"; b.onclick = () => openSecret(); return b; }
+function secretTile() { const b = el("button", "board"), p = el("span", "pics n0"), l = el("i", "thumb lock"), i = el("span", "info"); l.append(icon("Lock")); p.append(l); i.append(el("b", "", "Secret board"), el("span", "soft", secretSet ? "Locked" : "Tap to see what this does")); b.append(p, i); b.id = "secretTile"; b.onclick = () => secretSet ? openSecret() : openSecretGuide(); return b; }
+// Until there is a Secret board, its tile opens this short guide.
+const openSecretGuide = () => openPage(() => [el("h1", "", "Secret board"), talk("wave", "A board only you can open."),
+  put(el("ul", "guide pad"), el("li", "", "Names and photos are locked on this phone. Nobody else sees them, and they never go into a group."),
+    el("li", "", DEVICE === "phone" && !IPHONE ? "It opens with a PIN you choose, or your fingerprint." : "It opens with a PIN you choose."),
+    el("li", "", "Reminders still come. They say \"A secret item\", never its name.")),
+  put(el("div", "stack pad"), btn("Make my Secret board", () => openSecret(), "main"), btn("Skip", goBack, "quiet small"))]);
 function lockNow() {
   if (!Secret.isOpen()) return; Secret.lock(); setTimeout(showReset, 0); $("viewer").close(); $("viewerBody").replaceChildren();
   // Closed pages stay in memory until the next one opens, so names and photos are wiped here.
@@ -1850,41 +1866,84 @@ function welcome(awake) {
   welcoming = true; showView("First");
   const box = el("div", "first"), scene = btn("", null, "scene"), tree = el("span"), sheet = el("div", "sheet"), one = el("div"), two = el("div", "off"), wakeBtn = btn("Tap to wake me up", null, "main");
   const offerSample = () => {
-    const go = btn("Try a sample", async () => {
+    const go = btn("Show me", async () => {
       go.disabled = true; go.textContent = "Setting up…"; note.textContent = "This can take up to a minute.";
-      const text = await trySample(); if (!two.isConnected) return;
-      const done = btn("Add my first packet", addFirst, "main");
-      if (text) two.replaceChildren(el("h1", "", "No sample this time"), el("p", "pad", text), done);
-      else { const p = el("p", "pad", `Sample biscuit's reminder comes at about ${say(Store.PREVIEW ? Date.now() + 120000 : push.test)}. ` + (Store.PREVIEW ? "This is a preview, so nothing is really sent." : "It arrives even if you close the app.")); p.id = "sampleSay"; two.replaceChildren(el("h1", "", "It's on its way"), p, done); }
+      const text = await readySample(); if (!two.isConnected) return;
+      if (text) { noSample(text); return; }
+      go.disabled = false; go.textContent = "Show me"; note.textContent = "";
+      sampleTour(result => { if (!two.isConnected) return; if (result === true) sampleSent(); else if (result) noSample(result); });
     }, "main"), note = el("p", "soft", `Your ${DEVICE} will ask if I may send notifications.`);
-    two.replaceChildren(el("h1", "", "See how I remind you"), el("p", "pad", "I'll add a Sample biscuit, remind you in 2 minutes, then remove it."), go, btn("Add my own packet", addFirst), note);
+    two.replaceChildren(el("h1", "", "See how I remind you"), el("p", "pad", "Let's add a pretend item together. I'll remind you about it in 2 minutes, then remove it. It's never counted."), go, btn("Add my own packet", addFirst), note);
+  };
+  const noSample = text => two.replaceChildren(el("h1", "", "No sample this time"), el("p", "pad", text), btn("Add my first packet", addFirst, "main"));
+  const sampleSent = () => {
+    const s = items.find(i => i.sample), p = el("p", "pad", `${s ? nameOf(s) : "Your sample"}: the reminder comes at about ${say(Store.PREVIEW ? Date.now() + 120000 : push.test)}. ` + (Store.PREVIEW ? "This is a preview, so nothing is really sent." : "It arrives even if you close the app. Then I'll remove the sample."));
+    p.id = "sampleSay"; two.replaceChildren(el("h1", "", "It's on its way"), p, btn("Add my first packet", addFirst, "main"));
   };
   const begin2 = () => canSample() ? offerSample() : addFirst();
   const addFirst = () => two.replaceChildren(el("h1", "", "Add your first packet"), iconBtn("Scan", "Scan", openScanner, "main"), ways());
   scene.setAttribute("aria-label", "Wake the squirrel"); scene.append(tree); wakeBtn.id = "wake"; scene.id = "scene"; tree.id = "tree";
-  one.append(el("p", "soft", "This squirrel looks after your packets."), wakeBtn);
+  one.append(el("p", "soft", "This squirrel looks after your packets for you."), wakeBtn);
   // On iPhone, Safari and the Home Screen app keep separate lists, so this has to come before the first packet.
   if (IPHONE && !INSTALLED) {
     const steps = el("ul", "where"); steps.append(el("li", "", "1. Tap Share, the square with an arrow."), el("li", "", "2. Tap Add to Home Screen."), el("li", "", "3. Open me from there."));
     two.append(el("h1", "", "First, keep me close"), steps, btn("Stay in Safari for now", () => { addFirst(); two.className = "in"; }));
   } else begin2();
   sheet.append(one, two); box.append(btn("Skip", endWelcome, "quiet skip"), scene, sheet); $("viewFirst").replaceChildren(box);
-  const wake = sleepyTree(tree, () => { one.className = "off"; two.className = "in"; scene.append(el("span", "hi", "Hi!")); scene.setAttribute("aria-label", "The squirrel is awake"); try { sessionStorage.setItem("awake", "1"); } catch (e) {} });
+  const wake = sleepyTree(tree, () => { one.className = "off"; two.className = "in"; scene.append(el("span", "hi", "Hi, I'm Squirro from NoExpiro")); scene.setAttribute("aria-label", "The squirrel is awake"); try { sessionStorage.setItem("awake", "1"); } catch (e) {} });
   scene.onclick = wakeBtn.onclick = wake; if (awake) { wake(); wake(); }
 }
 // ---- The sample reminder ----
 const canSample = () => Store.PREVIEW || CAN_PUSH && !(IPHONE && !INSTALLED) && Notification.permission !== "denied" && !push.sampled && !push.sample;
-// Gives "" when it's on its way, or says in simple words why not.
-async function trySample() {
+// Asks for notifications before the guided sample. Gives "" when ready, or says in simple words why not.
+async function readySample() {
   if (Store.PREVIEW) return "";
   if (noteBusy) return WHY.server; noteBusy = true;
   try {
     if (await Notification.requestPermission() !== "granted") return "That's fine. You can turn on notifications later in Settings.";
-    if (!push.on) await Remind.turnOn();
-    accept(await call("/api/sample", { on: true })); await Remind.sync({ test: true, sample: true }); return "";
-  } catch (e) { try { accept(await call("/api/sample", { on: false })); } catch (x) {} return WHY[e.why] || WHY.server; }
-  finally { noteBusy = false; await readNote().catch(() => {}); if (push.test) checkNote(); }
+    if (!push.on) await Remind.turnOn(); return "";
+  } catch (e) { return WHY[e.why] || WHY.server; }
+  finally { noteBusy = false; await readNote().catch(() => {}); }
 }
+// Saves the sample the person typed and asks for its reminder in 2 minutes.
+async function armSample(name, date) {
+  if (Store.PREVIEW) return "";
+  try { accept(await call("/api/sample", { on: true, name, date })); await Remind.sync({ test: true, sample: true }); return ""; }
+  catch (e) { try { accept(await call("/api/sample", { on: false })); } catch (x) {} return WHY[e.why] || WHY.server; }
+  finally { await readNote().catch(() => {}); if (push.test) checkNote(); }
+}
+// The guided sample: the real save screen, with one box lit at a time.
+let tour = null;
+function sampleTour(done) {
+  openTyping(); conf.sample = true; tour = { at: 0, done };
+  const d = $("confirm"), coach = el("div", "coach"), field = id => $(id).closest(".field");
+  coach.id = "coach"; d.classList.add("tour"); d.append(coach);
+  const parts = [$("cBoxes"), field("cName"), field("cType"), $("cWhere"), field("cMemo"), field("cRemName"), $("cRemNext"), $("cYes"), $("cSay"), $("cMade"), $("cMore"), $("cCrop"), $("cAsk"), $("confirmProof")];
+  const steps = [
+    [$("cBoxes"), "type", "Type any date after today. It's pretend, so any date works.", () => { const g = cPicker.read(); return g.error || (daysLeft(g.date) < 0 ? "Choose a date after today." : ""); }],
+    [field("cName"), "type", "Now give it a name, like Sample biscuit.", () => $("cName").value.trim() ? "" : "Type a name first."],
+    [field("cRemName"), "wave", "Here you choose when I remind you. For this sample, I'll remind you in 2 minutes.", () => ""],
+    [$("cYes"), "save", "Tap Save. You can close the app after that: the reminder still comes.", null]];
+  const show = () => {
+    const [lit, pose, text, check] = steps[tour.at];
+    for (const p of parts) { p.classList.toggle("dim", p !== lit); p.classList.toggle("lit", p === lit); p.inert = p !== lit; }
+    const sq = el("span", "sq"), error = el("p", "error"); error.setAttribute("role", "alert"); squirrel(sq, pose);
+    const next = check && btn("Next", () => { const why = check(); if (why) { error.textContent = why; return; } tour.at++; show(); }, "main");
+    const prog = el("span", "soft", `${tour.at + 1} of ${steps.length}`);
+    coach.replaceChildren(...[put(el("div", "talk"), sq, el("p", "bubble", text)), error, put(el("div", "row"), prog, btn("Skip", () => endTour(null), "quiet small")), next].filter(Boolean));
+    lit.scrollIntoView({ block: "center" }); const input = lit.querySelector("input"); if (input && !input.value) input.focus();
+  };
+  show();
+}
+function endTour(result) {
+  if (!tour) return;
+  const t = tour, d = $("confirm"); tour = null;
+  d.classList.remove("tour"); if ($("coach")) $("coach").remove();
+  for (const e of d.querySelectorAll(".dim, .lit")) { e.classList.remove("dim", "lit"); e.inert = false; }
+  if (d.open) { d.close(); conf = null; packet = null; }
+  t.done(result);
+}
+$("confirm").addEventListener("close", () => { if (tour) endTour(null); });
 async function dropSample() { try { accept(await call("/api/sample", { on: false })); if (pages.length) goBack(); } catch (e) { problem(e.message); } }
 // If its reminder never came, the sample still goes away.
 function tidySample() {
@@ -2515,6 +2574,7 @@ $("cSay").onclick = () => { changeDate(true); $("mic").click(); };
 async function finish(date) {
   if (conf.busy) return;
   const name = $("cName").value.trim(), board = $("cType").value, rem = cRem.read(date), reminders = rem.value, { shots, found } = conf;
+  if (conf.sample) { conf.busy = true; $("cYes").disabled = true; const why = await armSample(name, date); $("cYes").disabled = false; endTour(why || true); return; }
   if (rem.why) { $("cRem").scrollIntoView({ block: "center" }); return; }
   const memo = $("cMemo").value.trim(), corrected = conf.boardChosen && board !== suggestBoard(name);
   if (board === "secret") { if (!secretSet) { openSetupHere(); return; } await finishSecret(name, date, reminders, memo); return; }
@@ -2760,7 +2820,7 @@ for (const id of ["pick", "snap"]) $(id).onchange = () => { const f = [...$(id).
 document.addEventListener("visibilitychange", () => { if (document.hidden) stopScan(); else if ($("scanner").open && !scan) startCamera(); });
 
 // ---- Settings and new versions ----
-const APP_VERSION = "7, part 1";
+const APP_VERSION = "7, part 2";
 $("voiceLine").textContent = `When you speak, ${IPHONE ? "Apple" : "Google"} turns your voice into words.`; $("voiceLine").hidden = !CAN_SPEAK;
 $("lastReport").onclick = () => openReport(true);
 $("startPreview").onclick = async () => { try { sessionStorage.removeItem("awake"); } catch (e) {} await Store.wipeTest(); location.href = location.pathname + "?preview=1"; };

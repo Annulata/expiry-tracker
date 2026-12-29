@@ -40,7 +40,7 @@ var Secret = (() => {
   async function canFinger() { try { return offerFinger() && await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable(); } catch (e) { return false; } }
   async function addFinger(prf = true, lock = raw) {
     const salt = bytes(32), c = await step("add", async () => {
-      const c = await navigator.credentials.create({ publicKey: { challenge: bytes(32), rp: { name: "Expiry tracker" }, user: { id: bytes(16), name: "Secret board", displayName: "Secret board" }, pubKeyCredParams: [{ type: "public-key", alg: -7 }, { type: "public-key", alg: -257 }],
+      const c = await navigator.credentials.create({ publicKey: { challenge: bytes(32), rp: { name: "NoExpiro" }, user: { id: bytes(16), name: "Secret board", displayName: "Secret board" }, pubKeyCredParams: [{ type: "public-key", alg: -7 }, { type: "public-key", alg: -257 }],
         authenticatorSelection: { authenticatorAttachment: "platform", userVerification: "required", residentKey: "discouraged" }, timeout: 60000, attestation: "none", ...(prf ? { extensions: { prf: { eval: { first: salt } } } } : {}) } });
       const x = c.getClientExtensionResults().prf; c.note = x && x.results ? "secret given" : x && x.enabled ? "secret only later" : "no secret"; return c;
     });

@@ -104,10 +104,13 @@ const Store = (() => {
   });
 
   // The onboarding sample: one pretend item that goes away after its reminder. It can't be marked used, so it is never counted.
-  const sample = on => edit(state => {
+  // Since Version 7 the person types the sample's name and date themselves, guided one box at a time.
+  const sample = ({ on, name, date }) => edit(state => {
     state.items = state.items.filter(i => !i.sample); if (!on) return;
     const d = new Date(); d.setDate(d.getDate() + 2);
-    state.items.push({ id: "sample", name: "Sample biscuit", type: "food", date: [d.getFullYear(), String(d.getMonth() + 1).padStart(2, "0"), String(d.getDate()).padStart(2, "0")].join("-"), checked: true, cant: false, gone: null, note: "", photos: [], needsReading: false, reading: null,
+    name = typeof name === "string" && name.trim() ? name.trim().slice(0, 80) : "Sample biscuit";
+    if (date !== undefined && !validDate(date)) throw new Error("Could not save: date is not valid.");
+    state.items.push({ id: "sample", name, type: "food", date: date || [d.getFullYear(), String(d.getMonth() + 1).padStart(2, "0"), String(d.getDate()).padStart(2, "0")].join("-"), checked: true, cant: false, gone: null, note: "", photos: [], needsReading: false, reading: null,
       added: new Date().toISOString(), board: state.boards.some(b => b.id === "food") ? "food" : "", reminders: [], sample: Date.now() });
   });
 
@@ -162,7 +165,7 @@ const Store = (() => {
     if (path === "/api/settings") return settings(body);
     if (path === "/api/board") { const r = await board(body); if (body.op === "cover" && body.blob && r.cover) photoUrls.set(r.cover, URL.createObjectURL(body.blob)); return r; }
     if (path === "/api/take") return take(body.id);
-    if (path === "/api/sample") return sample(body.on);
+    if (path === "/api/sample") return sample(body);
     if (path === "/api/purge") return purge();
     if (path === "/api/items") return all();
     if (path === "/api/add") return add(body.values);
