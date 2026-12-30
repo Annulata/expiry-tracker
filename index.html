@@ -255,6 +255,12 @@ button.small { font-size: .95rem; min-height: 44px; padding: 8px 10px; }
 .coach { position: sticky; bottom: calc(-20px - env(safe-area-inset-bottom)); z-index: 2; margin: 18px -20px calc(-20px - env(safe-area-inset-bottom)); padding: 14px 20px calc(16px + env(safe-area-inset-bottom)); background: var(--card); border-top: 1px solid var(--line); box-shadow: 0 -4px 14px rgb(0 0 0 / .12); }
 .coach .talk { margin: 0; } .coach .row { display: flex; align-items: center; justify-content: space-between; } .coach .main { width: 100%; margin-top: 6px; }
 .guide { display: grid; gap: 10px; padding-left: 20px; } .guide li { line-height: 1.45; }
+/* Version 7, part A2: share and feedback */
+dialog.pop { max-width: 400px; } dialog.pop .sq.big { display: block; margin: 0 auto; } dialog.pop h2 { text-align: center; margin: 6px 0 8px; } dialog.pop > p:not(.note):not(.error) { text-align: center; line-height: 1.45; }
+dialog.pop textarea { width: 100%; box-sizing: border-box; font: inherit; padding: 10px; border-radius: 10px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); resize: vertical; margin-top: 4px; }
+dialog.pop .stack { margin-top: 12px; } dialog.pop .picks { margin-bottom: 10px; } dialog.pop label { font-weight: 600; }
+.sharebanner { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px; margin: 8px 0 12px; }
+.sharebanner p { margin: 0 0 8px; } .sharebanner .row { display: flex; justify-content: space-between; align-items: center; } .sharebanner .quiet { font-size: 1.4rem; min-width: 44px; min-height: 44px; }
 /* Version 7, part A1: first item guide */
 .sheet .count, .step .count, #scanStep { font-size: .9rem; color: var(--soft); margin: 0 0 4px; }
 .sheet .four { display: grid; grid-template-columns: repeat(auto-fit, minmax(70px, 1fr)); gap: 8px; margin-top: 10px; }
@@ -548,6 +554,7 @@ const Join = (() => {
   <section class="view" id="viewSaved" aria-labelledby="hSaved" hidden>
     <h1 id="hSaved">Saved</h1>
     <div id="savedBody"></div>
+    <div class="stack pad"><button id="savedShare">Share with Family &amp; Friends</button></div>
   </section>
   <section class="view" id="viewSettings" aria-labelledby="hSettings" hidden>
     <h1 id="hSettings">Settings</h1>
@@ -557,6 +564,7 @@ const Join = (() => {
     <div class="panel"><h2>Notifications</h2><div class="note" data-test></div></div>
     <div class="panel"><h2>Groups</h2><p id="groupText"></p><button id="openGroups">See groups</button></div>
     <div class="panel"><h2>Who is this for?</h2><p id="whoText"></p><button id="setWho">Change</button></div>
+    <div class="panel"><h2>Share and feedback</h2><div class="stack"><button id="setShare">Share with Family &amp; Friends</button><button id="setFeedback">Send Feedback</button></div></div>
     <div class="panel"><h2>Onboarding</h2><p class="soft">Uses a separate test list. Your items are not touched.</p><button id="startPreview">Preview onboarding</button></div>
     <div class="panel"><h2>Fingerprint</h2><p class="soft">If it doesn't open your Secret board, this shows why.</p><button id="fingerTest">Test my fingerprint</button></div>
     <div class="panel"><h2>Scanning</h2><p class="soft">If a scan goes wrong, this shows what the camera saw.</p><button id="lastReport">Last scan report</button></div>
@@ -1071,6 +1079,7 @@ async function remove(item, gone) {
   const undoAll = async () => { $("question").hidden = true; try { accept(await call("/api/change", { id, values: back })); } catch (e) { problem(e.message); } };
   try { accept(await call("/api/change", { id, values: { gone, answer: null, goneAt: new Date().toISOString() } })); } catch (e) { problem(e.message); return; }
   if (gone === "deleted") { toast("Deleted", undoAll); return; }
+  if (gone === "used" && await celebrate(item, undoAll)) return;
   const [text, choices] = QUESTIONS[gone];
   clearTimeout(toastTimer); $("toast").hidden = true;
   $("askText").textContent = text; squirrel($("askSquirrel"), gone === "used" ? "yes" : "");
@@ -1082,6 +1091,94 @@ async function remove(item, gone) {
     try { accept(await call("/api/change", { id, values: { answer: value } })); toast(REPLY[value][1], undoAll, REPLY[value][0]); if (pages.length && pages.at(-1).id === id) goBack(); } catch (e) { problem(e.message); }
   })));
   $("askUndo").onclick = undoAll; $("question").hidden = false;
+}
+
+// ---- Share with family and friends, and feedback (Version 7, part A2) ----
+const LIVE_LINK = "https://annulata.github.io/expiry-tracker/", FEEDBACK_URL = "https://reminders.expiry-nudge.workers.dev/v1/feedback";
+const SHARE_TEXT = `I've been using NoExpiro to get reminders before groceries, medicines and skincare expire. Super helpful so nothing gets wasted. Try it out: ${LIVE_LINK}`;
+const SHARE_EVERY = 14 * 864e5, ASK_EVERY = 60 * 864e5;
+// When these last happened. They stay on this phone only.
+const mark = name => "noexpiro-" + name + (Store.PREVIEW ? "-test" : "");
+const lastAt = name => { try { return Number(localStorage.getItem(mark(name))) || 0; } catch (e) { return 0; } };
+const markNow = name => { try { localStorage.setItem(mark(name), String(Date.now())); } catch (e) {} };
+const sameDay = (a, b) => !!a && new Date(a).toDateString() === new Date(b).toDateString();
+const lastDayOf = date => date.length === 7 ? `${date}-${two(lastDay(date).getDate())}` : date;
+// Used on or before its expiry date. The dummy item never counts; Secret board items are not in this list at all.
+const inTime = i => i.gone === "used" && !i.sample && !!i.date && !!i.goneAt && i.goneAt.slice(0, 10) <= lastDayOf(i.date);
+const usedInTime = () => items.filter(inTime).length;
+// Right after "I used it": a share pop-up (at most every 14 days), or the feedback question (after 3 used in time, at most every 60 days, never on a share day).
+async function celebrate(item, undoAll) {
+  const now = items.find(i => i.id === item.id); if (!now || !inTime(now)) return false;
+  const share = Date.now() - lastAt("share-at") >= SHARE_EVERY, ask = !share && usedInTime() >= 3 && Date.now() - lastAt("feedback-at") >= ASK_EVERY && !sameDay(lastAt("share-at"), Date.now());
+  if (!share && !ask) return false;
+  clearTimeout(toastTimer); $("toast").hidden = true; $("question").hidden = true;
+  // Used before its date is a save, so it counts without asking.
+  try { accept(await call("/api/change", { id: item.id, values: { answer: "yes" } })); } catch (e) {}
+  burst(); markNow(share ? "share-at" : "feedback-at");
+  const after = () => { toast("Marked as used.", undoAll, "yes"); if (pages.length && pages.at(-1).id === item.id) goBack(); };
+  if (share) openShare(nameOf(now), after); else askFeedback(after);
+  return true;
+}
+function popup(id) {
+  let d = $(id); if (!d) { d = el("dialog", "pop"); d.id = id; d.setAttribute("aria-labelledby", id + "Title"); document.body.append(d); }
+  d.onclose = null; return d;
+}
+const titled = (d, text) => { const h = el("h2", "", text); h.id = d.id + "Title"; return h; };
+function openShare(name, after) {
+  const d = popup("share"), sq = el("span", "sq big"), box = el("textarea"), label = el("label", "", "Your message (you can change it)");
+  squirrel(sq, name ? "save" : "wave"); box.id = label.htmlFor = "shareText"; box.maxLength = 600; box.rows = 5; box.value = SHARE_TEXT;
+  const done = () => { d.close(); };
+  const wa = btn("WhatsApp", () => { const t = box.value.trim() || SHARE_TEXT; window.open("https://wa.me/?text=" + encodeURIComponent(t), "_blank", "noopener"); done(); }, "main");
+  const more = btn("More ways to share", async () => {
+    const t = box.value.trim() || SHARE_TEXT;
+    if (navigator.share) { try { await navigator.share({ text: t }); done(); } catch (e) { if (e.name !== "AbortError") problem("That didn't open. Try WhatsApp, or copy the message."); } return; }
+    try { await navigator.clipboard.writeText(t); done(); toast("Message copied. Paste it anywhere."); } catch (e) { box.select(); problem("Copy the message, then paste it anywhere."); }
+  });
+  d.replaceChildren(sq, titled(d, name ? `Yay! You saved ${name} before it expired!` : "Share NoExpiro"), el("p", "", name ? "Know a roommate or family member who always forgets expiry dates?" : "Know a roommate or family member who always forgets expiry dates?"),
+    label, box, el("p", "soft note", "Your items and groups are never included."), put(el("div", "stack"), wa, more, btn("Maybe later", done, "quiet")));
+  d.onclose = () => { if (after) after(); };
+  if (!d.open) d.showModal(); wa.focus();
+}
+function askFeedback(after) {
+  const d = popup("feedback"), sq = el("span", "sq big"); squirrel(sq, "wave");
+  d.replaceChildren(sq, titled(d, "Is Squirro helping you save items from going to waste?"), put(el("div", "stack"), btn("Yes, love it!", () => feedbackBox("love"), "main"), btn("Needs improvement", () => feedbackBox("improve")), btn("Not now", () => d.close(), "quiet small")));
+  d.onclose = () => { if (after) after(); };
+  if (!d.open) d.showModal(); d.querySelector(".stack button").focus();
+}
+const TAG_NAMES = [["bug", "Bug"], ["reminder", "Reminder issue"], ["idea", "Feature idea"]];
+function feedbackBox(answer) {
+  const d = popup("feedback"), after = d.onclose, box = el("textarea"), label = el("label", "", "Your words (if you want)"), count = el("p", "soft note"), error = el("p", "error"), tags = el("div", "picks");
+  let tag = ""; error.setAttribute("role", "alert"); tags.setAttribute("role", "group"); tags.setAttribute("aria-label", "What is it about?");
+  for (const [value, text] of TAG_NAMES) { const b = btn(text, () => { tag = tag === value ? "" : value; for (const x of tags.children) x.setAttribute("aria-pressed", x === b && tag === value); }); b.setAttribute("aria-pressed", "false"); tags.append(b); }
+  box.id = label.htmlFor = "fbText"; box.maxLength = 1000; box.rows = 5; try { box.value = localStorage.getItem(mark("feedback-draft")) || ""; } catch (e) {}
+  const counted = () => { count.textContent = `${box.value.length} / 1000`; try { localStorage.setItem(mark("feedback-draft"), box.value); } catch (e) {} };
+  box.oninput = counted; counted();
+  const send = btn("Send", async () => {
+    const text = box.value.trim(); if (!answer && !text) { error.textContent = "Write a few words first."; box.focus(); return; }
+    send.disabled = true; send.textContent = "Sending…"; error.textContent = "";
+    try {
+      const r = await fetch(FEEDBACK_URL, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ answer, tag, text, version: APP_VERSION }) });
+      if (!r.ok) { const e = await r.json().catch(() => ({})); throw Object.assign(new Error(e.error || "server"), { status: r.status }); }
+      try { localStorage.removeItem(mark("feedback-draft")); } catch (e) {}
+      const sq = el("span", "sq big"); squirrel(sq, "save");
+      d.replaceChildren(sq, titled(d, "Thank you!"), el("p", "", "Squirro got your feedback."), put(el("div", "stack"), btn("Close", () => d.close(), "main")));
+      d.querySelector(".stack button").focus();
+    } catch (e) {
+      send.disabled = false; send.textContent = "Try Again";
+      error.textContent = e.status === 429 ? "You've sent a lot today. Your words are kept here, so try again tomorrow." : e.status === 413 ? "That's too long. Please make it shorter." : "That didn't send. Your words are kept. Check your internet, then tap Try Again.";
+    }
+  }, "main");
+  d.replaceChildren(titled(d, "Tell Squirro what you like or what we can fix"), el("p", "soft", "What is it about? (if you want)"), tags, label, box, count,
+    el("p", "soft note", "We send only your answer, these words, the tag you pick, the app version and today's date. Never your name, items or photos."), error, put(el("div", "stack"), send, btn("Not now", () => d.close(), "quiet small")));
+  d.onclose = after; if (!d.open) d.showModal(); box.focus();
+}
+$("setShare").onclick = $("savedShare").onclick = () => openShare("", null);
+$("setFeedback").onclick = () => feedbackBox("");
+// A small tip on Food and Grocery boards. Once closed, it stays closed.
+function shareBanner() {
+  if (lastAt("banner-closed")) return null;
+  const b = el("div", "sharebanner"), x = btn("×", () => { markNow("banner-closed"); b.remove(); }, "quiet"); x.setAttribute("aria-label", "Close this tip");
+  b.append(el("p", "", "Sharing a kitchen or fridge? Send NoExpiro to your flatmates so nothing spoils."), put(el("div", "row"), btn("Share", () => openShare("", null), "small"), x)); return b;
 }
 
 // ---- Tabs and pages ----
@@ -1170,6 +1267,7 @@ function renderBoards() {
 const openBoard = id => openPage(() => {
   if (id && !boards.some(b => b.id === id)) return null;
   const list = inBoard(id), soon = list.filter(isSoon).length, out = [el("h1", "", boardName(id)), el("p", "soft", plural(list.length, "item") + (soon ? `, ${soon} expiring soon` : ""))], rows = el("div", "pad");
+  if (id === "food" || id === "grocery") { const tip = shareBanner(); if (tip) out.push(tip); }
   rows.append(...list.map(row)); if (!list.length) rows.append(el("p", "", "Nothing here yet. Open an item and tap Board to move it here.")); out.push(rows);
   if (id) { const m = el("div", "menu"), entry = (name, text, action) => { const b = btn("", action); b.append(icon(name), text); m.append(b); }; entry("Edit", "Rename board", () => nameBoard(id)); entry("Photo", "Change cover photo", () => openCover(id)); entry("Delete", "Delete board", () => dropBoard(id)); out.push(m); }
   return out;
@@ -2921,7 +3019,7 @@ for (const id of ["pick", "snap"]) $(id).onchange = () => { const f = [...$(id).
 document.addEventListener("visibilitychange", () => { if (document.hidden) stopScan(); else if ($("scanner").open && !scan) startCamera(); });
 
 // ---- Settings and new versions ----
-const APP_VERSION = "7, part A1";
+const APP_VERSION = "7, part A2";
 $("voiceLine").textContent = `When you speak, ${IPHONE ? "Apple" : "Google"} turns your voice into words.`; $("voiceLine").hidden = !CAN_SPEAK;
 $("lastReport").onclick = () => openReport(true);
 $("startPreview").onclick = async () => { try { sessionStorage.removeItem("awake"); } catch (e) {} await Store.wipeTest(); location.href = location.pathname + "?preview=1"; };
