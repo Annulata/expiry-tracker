@@ -251,9 +251,23 @@ button.small { font-size: .95rem; min-height: 44px; padding: 8px 10px; }
 #confirm.tour .dim { opacity: .3; }
 #confirm.tour .lit { position: relative; z-index: 1; border-radius: 12px; outline: 3px solid var(--focus); outline-offset: 4px; box-shadow: 0 0 0 9px color-mix(in srgb, var(--focus) 18%, transparent); }
 #confirm.tour #confirmActs > .dim:not(.lit) { display: none; }
+#confirm.tour #confirmActs { position: static; }
 .coach { position: sticky; bottom: calc(-20px - env(safe-area-inset-bottom)); z-index: 2; margin: 18px -20px calc(-20px - env(safe-area-inset-bottom)); padding: 14px 20px calc(16px + env(safe-area-inset-bottom)); background: var(--card); border-top: 1px solid var(--line); box-shadow: 0 -4px 14px rgb(0 0 0 / .12); }
 .coach .talk { margin: 0; } .coach .row { display: flex; align-items: center; justify-content: space-between; } .coach .main { width: 100%; margin-top: 6px; }
 .guide { display: grid; gap: 10px; padding-left: 20px; } .guide li { line-height: 1.45; }
+/* Version 7, part A: onboarding */
+.sheet .hello { margin-bottom: 6px; } .sheet .sub { font-size: .98rem; color: var(--soft); margin: 0 0 16px; line-height: 1.45; }
+.addbox { border: 2px solid var(--focus); border-radius: 14px; padding: 12px; margin: 6px 0 14px; box-shadow: 0 0 0 6px color-mix(in srgb, var(--focus) 16%, transparent); background: var(--card); }
+.addbox > b { display: block; margin-bottom: 8px; }
+.addbox .four { display: grid; grid-template-columns: repeat(auto-fit, minmax(54px, 1fr)); gap: 6px; }
+.addbox .four .ic { flex-direction: column; gap: 4px; font-size: .9rem; padding: 10px 0; min-height: 72px; min-width: 0; }
+@media (prefers-reduced-motion: no-preference) { :root:not(.still) .addbox { animation: glowPulse 2.2s ease-in-out 3; } :root:not(.still) #secretTile.glow { animation: glowPulse 2.2s ease-in-out infinite; } }
+@keyframes glowPulse { 50% { box-shadow: 0 0 0 10px color-mix(in srgb, var(--focus) 28%, transparent); } }
+#secretTile.glow { border: 2px solid var(--focus); box-shadow: 0 0 0 6px color-mix(in srgb, var(--focus) 18%, transparent); }
+#secretTile.glow .soft { color: var(--ink); font-weight: 600; }
+#confirm.tour #cOnlyMade, #confirm.tour #cRemOff { display: none; }
+@media (max-height: 680px) { .coach { padding-top: 8px; } .coach .talk .sq { display: none; } .coach .bubble { margin: 0; font-size: .95rem; } .coach .bubble::before, .coach .bubble::after { display: none; } .coach .main { margin-top: 2px; } }
+dialog.arrive { max-width: 380px; text-align: center; } dialog.arrive .row { display: flex; justify-content: space-between; } dialog.arrive .sq.big { margin: 0 auto; } dialog.arrive h2 { margin: 6px 0; } dialog.arrive p { line-height: 1.45; } dialog.arrive .stack { margin-top: 14px; }
 /* Version 7: pencil on board cards, cover photos, new board on the save screen */
 .boardwrap { position: relative; display: flex; min-width: 0; }
 .boardwrap > .board { flex: 1; min-width: 0; }
@@ -556,7 +570,7 @@ const Join = (() => {
 
 <dialog id="editor" class="full" aria-labelledby="editorTitle">
   <form id="form" novalidate>
-    <div class="row"><h1 id="editorTitle">Change date or name</h1><button type="button" id="cancel">Close</button></div>
+    <div class="row"><h1 id="editorTitle">Change date or name</h1><button type="button" id="cancel">Back</button></div>
     <fieldset class="field"><legend>Expiry date</legend><div class="three" id="editThree"></div><p class="soft note">Leave the day empty if only a month and year are printed.</p></fieldset>
     <div class="field"><label for="name">Item name</label><input type="text" id="name" maxlength="80" autocomplete="off"></div>
     <div class="field"><label for="memo">Note</label><input type="text" id="memo" maxlength="200" autocomplete="off"></div>
@@ -584,7 +598,7 @@ const Join = (() => {
 
 <dialog id="fix" class="full" aria-labelledby="fixTitle">
   <form id="fixForm" novalidate>
-    <div class="row"><h1 id="fixTitle"></h1><button type="button" id="fixCancel">Close</button></div>
+    <div class="row"><h1 id="fixTitle"></h1><button type="button" id="fixCancel">Back</button></div>
     <p class="soft" id="fixName"></p>
     <div class="talk"><span class="sq" id="fixSquirrel"></span><p class="bubble" id="fixSay" role="status"></p></div>
     <div class="heard" id="heard" role="status" hidden>
@@ -602,7 +616,7 @@ const Join = (() => {
 </dialog>
 
 <dialog id="scanner" class="full" aria-labelledby="scanTitle">
-  <div class="row"><h1 id="scanTitle">Scan</h1><button id="scanCancel">Close</button></div>
+  <div class="row"><h1 id="scanTitle">Scan</h1><button id="scanCancel">Back</button></div>
   <div class="talk"><span class="sq" id="scanSquirrel"></span><p class="bubble" id="hint" role="status"></p></div>
   <div class="cam pad" id="cam"><video id="video" playsinline muted autoplay></video></div>
   <div class="tools" id="tools"><button id="zoomOut" aria-label="Zoom out">−</button><span id="zoomNow"></span><button id="zoomIn" aria-label="Zoom in">+</button><button id="torch" aria-pressed="false">Torch</button><button id="nextCam">Switch camera</button></div>
@@ -617,16 +631,16 @@ const Join = (() => {
 <input type="file" id="coverPick" accept="image/*" hidden>
 <input type="file" id="snap" accept="image/*" capture="environment" hidden>
 <dialog id="crop" class="full" aria-labelledby="cropTitle">
-  <div class="row"><h1 id="cropTitle">Box the date</h1><button id="cropCancel">Close</button></div>
+  <div class="row"><h1 id="cropTitle">Box the date</h1><button id="cropCancel">Back</button></div>
   <div id="cropArea"><img id="cropImg" alt="Your photo"><div id="cropBox"><i data-c="nw"></i><i data-c="ne"></i><i data-c="sw"></i><i data-c="se"></i></div></div>
   <p class="soft">Drag the corners around the date. Include words like EXP or MFG if they are beside it.</p>
   <div class="stack pad"><button class="main" id="cropRead">Read this area</button><div class="two"><button id="cropWhole">Read whole photo</button><button id="cropAgain">Take it again</button></div></div>
 </dialog>
 <dialog id="report" aria-labelledby="reportTitle"><h2 id="reportTitle">Scan report</h2><p class="soft">Take a screenshot of this if scanning goes wrong. It stays on this <span data-device></span>.</p><pre id="reportText"></pre>
-  <div class="buttons"><button id="reportCopy">Copy</button><button class="main" id="reportClose">Close</button></div></dialog>
+  <div class="buttons"><button id="reportCopy">Copy</button><button class="main" id="reportClose">Back</button></div></dialog>
 <dialog id="reading" aria-labelledby="readingText"><h2 id="readingText"></h2><p class="soft">This can take a minute. Your photos stay on this <span data-device></span>.</p><div class="buttons"><button id="readingCancel" class="wide">Cancel</button></div></dialog>
 <dialog id="confirm" class="full" aria-labelledby="confirmTitle">
-  <div class="row"><h1 id="confirmTitle"></h1><button id="cCancel">Close</button></div>
+  <div class="row"><h1 id="confirmTitle"></h1><button id="cCancel">Back</button></div>
   <div class="talk"><span class="sq" id="confirmSquirrel"></span><p class="bubble" id="confirmSay"></p></div>
   <div class="heard" id="cWords" hidden></div>
   <div class="heard" id="confirmHeard"><p class="soft" id="confirmLabel">Expiry date</p><p class="date" id="confirmDate"></p><p class="soft" id="confirmHow"></p><button class="quiet" id="cNo">Change the date</button></div>
@@ -647,10 +661,10 @@ const Join = (() => {
     <button id="cMade" hidden>Type or say the made date</button><button id="cMore">Take a photo of another side</button><button id="cCrop">Draw a box around it</button><button id="cAsk">Save under "Ask me"</button></div>
 </dialog>
 
-<dialog id="setup" class="full" aria-label="Make a Secret board"><div class="row"><span></span><button id="setupClose">Close</button></div><div id="setupBody"></div></dialog>
+<dialog id="setup" class="full" aria-label="Make a Secret board"><div class="row"><span></span><button id="setupClose">Back</button></div><div id="setupBody"></div></dialog>
 <dialog id="lock" class="full" aria-labelledby="lockTitle">
   <form id="lockForm" novalidate>
-    <div class="row"><h1 id="lockTitle">Secret board</h1><button type="button" id="lockClose">Close</button></div>
+    <div class="row"><h1 id="lockTitle">Secret board</h1><button type="button" id="lockClose">Back</button></div>
     <div class="talk"><span class="sq" id="lockSquirrel"></span><p class="bubble" id="lockSay" role="status"></p></div>
     <div class="stack pad" id="lockFirst"><button type="button" class="main big" id="lockFinger">Use fingerprint</button></div>
     <button type="button" class="big withicon" id="lockTurnOn" hidden></button>
@@ -661,7 +675,7 @@ const Join = (() => {
   </form>
 </dialog>
 
-<dialog id="viewer" aria-label="Photo with the date marked"><div id="viewerBody"></div><button id="viewerClose">Close</button></dialog>
+<dialog id="viewer" aria-label="Photo with the date marked"><div id="viewerBody"></div><button id="viewerClose">Back</button></dialog>
 
 <script src="reader/dates.js"></script>
 <script src="secret.js"></script>
@@ -1510,13 +1524,16 @@ let secretMode = "", wantFinger = false;
 let secretSafe = false;
 const lookSecret = async () => { const i = await Secret.info(); secretSet = i.set; secretSafe = !!i.spare; secretMode = i.mode || ""; return i; };
 // No name, count or date is shown until it's unlocked.
-function secretTile() { const b = el("button", "board"), p = el("span", "pics n0"), l = el("i", "thumb lock"), i = el("span", "info"); l.append(icon("Lock")); p.append(l); i.append(el("b", "", "Secret board"), el("span", "soft", secretSet ? "Locked" : "Tap to see what this does")); b.append(p, i); b.id = "secretTile"; b.onclick = () => secretSet ? openSecret() : openSecretGuide(); return b; }
+function secretTile() { const b = el("button", "board"), p = el("span", "pics n0"), l = el("i", "thumb lock"), i = el("span", "info"); l.append(icon("Lock")); p.append(l); const fresh = !secretSet && !guideSeen(); if (fresh) b.classList.add("glow");
+  i.append(el("b", "", "Secret board"), el("span", "soft", secretSet ? "Locked" : fresh ? "Tap here to see how this works" : "Tap to see how this works")); b.append(p, i); b.id = "secretTile"; b.onclick = () => secretSet ? openSecret() : openSecretGuide(); return b; }
+const GUIDE = "noexpiro-secret-guide" + (Store.PREVIEW ? "-test" : "");
+const guideSeen = () => { try { return !!localStorage.getItem(GUIDE); } catch (e) { return true; } };
 // Until there is a Secret board, its tile opens this short guide.
-const openSecretGuide = () => openPage(() => [el("h1", "", "Secret board"), talk("wave", "A board only you can open."),
+const openSecretGuide = () => { try { localStorage.setItem(GUIDE, "1"); } catch (e) {} const t = $("secretTile"); if (t) { t.classList.remove("glow"); t.querySelector(".soft").textContent = "Tap to see how this works"; } openPage(() => [el("h1", "", "Secret board"), talk("wave", "A board only you can open."),
   put(el("ul", "guide pad"), el("li", "", "Names and photos are locked on this phone. Nobody else sees them, and they never go into a group."),
     el("li", "", DEVICE === "phone" && !IPHONE ? "It opens with a PIN you choose, or your fingerprint." : "It opens with a PIN you choose."),
     el("li", "", "Reminders still come. They say \"A secret item\", never its name.")),
-  put(el("div", "stack pad"), btn("Make my Secret board", () => openSecret(), "main"), btn("Skip", goBack, "quiet small"))]);
+  put(el("div", "stack pad"), btn("Make my Secret board", () => openSecret(), "main"), btn("Skip", goBack, "quiet small"))]); };
 function lockNow() {
   if (!Secret.isOpen()) return; Secret.lock(); setTimeout(showReset, 0); $("viewer").close(); $("viewerBody").replaceChildren();
   // Closed pages stay in memory until the next one opens, so names and photos are wiped here.
@@ -1752,7 +1769,7 @@ async function openFromGoogle(got) {
   let out, why; try { out = await Recover.back(got); } catch (e) { why = recoverWhy(e); if (e.why === "other-account") why += " No reset was started."; } await lookSecret().catch(() => {}); showReset();
   openPage(() => out && out.kind === "on" ? [el("h1", "", "Recovery is on"), talk("save", "If you forget your PIN, I can help."), el("p", "pad", "Remember which Google account you chose. Only that one works."), put(el("div", "stack"), btn("Done", goBack, "main"))]
     : out ? [el("h1", "", "Reset started"), alarm(`You can choose a new PIN from ${atTime(out.at)}. If you remember your PIN, just open the board, and this stops.`), put(el("div", "stack"), btn("Done", goBack, "main"))]
-    : [el("h1", "", "That didn't work"), alarm(why), put(el("div", "stack"), btn("Close", goBack, "main"))], { still: true });
+    : [el("h1", "", "That didn't work"), alarm(why), put(el("div", "stack"), btn("Back", goBack, "main"))], { still: true });
 }
 // A reset that was asked for is shown on every screen, so the owner notices one they didn't ask for.
 async function showReset() {
@@ -1865,89 +1882,133 @@ async function endWelcome() { welcoming = false; try { accept(await call("/api/s
 function welcome(awake) {
   welcoming = true; showView("First");
   const box = el("div", "first"), scene = btn("", null, "scene"), tree = el("span"), sheet = el("div", "sheet"), one = el("div"), two = el("div", "off"), wakeBtn = btn("Tap to wake me up", null, "main");
-  const offerSample = () => {
-    const go = btn("Show me", async () => {
-      go.disabled = true; go.textContent = "Setting up…"; note.textContent = "This can take up to a minute.";
-      const text = await readySample(); if (!two.isConnected) return;
-      if (text) { noSample(text); return; }
-      go.disabled = false; go.textContent = "Show me"; note.textContent = "";
-      sampleTour(result => { if (!two.isConnected) return; if (result === true) sampleSent(); else if (result) noSample(result); });
-    }, "main"), note = el("p", "soft", `Your ${DEVICE} will ask if I may send notifications.`);
-    two.replaceChildren(el("h1", "", "See how I remind you"), el("p", "pad", "Let's add a pretend item together. I'll remind you about it in 2 minutes, then remove it. It's never counted."), go, btn("Add my own packet", addFirst), note);
-  };
-  const noSample = text => two.replaceChildren(el("h1", "", "No sample this time"), el("p", "pad", text), btn("Add my first packet", addFirst, "main"));
-  const sampleSent = () => {
-    const s = items.find(i => i.sample), p = el("p", "pad", `${s ? nameOf(s) : "Your sample"}: the reminder comes at about ${say(Store.PREVIEW ? Date.now() + 120000 : push.test)}. ` + (Store.PREVIEW ? "This is a preview, so nothing is really sent." : "It arrives even if you close the app. Then I'll remove the sample."));
-    p.id = "sampleSay"; two.replaceChildren(el("h1", "", "It's on its way"), p, btn("Add my first packet", addFirst, "main"));
-  };
-  const begin2 = () => canSample() ? offerSample() : addFirst();
-  const addFirst = () => two.replaceChildren(el("h1", "", "Add your first packet"), iconBtn("Scan", "Scan", openScanner, "main"), ways());
-  scene.setAttribute("aria-label", "Wake the squirrel"); scene.append(tree); wakeBtn.id = "wake"; scene.id = "scene"; tree.id = "tree";
-  one.append(el("p", "soft", "This squirrel looks after your packets for you."), wakeBtn);
+  // 2. Squirro says hello.
+  const hello = () => two.replaceChildren(el("h1", "hello", "Hi, I'm Squirro from NoExpiro!"), el("p", "sub", "Tossed the box? Forgot the date? I'll remember for you before anything goes to waste."), btn("Next", afterHello, "main"));
   // On iPhone, Safari and the Home Screen app keep separate lists, so this has to come before the first packet.
-  if (IPHONE && !INSTALLED) {
+  const afterHello = () => {
+    if (!(IPHONE && !INSTALLED)) { addScreen(); return; }
     const steps = el("ul", "where"); steps.append(el("li", "", "1. Tap Share, the square with an arrow."), el("li", "", "2. Tap Add to Home Screen."), el("li", "", "3. Open me from there."));
-    two.append(el("h1", "", "First, keep me close"), steps, btn("Stay in Safari for now", () => { addFirst(); two.className = "in"; }));
-  } else begin2();
+    two.replaceChildren(el("h1", "", "First, keep me close"), steps, btn("Stay in Safari for now", addScreen));
+  };
+  // 3. Add a real item, or try the dummy.
+  const addScreen = () => {
+    const add = el("div", "addbox"), four = el("div", "four"); add.id = "addBox";
+    four.append(iconBtn("Scan", "Camera", openScanner), iconBtn("Photo", "Gallery", openPhoto), ...(CAN_SPEAK ? [iconBtn("Speak", "Voice", () => { packet = null; byHand(true); })] : []), iconBtn("Type", "Type", () => { packet = null; byHand(false); }));
+    add.append(el("b", "", "Add item"), four);
+    two.replaceChildren(el("h1", "", "Add it before you toss the box."), add, canSample() && !getAsk() ? btn("Try a quick dummy item", startDummy, "dummy") : el("span"));
+  };
+  // 4. The dummy item.
+  const startDummy = () => sampleTour(result => { if (!two.isConnected) return; if (result === true) sent(); else if (result) failed(result); });
+  const sent = () => {
+    const a = getAsk(), p = el("p", "pad", `"${a ? a.name : "Test"}": the reminder comes at about ${say(a ? a.at : Date.now() + 120000)}, in about 2 minutes.` + (Store.PREVIEW ? " This is a preview, so nothing is really sent." : ""));
+    p.id = "sampleSay"; two.replaceChildren(el("h1", "", "It's on its way"), p, btn("Let's Continue", addScreen, "main"));
+  };
+  const failed = text => two.replaceChildren(el("h1", "", "Let's fix the reminder"), el("p", "pad", text), btn("Try Again", startDummy, "main"), btn("Add a real item instead", addScreen));
+  scene.setAttribute("aria-label", "Wake the squirrel"); scene.append(tree); wakeBtn.id = "wake"; scene.id = "scene"; tree.id = "tree";
+  one.append(el("p", "soft", "Squirro is asleep on the home tree."), wakeBtn);
+  hello();
   sheet.append(one, two); box.append(btn("Skip", endWelcome, "quiet skip"), scene, sheet); $("viewFirst").replaceChildren(box);
-  const wake = sleepyTree(tree, () => { one.className = "off"; two.className = "in"; scene.append(el("span", "hi", "Hi, I'm Squirro from NoExpiro")); scene.setAttribute("aria-label", "The squirrel is awake"); try { sessionStorage.setItem("awake", "1"); } catch (e) {} });
+  const wake = sleepyTree(tree, () => { one.className = "off"; two.className = "in"; scene.append(el("span", "hi", "Hi!")); scene.setAttribute("aria-label", "Squirro is awake"); try { sessionStorage.setItem("awake", "1"); } catch (e) {} });
   scene.onclick = wakeBtn.onclick = wake; if (awake) { wake(); wake(); }
 }
-// ---- The sample reminder ----
-const canSample = () => Store.PREVIEW || CAN_PUSH && !(IPHONE && !INSTALLED) && Notification.permission !== "denied" && !push.sampled && !push.sample;
-// Asks for notifications before the guided sample. Gives "" when ready, or says in simple words why not.
-async function readySample() {
-  if (Store.PREVIEW) return "";
+// ---- The dummy item and its reminder ----
+const canSample = () => Store.PREVIEW || CAN_PUSH && !(IPHONE && !INSTALLED) && Notification.permission !== "denied" && !push.sample;
+// What is waiting for "Did the notification arrive?". It stays on this phone only.
+const ASK = "noexpiro-dummy-ask" + (Store.PREVIEW ? "-test" : "");
+const getAsk = () => { try { return JSON.parse(localStorage.getItem(ASK)); } catch (e) { return null; } };
+const setAsk = v => { try { if (v) localStorage.setItem(ASK, JSON.stringify(v)); else localStorage.removeItem(ASK); } catch (e) {} };
+// Asks for notifications (right after Save), saves the dummy and asks for its reminder in about 2 minutes. Gives "" when it's on its way, or says in simple words why not.
+async function armSample(name, date, board) {
+  if (Store.PREVIEW) { setAsk({ name, date, board, at: Date.now() + 120000 }); checkArrived(); return ""; }
   if (noteBusy) return WHY.server; noteBusy = true;
   try {
-    if (await Notification.requestPermission() !== "granted") return "That's fine. You can turn on notifications later in Settings.";
-    if (!push.on) await Remind.turnOn(); return "";
-  } catch (e) { return WHY[e.why] || WHY.server; }
-  finally { noteBusy = false; await readNote().catch(() => {}); }
+    if (await Notification.requestPermission() !== "granted") return BLOCKED;
+    if (!push.on) await Remind.turnOn();
+    accept(await call("/api/sample", { on: true, name, date, board }));
+    await Remind.sync({ test: true, sample: true }); await readNote().catch(() => {});
+    setAsk({ name, date, board, at: push.test || Date.now() + 120000 }); return "";
+  } catch (e) { try { accept(await call("/api/sample", { on: false })); } catch (x) {} return WHY[e.why] || WHY.server; }
+  finally { noteBusy = false; await readNote().catch(() => {}); if (push.test) checkNote(); checkArrived(); }
 }
-// Saves the sample the person typed and asks for its reminder in 2 minutes.
-async function armSample(name, date) {
-  if (Store.PREVIEW) return "";
-  try { accept(await call("/api/sample", { on: true, name, date })); await Remind.sync({ test: true, sample: true }); return ""; }
-  catch (e) { try { accept(await call("/api/sample", { on: false })); } catch (x) {} return WHY[e.why] || WHY.server; }
-  finally { await readNote().catch(() => {}); if (push.test) checkNote(); }
-}
-// The guided sample: the real save screen, with one box lit at a time.
+// The dummy on the real save screen, one box lit at a time.
 let tour = null;
+const tourSay = text => { const b = document.querySelector("#coach .bubble"); if (b) b.textContent = text; for (const x of document.querySelectorAll("#coach button")) x.disabled = true; };
 function sampleTour(done) {
-  openTyping(); conf.sample = true; tour = { at: 0, done };
+  openTyping(true); conf.sample = true; tour = { at: 0, done };
   const d = $("confirm"), coach = el("div", "coach"), field = id => $(id).closest(".field");
-  coach.id = "coach"; d.classList.add("tour"); d.append(coach);
+  coach.id = "coach"; d.classList.add("tour"); d.append(coach); $("cName").placeholder = "Test";
   const parts = [$("cBoxes"), field("cName"), field("cType"), $("cWhere"), field("cMemo"), field("cRemName"), $("cRemNext"), $("cYes"), $("cSay"), $("cMade"), $("cMore"), $("cCrop"), $("cAsk"), $("confirmProof")];
   const steps = [
-    [$("cBoxes"), "type", "Type any date after today. It's pretend, so any date works.", () => { const g = cPicker.read(); return g.error || (daysLeft(g.date) < 0 ? "Choose a date after today." : ""); }],
-    [field("cName"), "type", "Now give it a name, like Sample biscuit.", () => $("cName").value.trim() ? "" : "Type a name first."],
-    [field("cRemName"), "wave", "Here you choose when I remind you. For this sample, I'll remind you in 2 minutes.", () => ""],
-    [$("cYes"), "save", "Tap Save. You can close the app after that: the reminder still comes.", null]];
+    [null, "wave", "Let's try a dummy item together just to see how reminders work.", () => "", "Start"],
+    [field("cName"), "type", "Type Test as its name.", () => $("cName").value.trim() ? "" : "Type Test first."],
+    [$("cBoxes"), "type", "Now type any date after today.", () => { const g = cPicker.read(); return g.error || (daysLeft(g.date) < 0 ? "Choose a date after today." : ""); }],
+    [field("cType"), "next", "Pick any board.", () => $("cType").value === "secret" ? "Pick a board other than the Secret board." : ""],
+    [$("cYes"), "save", "Tap Save. Your phone will ask if I may send notifications. Then I'll remind you in about 2 minutes.", null]];
   const show = () => {
-    const [lit, pose, text, check] = steps[tour.at];
+    const [lit, pose, text, check, go] = steps[tour.at];
     for (const p of parts) { p.classList.toggle("dim", p !== lit); p.classList.toggle("lit", p === lit); p.inert = p !== lit; }
     const sq = el("span", "sq"), error = el("p", "error"); error.setAttribute("role", "alert"); squirrel(sq, pose);
-    const next = check && btn("Next", () => { const why = check(); if (why) { error.textContent = why; return; } tour.at++; show(); }, "main");
-    const prog = el("span", "soft", `${tour.at + 1} of ${steps.length}`);
+    const next = check && btn(go || "Next", () => { const why = check(); if (why) { error.textContent = why; return; } tour.at++; show(); }, "main");
+    const prog = el("span", "soft", tour.at ? `${tour.at} of ${steps.length - 1}` : "");
     coach.replaceChildren(...[put(el("div", "talk"), sq, el("p", "bubble", text)), error, put(el("div", "row"), prog, btn("Skip", () => endTour(null), "quiet small")), next].filter(Boolean));
-    lit.scrollIntoView({ block: "center" }); const input = lit.querySelector("input"); if (input && !input.value) input.focus();
+    if (lit) { lit.scrollIntoView({ block: "center" }); const input = lit.querySelector("input"); if (input && !input.value) input.focus(); } else d.scrollTop = 0;
   };
   show();
 }
 function endTour(result) {
   if (!tour) return;
   const t = tour, d = $("confirm"); tour = null;
-  d.classList.remove("tour"); if ($("coach")) $("coach").remove();
+  d.classList.remove("tour"); if ($("coach")) $("coach").remove(); $("cName").placeholder = "You can add this later";
   for (const e of d.querySelectorAll(".dim, .lit")) { e.classList.remove("dim", "lit"); e.inert = false; }
-  if (d.open) { d.close(); conf = null; packet = null; }
+  if (d.open) { conf = null; packet = null; d.close(); }
   t.done(result);
 }
 $("confirm").addEventListener("close", () => { if (tour) endTour(null); });
+// 5. "Did the notification arrive?", asked once its time has passed and the app is open again.
+let askTimer = null;
+function checkArrived() {
+  clearTimeout(askTimer); const a = getAsk(); if (!a) return;
+  const wait = a.at + 20000 - Date.now();
+  if (wait > 0) { askTimer = setTimeout(checkArrived, Math.min(wait, 60000)); return; }
+  if (document.hidden || document.querySelector("dialog[open]")) { askTimer = setTimeout(checkArrived, 3000); return; }
+  askArrived(a);
+}
+function askArrived(a) {
+  let d = $("arrived"); if (!d) { d = el("dialog", "arrive"); d.id = "arrived"; d.setAttribute("aria-labelledby", "arrivedTitle"); d.addEventListener("cancel", e => { e.preventDefault(); skip(); }); document.body.append(d); }
+  const draw = (pose, title, text, ...acts) => {
+    const sq = el("span", "sq big"), h = el("h2", "", title); h.id = "arrivedTitle"; squirrel(sq, pose);
+    d.replaceChildren(put(el("div", "row"), el("span"), btn("Skip", skip, "quiet small")), sq, h, text ? el("p", "", text) : null, put(el("div", "stack"), ...acts));
+    if (d.open) d.querySelector(".stack button").focus();
+  };
+  const finish = () => { setAsk(null); if (items.some(i => i.sample)) call("/api/sample", { on: false }).then(accept).catch(() => {}); };
+  const skip = () => { finish(); d.close(); };
+  const yes = () => { finish(); burst(); draw("save", "Yay! The test was successful.", "This is how we remind and save products before they expire.", btn("Continue", () => d.close(), "main")); };
+  const no = () => {
+    const why = Notification.permission !== "granted" ? BLOCKED : !push.on ? "Notifications are off in this app. Tap Try Again, and allow them when your phone asks."
+      : `Your ${DEVICE} may be holding notifications back. Open its Settings, tap Apps, then Chrome, then Notifications, and turn them on. Battery saver can also stop them, so turn it off for Chrome. Then tap Try Again.`;
+    if (items.some(i => i.sample)) call("/api/sample", { on: false }).then(accept).catch(() => {});
+    draw("next", "Let's fix it", why, btn("Try Again", again, "main"));
+  };
+  const again = async () => {
+    for (const x of d.querySelectorAll("button")) x.disabled = true;
+    const why = await armSample(a.name, a.date, a.board);
+    if (why) { draw("notfound", "Let's fix it", why, btn("Try Again", again, "main")); return; }
+    d.close(); toast("Sent again. It comes in about 2 minutes.");
+  };
+  draw("wave", "Did the notification arrive?", `I sent a reminder for "${a.name}" at about ${say(a.at)}.`, btn("Yes", yes, "main"), btn("No", no));
+  if (!d.open) d.showModal(); d.querySelector(".stack button").focus();
+}
+// The phone's back button and Back keep what was typed on the Type screen. It comes back the next time Type is opened.
+let draft = null;
+$("confirm").addEventListener("close", () => {
+  if (!conf || conf.item || conf.sample || conf.shots.length || !conf.typed) return;
+  const d = { at: Date.now(), name: $("cName").value, three: [$("cDay").value, $("cMonth").value, $("cYear").value], board: conf.boardChosen ? $("cType").value : null, memo: $("cMemo").value, rem: cRem.read(null).value || null };
+  draft = d.name.trim() || d.three.some(Boolean) || d.memo.trim() ? d : null;
+});
 async function dropSample() { try { accept(await call("/api/sample", { on: false })); if (pages.length) goBack(); } catch (e) { problem(e.message); } }
 // If its reminder never came, the sample still goes away.
 function tidySample() {
-  const s = items.find(i => i.sample); if (!s || Date.now() - s.sample < 10 * 60000) return;
+  const s = items.find(i => i.sample); if (!s || Date.now() - s.sample < 10 * 60000 || getAsk() && Date.now() - s.sample < 60 * 60000) return;
   call("/api/sample", { on: false }).then(state => { accept(state); toast("The sample reminder didn't arrive. See Notifications in Settings."); }).catch(() => {});
 }
 function step(n, pose, title, say, body, main) {
@@ -2036,7 +2097,13 @@ function openPhoto() { packet = null; squirrel($("photoWay").querySelector(".sq"
 $("photoTake").onclick = () => { $("snap").value = ""; $("snap").click(); };
 $("photoPick").onclick = () => { $("pick").value = ""; $("pick").click(); };
 // Type goes straight to the one screen where every packet is checked and saved.
-function openTyping() { packet = newPacket(); openConfirm({ item: null, shots: [], found: { ...NOTHING }, edit: true }); }
+function openTyping(fresh) {
+  packet = newPacket(); openConfirm({ item: null, shots: [], found: { ...NOTHING }, edit: true });
+  const d = draft; draft = null; if (fresh || !d || Date.now() - d.at > 30 * 60000) return;
+  $("cName").value = d.name; [$("cDay").value, $("cMonth").value, $("cYear").value] = d.three; $("cMemo").value = d.memo;
+  if (d.board !== null) { $("cType").value = d.board; conf.boardChosen = true; } if (d.rem) cRem.set(d.rem, null);
+  $("cThree").dispatchEvent(new Event("input")); guessBoard(); drawPicks(); toast("I kept what you typed.");
+}
 // Packets with only a made date: work the expiry out, then go back to that same screen.
 $("cOnlyMade").onclick = () => { typePicker.clear(); $("lastsN").value = ""; $("typeError").textContent = ""; squirrel($("typing").querySelector(".sq"), "type"); $("typing").showModal(); };
 $("typeForm").onsubmit = e => {
@@ -2574,7 +2641,7 @@ $("cSay").onclick = () => { changeDate(true); $("mic").click(); };
 async function finish(date) {
   if (conf.busy) return;
   const name = $("cName").value.trim(), board = $("cType").value, rem = cRem.read(date), reminders = rem.value, { shots, found } = conf;
-  if (conf.sample) { conf.busy = true; $("cYes").disabled = true; const why = await armSample(name, date); $("cYes").disabled = false; endTour(why || true); return; }
+  if (conf.sample) { conf.busy = true; $("cYes").disabled = true; tourSay("Setting up your reminder… This can take up to a minute."); const why = await armSample(name, date, board === "secret" ? "" : board); $("cYes").disabled = false; endTour(why || true); return; }
   if (rem.why) { $("cRem").scrollIntoView({ block: "center" }); return; }
   const memo = $("cMemo").value.trim(), corrected = conf.boardChosen && board !== suggestBoard(name);
   if (board === "secret") { if (!secretSet) { openSetupHere(); return; } await finishSecret(name, date, reminders, memo); return; }
@@ -2820,7 +2887,7 @@ for (const id of ["pick", "snap"]) $(id).onchange = () => { const f = [...$(id).
 document.addEventListener("visibilitychange", () => { if (document.hidden) stopScan(); else if ($("scanner").open && !scan) startCamera(); });
 
 // ---- Settings and new versions ----
-const APP_VERSION = "7, part 2";
+const APP_VERSION = "7, part A";
 $("voiceLine").textContent = `When you speak, ${IPHONE ? "Apple" : "Google"} turns your voice into words.`; $("voiceLine").hidden = !CAN_SPEAK;
 $("lastReport").onclick = () => openReport(true);
 $("startPreview").onclick = async () => { try { sessionStorage.removeItem("awake"); } catch (e) {} await Store.wipeTest(); location.href = location.pathname + "?preview=1"; };
@@ -2834,7 +2901,7 @@ $("checkUpdate").onclick = async () => {
   } catch (e) { $("updateText").textContent = "I couldn't check. Please try again when you have internet."; }
 };
 if ("serviceWorker" in navigator) navigator.serviceWorker.addEventListener("message", e => {
-  if (e.data && e.data.changed) { if ($("sampleSay") && !Store.PREVIEW) $("sampleSay").textContent = "It arrived! That's how I'll remind you."; refresh(); checkNote(); return; }
+  if (e.data && e.data.changed) { refresh(); checkNote(); checkArrived(); return; }
   if (!e.data || typeof e.data.open !== "string" || welcoming || Store.PREVIEW || document.querySelector("dialog[open]")) return;
   if (e.data.open && pages.length && pages.at(-1).id === e.data.open) return;
   loadGroups().catch(() => {}).then(() => { if (!openAny(e.data.open)) openTab("Home", true); });
@@ -2865,7 +2932,7 @@ async function begin() {
   if (invited && !Store.PREVIEW) { byInvite = true; const form = openJoin(invited); if (form) await Promise.race([form.asked.catch(() => {}), new Promise(y => setTimeout(y, 5000))]); }
   // A group page that is open looks for news now and then.
   setInterval(() => { if (!document.hidden && pages.some(p => p.group)) syncGroups(); }, 30000);
-  checkNote(); document.addEventListener("visibilitychange", () => { if (!document.hidden) { syncReminders(); checkNote(); } }); addEventListener("online", syncReminders);
+  checkNote(); checkArrived(); document.addEventListener("visibilitychange", () => { if (!document.hidden) { syncReminders(); checkNote(); checkArrived(); } }); addEventListener("online", syncReminders);
   if ((await call("/api/items")).items.some(i => i.gone === "deleted")) accept(await call("/api/purge"));
   setInterval(refresh, 30000);
   document.addEventListener("visibilitychange", refresh);

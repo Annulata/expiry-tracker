@@ -113,7 +113,7 @@ var Remind = (() => {
     else if (list.length) out.push({ title: `${list.length} items need a look`, body: list.slice(0, 5).map(words).join("\n") + (list.length > 5 ? `\nand ${list.length - 5} more` : ""), tag: "items-" + now, item: "" });
     // A real reminder that lands just before the test must not be mistaken for it.
     if (p.test && now >= p.test - (list.length ? 0 : 60000)) { p.test = 0; p.tested = now; const toy = p.sample && state.items.find(i => i.sample); 
-      if (p.sample) { p.sample = false; p.sampled = true; state.items = state.items.filter(i => !i.sample); p.touched = true; out.push({ title: toy ? words(toy) : "Your sample reminder", body: "This is how I'll remind you. The sample is now off your list.", tag: "sample", item: "" }); }
+      if (p.sample) { p.sample = false; p.sampled = true; state.items = state.items.filter(i => !i.sample); p.touched = true; out.push({ title: toy ? words(toy) : "Your dummy item", body: "This is how I'll remind you. Open NoExpiro to tell me it arrived.", tag: "sample", item: "" }); }
       else out.push({ title: "The test worked!", body: "Reminders can reach you here, even when the app is closed.", tag: "test", item: "" }); }
     // Browsers insist that every signal shows something.
     if (!out.length) out.push({ title: "Nothing to do", body: "A reminder was due, but it's no longer needed.", tag: "none", item: "" });

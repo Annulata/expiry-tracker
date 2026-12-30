@@ -105,13 +105,13 @@ const Store = (() => {
 
   // The onboarding sample: one pretend item that goes away after its reminder. It can't be marked used, so it is never counted.
   // Since Version 7 the person types the sample's name and date themselves, guided one box at a time.
-  const sample = ({ on, name, date }) => edit(state => {
+  const sample = ({ on, name, date, board }) => edit(state => {
     state.items = state.items.filter(i => !i.sample); if (!on) return;
     const d = new Date(); d.setDate(d.getDate() + 2);
     name = typeof name === "string" && name.trim() ? name.trim().slice(0, 80) : "Sample biscuit";
     if (date !== undefined && !validDate(date)) throw new Error("Could not save: date is not valid.");
     state.items.push({ id: "sample", name, type: "food", date: date || [d.getFullYear(), String(d.getMonth() + 1).padStart(2, "0"), String(d.getDate()).padStart(2, "0")].join("-"), checked: true, cant: false, gone: null, note: "", photos: [], needsReading: false, reading: null,
-      added: new Date().toISOString(), board: state.boards.some(b => b.id === "food") ? "food" : "", reminders: [], sample: Date.now() });
+      added: new Date().toISOString(), board: typeof board === "string" && state.boards.some(b => b.id === board) ? board : board === "" ? "" : state.boards.some(b => b.id === "food") ? "food" : "", reminders: [], sample: Date.now() });
   });
 
   // An item that moved to the Secret board leaves this list at once, with its photos.
