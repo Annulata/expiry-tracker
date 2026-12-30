@@ -255,6 +255,16 @@ button.small { font-size: .95rem; min-height: 44px; padding: 8px 10px; }
 .coach { position: sticky; bottom: calc(-20px - env(safe-area-inset-bottom)); z-index: 2; margin: 18px -20px calc(-20px - env(safe-area-inset-bottom)); padding: 14px 20px calc(16px + env(safe-area-inset-bottom)); background: var(--card); border-top: 1px solid var(--line); box-shadow: 0 -4px 14px rgb(0 0 0 / .12); }
 .coach .talk { margin: 0; } .coach .row { display: flex; align-items: center; justify-content: space-between; } .coach .main { width: 100%; margin-top: 6px; }
 .guide { display: grid; gap: 10px; padding-left: 20px; } .guide li { line-height: 1.45; }
+/* Version 7, part A1: first item guide */
+.sheet .count, .step .count, #scanStep { font-size: .9rem; color: var(--soft); margin: 0 0 4px; }
+.sheet .four { display: grid; grid-template-columns: repeat(auto-fit, minmax(70px, 1fr)); gap: 8px; margin-top: 10px; }
+.sheet .four .ic { flex-direction: column; gap: 4px; font-size: .95rem; padding: 10px 0; min-height: 68px; min-width: 0; }
+.step .row .count { margin: 0 10px; white-space: nowrap; }
+.firstcard { display: grid; gap: 4px; text-align: center; background: var(--card); border-radius: 14px; padding: 14px; margin: 14px 0; font-size: 1.05rem; }
+.firstcard b { font-size: 1.2rem; }
+.coach .stack, .coach > button:not(.main) { width: 100%; margin-top: 6px; }
+.coach { margin-left: calc(-1 * max(16px, calc(50vw - 324px))); margin-right: calc(-1 * max(16px, calc(50vw - 324px))); padding-left: max(16px, calc(50vw - 324px)); padding-right: max(16px, calc(50vw - 324px)); }
+#scanGuide { font-weight: 600; margin: 0 0 8px; }
 /* Version 7, part A: onboarding */
 .sheet .hello { margin-bottom: 6px; } .sheet .sub { font-size: .98rem; color: var(--soft); margin: 0 0 16px; line-height: 1.45; }
 .addbox { border: 2px solid var(--focus); border-radius: 14px; padding: 12px; margin: 6px 0 14px; box-shadow: 0 0 0 6px color-mix(in srgb, var(--focus) 16%, transparent); background: var(--card); }
@@ -580,14 +590,14 @@ const Join = (() => {
 </dialog>
 
 <dialog id="photoWay" class="full" aria-labelledby="photoTitle">
-  <div class="row"><h1 id="photoTitle">Photo</h1><button data-close>Close</button></div>
+  <div class="row"><h1 id="photoTitle">Photo</h1><button data-close>Back</button></div>
   <div class="talk"><span class="sq"></span><p class="bubble">Take one of the date side.</p></div>
   <div class="stack pad"><button class="main" id="photoTake">Take a photo</button><button id="photoPick">Choose from gallery</button></div>
 </dialog>
 
 <dialog id="typing" class="full" aria-labelledby="typeTitle">
   <form id="typeForm" novalidate>
-    <div class="row"><h1 id="typeTitle">Made date</h1><button type="button" data-close>Close</button></div>
+    <div class="row"><h1 id="typeTitle">Made date</h1><button type="button" data-close>Back</button></div>
     <div class="talk"><span class="sq"></span><p class="bubble" id="typeSay">When was it made, and how long does it last?</p></div>
     <fieldset class="pad"><legend>Made or packed date</legend><div class="three" id="typeThree"></div>
       <p class="soft note">Leave the day empty if only a month and year are printed.</p>
@@ -617,6 +627,7 @@ const Join = (() => {
 
 <dialog id="scanner" class="full" aria-labelledby="scanTitle">
   <div class="row"><h1 id="scanTitle">Scan</h1><button id="scanCancel">Back</button></div>
+  <div id="scanStep" hidden><p class="soft count">2 of 5</p><p id="scanGuide">Find the made (MFD) and expiry (EXP) dates. Hold them inside the box.</p></div>
   <div class="talk"><span class="sq" id="scanSquirrel"></span><p class="bubble" id="hint" role="status"></p></div>
   <div class="cam pad" id="cam"><video id="video" playsinline muted autoplay></video></div>
   <div class="tools" id="tools"><button id="zoomOut" aria-label="Zoom out">−</button><span id="zoomNow"></span><button id="zoomIn" aria-label="Zoom in">+</button><button id="torch" aria-pressed="false">Torch</button><button id="nextCam">Switch camera</button></div>
@@ -624,7 +635,8 @@ const Join = (() => {
   <div class="stack pad"><button class="main" id="capture">Capture</button><button id="useFound" hidden>Use what you found</button><button class="quiet" id="cantFind">It can't find the date</button></div>
   <div id="stuck" hidden><p id="stuckText"></p><div class="stack pad"><button id="tryAgain" class="main" hidden>Try the camera again</button>
     <button id="stuckSnap">Use my <span data-device></span>'s camera</button></div>
-    <div class="ways"><button id="stuckPhoto">Gallery</button><button id="stuckType">Type</button><button id="stuckSay">Speak</button></div></div>
+    <div class="ways"><button id="stuckPhoto">Gallery</button><button id="stuckType">Type</button><button id="stuckSay">Speak</button></div>
+    <div class="stack pad" id="gStuck" hidden><button class="main" id="gAgain">Try again</button><button id="gType">Type the date</button><button id="gOther">Pick another item</button></div></div>
 </dialog>
 <input type="file" id="pick" accept="image/*" multiple hidden>
 <input type="file" id="facePick" accept="image/*" hidden>
@@ -1878,92 +1890,100 @@ function showTip() {
   $("tip").hidden = !IPHONE || INSTALLED || !!items.length || welcoming;
   $("tip").textContent = "iPhone: before adding items, tap Share, then Add to Home Screen, and open it from there. Otherwise Safari may delete your list if you don't open this page for a while.";
 }
-async function endWelcome() { welcoming = false; try { accept(await call("/api/settings", { first: true })); } catch (e) { problem(e.message); } openTab("Home", true); showTip(); }
+async function endWelcome() { welcoming = false; guide = null; if (tour) { tour = null; clearTour(); } try { accept(await call("/api/settings", { first: true })); } catch (e) { problem(e.message); } openTab("Home", true); showTip(); }
+let guide = null;
 function welcome(awake) {
-  welcoming = true; showView("First");
+  welcoming = true; guide = { held: false }; showView("First");
   const box = el("div", "first"), scene = btn("", null, "scene"), tree = el("span"), sheet = el("div", "sheet"), one = el("div"), two = el("div", "off"), wakeBtn = btn("Tap to wake me up", null, "main");
-  // 2. Squirro says hello.
   const hello = () => two.replaceChildren(el("h1", "hello", "Hi, I'm Squirro from NoExpiro!"), el("p", "sub", "Tossed the box? Forgot the date? I'll remember for you before anything goes to waste."), btn("Next", afterHello, "main"));
   // On iPhone, Safari and the Home Screen app keep separate lists, so this has to come before the first packet.
   const afterHello = () => {
-    if (!(IPHONE && !INSTALLED)) { addScreen(); return; }
+    if (!(IPHONE && !INSTALLED)) { pickScreen(); return; }
     const steps = el("ul", "where"); steps.append(el("li", "", "1. Tap Share, the square with an arrow."), el("li", "", "2. Tap Add to Home Screen."), el("li", "", "3. Open me from there."));
-    two.replaceChildren(el("h1", "", "First, keep me close"), steps, btn("Stay in Safari for now", addScreen));
+    two.replaceChildren(el("h1", "", "First, keep me close"), steps, btn("Stay in Safari for now", pickScreen));
   };
-  // 3. Add a real item, or try the dummy.
-  const addScreen = () => {
-    const add = el("div", "addbox"), four = el("div", "four"); add.id = "addBox";
-    four.append(iconBtn("Scan", "Camera", openScanner), iconBtn("Photo", "Gallery", openPhoto), ...(CAN_SPEAK ? [iconBtn("Speak", "Voice", () => { packet = null; byHand(true); })] : []), iconBtn("Type", "Type", () => { packet = null; byHand(false); }));
-    add.append(el("b", "", "Add item"), four);
-    two.replaceChildren(el("h1", "", "Add it before you toss the box."), add, canSample() && !getAsk() ? btn("Try a quick dummy item", startDummy, "dummy") : el("span"));
-  };
-  // 4. The dummy item.
-  const startDummy = () => sampleTour(result => { if (!two.isConnected) return; if (result === true) sent(); else if (result) failed(result); });
-  const sent = () => {
-    const a = getAsk(), p = el("p", "pad", `"${a ? a.name : "Test"}": the reminder comes at about ${say(a ? a.at : Date.now() + 120000)}, in about 2 minutes.` + (Store.PREVIEW ? " This is a preview, so nothing is really sent." : ""));
-    p.id = "sampleSay"; two.replaceChildren(el("h1", "", "It's on its way"), p, btn("Let's Continue", addScreen, "main"));
-  };
-  const failed = text => two.replaceChildren(el("h1", "", "Let's fix the reminder"), el("p", "pad", text), btn("Try Again", startDummy, "main"), btn("Add a real item instead", addScreen));
   scene.setAttribute("aria-label", "Wake the squirrel"); scene.append(tree); wakeBtn.id = "wake"; scene.id = "scene"; tree.id = "tree";
   one.append(el("p", "soft", "Squirro is asleep on the home tree."), wakeBtn);
-  hello();
+  hello(); guide.two = two;
   sheet.append(one, two); box.append(btn("Skip", endWelcome, "quiet skip"), scene, sheet); $("viewFirst").replaceChildren(box);
   const wake = sleepyTree(tree, () => { one.className = "off"; two.className = "in"; scene.append(el("span", "hi", "Hi!")); scene.setAttribute("aria-label", "Squirro is awake"); try { sessionStorage.setItem("awake", "1"); } catch (e) {} });
   scene.onclick = wakeBtn.onclick = wake; if (awake) { wake(); wake(); }
 }
+// Step 1 of 5: pick up a packet. Back from the save screen comes here, with "Carry on" so nothing is lost.
+function pickScreen() {
+  const two = guide && guide.two; if (!two) return;
+  const held = tour && tour.held, ways = el("div", "four"); ways.id = "pickWays";
+  const fresh = () => { if (tour && tour.held) { const t = tour; tour = null; clearTour(); conf = null; if (packet) drop(packet.shots.filter(s => !s.ref)); packet = null; } };
+  ways.append(iconBtn("Photo", "Gallery", () => { fresh(); packet = null; $("pick").value = ""; $("pick").click(); }), ...(CAN_SPEAK ? [iconBtn("Speak", "Voice", () => { fresh(); packet = null; byHand(true); })] : []), iconBtn("Type", "Type", () => { fresh(); packet = null; byHand(false); }));
+  two.replaceChildren(el("p", "count", "1 of 5"), el("h1", "", "Let's save your first item!"), el("p", "sub", "Pick up any packet near you: food, medicine or a cream."),
+    ...(held ? [btn("Carry on with my item", resumeGuide, "main")] : []), iconBtn("Scan", "Scan it", () => { fresh(); openScanner(); }, held ? "" : "main"), ways);
+}
+function clearTour() {
+  const d = $("confirm"); d.classList.remove("tour"); if ($("coach")) $("coach").remove(); $("cName").placeholder = "You can add this later";
+  for (const e of d.querySelectorAll(".dim, .lit")) { e.classList.remove("dim", "lit"); e.inert = false; }
+}
+function pauseGuide() { if (!tour) return; tour.held = true; $("confirm").close(); pickScreen(); }
+function resumeGuide() { if (!tour) return; $("confirm").showModal(); tour.held = false; tourShow(); }
 // ---- The dummy item and its reminder ----
-const canSample = () => Store.PREVIEW || CAN_PUSH && !(IPHONE && !INSTALLED) && Notification.permission !== "denied" && !push.sample;
+const canTest = () => Store.PREVIEW || CAN_PUSH && !(IPHONE && !INSTALLED);
 // What is waiting for "Did the notification arrive?". It stays on this phone only.
 const ASK = "noexpiro-dummy-ask" + (Store.PREVIEW ? "-test" : "");
 const getAsk = () => { try { return JSON.parse(localStorage.getItem(ASK)); } catch (e) { return null; } };
 const setAsk = v => { try { if (v) localStorage.setItem(ASK, JSON.stringify(v)); else localStorage.removeItem(ASK); } catch (e) {} };
-// Asks for notifications (right after Save), saves the dummy and asks for its reminder in about 2 minutes. Gives "" when it's on its way, or says in simple words why not.
-async function armSample(name, date, board) {
-  if (Store.PREVIEW) { setAsk({ name, date, board, at: Date.now() + 120000 }); checkArrived(); return ""; }
+// Step 3 of 5: the real save screen, one box lit at a time.
+let tour = null;
+function firstTour() {
+  if (tour) { tour = null; clearTour(); }
+  tour = { at: 0, first: true, okOld: false, done: () => {} };
+  const d = $("confirm"), coach = el("div", "coach"); coach.id = "coach"; d.classList.add("tour"); d.append(coach); tourShow();
+}
+const tourParts = () => { const f = id => $(id).closest(".field"); return [$("confirmHeard"), $("loose"), $("cBoxes"), f("cName"), f("cType"), $("cWhere"), f("cMemo"), f("cRemName"), $("cRemNext"), $("cYes"), $("cSay"), $("cMade"), $("cMore"), $("cCrop"), $("cAsk")]; };
+function tourShow() {
+  if (!tour || tour.held || !$("coach")) return;
+  const d = $("confirm"), coach = $("coach"), f = id => $(id).closest(".field"), date = conf.date, old = date && daysLeft(date) < 0 && !tour.okOld;
+  const another = () => { const t = tour; tour = null; clearTour(); conf = null; d.close(); if (packet) drop(packet.shots.filter(s => !s.ref)); packet = null; pickScreen(); };
+  let lit = null, pose = "type", text = "", acts = [];
+  if (tour.at === 0) {
+    if (conf.edit) { lit = $("cBoxes"); text = old ? "" : "Type the expiry date from the packet."; acts = [["Next", () => { const g = cPicker.read(); if (g.error) return g.error; conf.date = g.date; }]]; }
+    else if (date) { lit = $("confirmHeard"); pose = "photo"; text = conf.found.made ? "Check both dates against the packet. Tap Change the date if one is wrong." : "Check the expiry date against the packet. Tap Change the date if it's wrong."; acts = [["Next", () => ""]]; }
+    else if (conf.found.loose.length) { lit = $("loose"); pose = "photo"; text = "Which of these is the expiry date? Tap it."; }
+    else { pose = "notfound"; text = "I couldn't read the date. Try again, type the date, or pick another item."; acts = [["Try again", () => { another(); openScanner(); return null; }], ["Type the date", () => { typeIt(); tourShow(); return null; }, ""], ["Pick another item", () => { another(); return null; }, ""]]; }
+    if (old && (date || conf.edit)) { pose = "notfound"; text = `This one expired on ${show(date)}. Better not to use it. Shall we pick another item?`; acts = [["Pick another item", () => { another(); return null; }], ["Save it anyway", () => { tour.okOld = true; }, "quiet small"]]; }
+  } else if (tour.at === 1) { lit = f("cName"); text = "Add the name."; acts = [["Next", () => $("cName").value.trim() ? "" : "Type a name first."]]; }
+  else if (tour.at === 2) { lit = f("cType"); pose = "next"; text = "Pick a board."; acts = [["Next", () => $("cType").value === "secret" ? "Pick a board other than the Secret board for now." : ""]]; }
+  else if (tour.at === 3) { lit = f("cRemName"); pose = "wave"; text = "Choose a reminder."; acts = [["Next", () => ""]]; }
+  else { lit = $("cYes"); pose = "save"; text = "Tap Save."; }
+  for (const p of tourParts()) { p.classList.toggle("dim", p !== lit); p.classList.toggle("lit", p === lit); p.inert = p !== lit; }
+  const sq = el("span", "sq"), error = el("p", "error"); error.setAttribute("role", "alert"); squirrel(sq, pose);
+  const buttons = acts.map(([label, check, cls]) => btn(label, () => {
+    const why = check(); if (why === null) return; if (why) { error.textContent = why; return; }
+    if (tour.at === 0 && conf.date && daysLeft(conf.date) < 0 && !tour.okOld) { tourShow(); return; }
+    tour.at++; tourShow();
+  }, cls === undefined ? "main" : cls));
+  coach.replaceChildren(put(el("div", "talk"), sq, el("p", "bubble", text)), error, put(el("div", "row"), el("span", "soft", "3 of 5"), btn("Skip", () => { tour = null; clearTour(); }, "quiet small")), ...buttons);
+  if (lit) {
+    const input = lit.querySelector("input"); if (input && !input.value) input.focus({ preventScroll: true });
+    lit.scrollIntoView({ block: "center" });
+    // Keep the whole lit box above the bubble, even on a small phone.
+    const r = lit.getBoundingClientRect(), top = coach.getBoundingClientRect().top - 8;
+    if (r.bottom > top) d.scrollTop += Math.min(r.bottom - top, r.top - 8);
+  } else d.scrollTop = 0;
+}
+function endTour() { if (!tour) return; tour = null; clearTour(); }
+$("confirm").addEventListener("close", () => { if (tour && !tour.held) endTour(); });
+$("confirm").addEventListener("cancel", e => { if (tour && !tour.held && welcoming) { e.preventDefault(); pauseGuide(); } });
+// Step 5 of 5: a test reminder, one tap. It is never an item and never counted.
+async function armTest() {
+  if (Store.PREVIEW) { setAsk({ test: true, at: Date.now() + 120000 }); checkArrived(); return ""; }
   if (noteBusy) return WHY.server; noteBusy = true;
   try {
     if (await Notification.requestPermission() !== "granted") return BLOCKED;
     if (!push.on) await Remind.turnOn();
-    accept(await call("/api/sample", { on: true, name, date, board }));
-    await Remind.sync({ test: true, sample: true }); await readNote().catch(() => {});
-    setAsk({ name, date, board, at: push.test || Date.now() + 120000 }); return "";
-  } catch (e) { try { accept(await call("/api/sample", { on: false })); } catch (x) {} return WHY[e.why] || WHY.server; }
+    await Remind.sync({ test: true }); await readNote().catch(() => {});
+    setAsk({ test: true, at: push.test || Date.now() + 120000 }); return "";
+  } catch (e) { return WHY[e.why] || WHY.server; }
   finally { noteBusy = false; await readNote().catch(() => {}); if (push.test) checkNote(); checkArrived(); }
 }
-// The dummy on the real save screen, one box lit at a time.
-let tour = null;
-const tourSay = text => { const b = document.querySelector("#coach .bubble"); if (b) b.textContent = text; for (const x of document.querySelectorAll("#coach button")) x.disabled = true; };
-function sampleTour(done) {
-  openTyping(true); conf.sample = true; tour = { at: 0, done };
-  const d = $("confirm"), coach = el("div", "coach"), field = id => $(id).closest(".field");
-  coach.id = "coach"; d.classList.add("tour"); d.append(coach); $("cName").placeholder = "Test";
-  const parts = [$("cBoxes"), field("cName"), field("cType"), $("cWhere"), field("cMemo"), field("cRemName"), $("cRemNext"), $("cYes"), $("cSay"), $("cMade"), $("cMore"), $("cCrop"), $("cAsk"), $("confirmProof")];
-  const steps = [
-    [null, "wave", "Let's try a dummy item together just to see how reminders work.", () => "", "Start"],
-    [field("cName"), "type", "Type Test as its name.", () => $("cName").value.trim() ? "" : "Type Test first."],
-    [$("cBoxes"), "type", "Now type any date after today.", () => { const g = cPicker.read(); return g.error || (daysLeft(g.date) < 0 ? "Choose a date after today." : ""); }],
-    [field("cType"), "next", "Pick any board.", () => $("cType").value === "secret" ? "Pick a board other than the Secret board." : ""],
-    [$("cYes"), "save", "Tap Save. Your phone will ask if I may send notifications. Then I'll remind you in about 2 minutes.", null]];
-  const show = () => {
-    const [lit, pose, text, check, go] = steps[tour.at];
-    for (const p of parts) { p.classList.toggle("dim", p !== lit); p.classList.toggle("lit", p === lit); p.inert = p !== lit; }
-    const sq = el("span", "sq"), error = el("p", "error"); error.setAttribute("role", "alert"); squirrel(sq, pose);
-    const next = check && btn(go || "Next", () => { const why = check(); if (why) { error.textContent = why; return; } tour.at++; show(); }, "main");
-    const prog = el("span", "soft", tour.at ? `${tour.at} of ${steps.length - 1}` : "");
-    coach.replaceChildren(...[put(el("div", "talk"), sq, el("p", "bubble", text)), error, put(el("div", "row"), prog, btn("Skip", () => endTour(null), "quiet small")), next].filter(Boolean));
-    if (lit) { lit.scrollIntoView({ block: "center" }); const input = lit.querySelector("input"); if (input && !input.value) input.focus(); } else d.scrollTop = 0;
-  };
-  show();
-}
-function endTour(result) {
-  if (!tour) return;
-  const t = tour, d = $("confirm"); tour = null;
-  d.classList.remove("tour"); if ($("coach")) $("coach").remove(); $("cName").placeholder = "You can add this later";
-  for (const e of d.querySelectorAll(".dim, .lit")) { e.classList.remove("dim", "lit"); e.inert = false; }
-  if (d.open) { conf = null; packet = null; d.close(); }
-  t.done(result);
-}
-$("confirm").addEventListener("close", () => { if (tour) endTour(null); });
 // 5. "Did the notification arrive?", asked once its time has passed and the app is open again.
 let askTimer = null;
 function checkArrived() {
@@ -1991,17 +2011,17 @@ function askArrived(a) {
   };
   const again = async () => {
     for (const x of d.querySelectorAll("button")) x.disabled = true;
-    const why = await armSample(a.name, a.date, a.board);
+    const why = await armTest();
     if (why) { draw("notfound", "Let's fix it", why, btn("Try Again", again, "main")); return; }
     d.close(); toast("Sent again. It comes in about 2 minutes.");
   };
-  draw("wave", "Did the notification arrive?", `I sent a reminder for "${a.name}" at about ${say(a.at)}.`, btn("Yes", yes, "main"), btn("No", no));
+  draw("wave", "Did the notification arrive?", a.test ? `I sent a test reminder at about ${say(a.at)}.` : `I sent a reminder for "${a.name}" at about ${say(a.at)}.`, btn("Yes", yes, "main"), btn("No", no));
   if (!d.open) d.showModal(); d.querySelector(".stack button").focus();
 }
 // The phone's back button and Back keep what was typed on the Type screen. It comes back the next time Type is opened.
 let draft = null;
 $("confirm").addEventListener("close", () => {
-  if (!conf || conf.item || conf.sample || conf.shots.length || !conf.typed) return;
+  if (!conf || conf.item || conf.sample || tour && tour.held || conf.shots.length || !conf.typed) return;
   const d = { at: Date.now(), name: $("cName").value, three: [$("cDay").value, $("cMonth").value, $("cYear").value], board: conf.boardChosen ? $("cType").value : null, memo: $("cMemo").value, rem: cRem.read(null).value || null };
   draft = d.name.trim() || d.three.some(Boolean) || d.memo.trim() ? d : null;
 });
@@ -2013,19 +2033,31 @@ function tidySample() {
 }
 function step(n, pose, title, say, body, main) {
   showView("First");
-  const s = el("div", "step"), top = el("div", "row"), bar = el("div", "prog"), fill = el("i"), sq = el("span", "sq big"), grow = el("div", "grow"); fill.style.width = n / 4 * 100 + "%"; bar.append(fill); bar.setAttribute("role", "progressbar"); bar.setAttribute("aria-label", `Step ${n} of 4`);
-  top.append(bar, btn("Skip", endWelcome, "quiet")); squirrel(sq, pose); s.append(top, sq, el("h1", "", title), el("p", "say", say), ...body, grow, put(el("div", "stack"), main)); $("viewFirst").replaceChildren(s); mainEl.scrollTop = 0;
+  const s = el("div", "step"), top = el("div", "row"), bar = el("div", "prog"), fill = el("i"), sq = el("span", "sq big"), grow = el("div", "grow"); fill.style.width = (n ? n / 5 : 1) * 100 + "%"; bar.append(fill); bar.setAttribute("role", "progressbar"); bar.setAttribute("aria-label", n ? `Step ${n} of 5` : "Almost done");
+  top.append(bar, n ? el("span", "soft count", `${n} of 5`) : el("span"), btn("Skip", endWelcome, "quiet")); squirrel(sq, pose); s.append(top, sq, el("h1", "", title), el("p", "say", say), ...body, grow, put(el("div", "stack"), main)); $("viewFirst").replaceChildren(s); mainEl.scrollTop = 0;
 }
-function afterFirst(date) {
-  const n = date ? daysLeft(date) : 0;
-  step(2, date ? "save" : "next", !date ? "Saved under \"Ask me\"" : n < 0 ? "Expired " + when(n) : when(n), date ? "Saved! I'll keep an eye on it." : "We can add the date later.", [], btn("Next", askWho, "main"));
+// Step 4 of 5: the first item is real and stays.
+function afterFirst(date, item) {
+  const n = date ? daysLeft(date) : 0, at = date && item && nextReminder(item.reminders, date), card = el("div", "firstcard");
+  card.append(el("b", "", item && item.name ? nameOf(item) : "Your item"), el("span", "", !date ? 'Saved under "Ask me"' : n < 0 ? "Expired " + when(n).toLowerCase() : when(n)), el("span", "soft", at ? "Next reminder: " + sayMoment(at) : "No reminder"));
+  step(4, "save", "Your first item is saved!", "I'll keep an eye on it.", [card], btn("Next", canTest() ? askTest : askWho, "main"));
 }
-const askWho = () => step(3, "", "Who is this for?", "You can change this in Settings.", [put(el("div", "two pad"), ...WHO.map(w => btn(w, async () => { if (await setWho(w)) keepClose(); })))], null);
+// Step 5 of 5.
+function askTest() {
+  const go = btn("Send a test", async () => {
+    go.disabled = true; go.textContent = "Setting up…"; note.textContent = "This can take up to a minute.";
+    const why = await armTest(); if (!go.isConnected) return;
+    if (why) { step(5, "notfound", "Let's fix it", why, [], put(el("div", "stack"), btn("Try Again", askTest, "main"), btn("Not now", askWho))); return; }
+    const a = getAsk(); step(5, "save", "It's on its way", `Your test reminder comes at about ${say(a ? a.at : Date.now() + 120000)}.` + (Store.PREVIEW ? " This is a preview, so nothing is really sent." : ""), [], btn("Let's Continue", askWho, "main"));
+  }, "main"), note = el("p", "soft", `Your ${DEVICE} will ask if I may send notifications.`);
+  step(5, "wave", "Want to see how a reminder looks?", "I'll send a test in about 2 minutes. It's not added to your list.", [note], put(el("div", "stack"), go, btn("Not now", askWho)));
+}
+const askWho = () => step(0, "", "Who is this for?", "You can change this in Settings.", [put(el("div", "two pad"), ...WHO.map(w => btn(w, async () => { if (await setWho(w)) keepClose(); })))], null);
 function keepClose() {
   const add = !IPHONE && !INSTALLED && /Android/.test(navigator.userAgent), store = `Your items and photos stay in this app, on this ${DEVICE}. Only items you put in a group are shared.`, body = [];
   if (add) { const u = el("ul", "where"), li = el("li"); li.append(el("b", "", "In Chrome: "), "tap ⋮, then Add to Home screen."); u.append(li); body.push(u, el("p", "soft", store)); }
   body.push(el("p", "warn pad", "Clearing the browser's data deletes them."));
-  step(4, "next", add ? "Keep me close" : "Where your items live", add ? "Add this app to your Home Screen." : store, body, btn("Done", endWelcome, "main"));
+  step(0, "next", add ? "Keep me close" : "Where your items live", add ? "Add this app to your Home Screen." : store, body, btn("Done", endWelcome, "main"));
 }
 
 // ---- Day / month / year boxes ----
@@ -2118,7 +2150,7 @@ $("typeForm").onsubmit = e => {
 // Every new item ends here.
 function saved(id, date, isNew) {
   const now = items.find(i => i.id === id);
-  if (welcoming) { afterFirst(date); return; }
+  if (welcoming) { afterFirst(date, now); return; }
   if (isNew && !(matches(now, $("search").value) && passes(filter, now))) clearFind();
   const at = date && nextReminder(now.reminders, date);
   toast(date ? `Saved. ${daysLeft(date) < 0 ? "Expired " : ""}${when(daysLeft(date))}.${at ? ` Next reminder: ${sayMoment(at)}` : " No reminder."}` : 'Saved under "Ask me"', null, date ? "save" : "next");
@@ -2419,6 +2451,7 @@ function openConfirm({ item, shots, found, given, edit }) {
   $("cMemo").value = item && item.memo || packet && packet.memo || "";
   $("cError").textContent = ""; cPicker.set(conf.date || ""); fillReminder(item); if (!item && packet && packet.rem) cRem.set(packet.rem, conf.date); useHeard(item); guessBoard(); fillWhere(item);
   drawConfirm(); $("confirm").showModal(); $("confirm").scrollTop = 0; if (edit && !conf.heard) cPicker.focus();
+  if (welcoming && guide && !item) firstTour();
 }
 // Fills the screen from what was said. Nothing is saved until Save is tapped.
 function useHeard(item) {
@@ -2483,7 +2516,7 @@ function drawConfirm() {
   $("cMade").hidden = !none || !found.period; $("cMade").className = wantsMade ? "main" : ""; $("cMore").hidden = !none || !!item; $("cCrop").hidden = !none || !shots.length;
   $("confirmActs").classList.toggle("sticky", !none);
   $("cMore").textContent = found.place ? `Take a photo of the ${found.place}` : "Take a photo of another side"; $("cMore").className = found.place && !wantsMade ? "main" : "";
-  drawLive();
+  drawLive(); if (tour && tour.at === 0) tourShow();
 }
 const monthOnly = date => `Only the month is printed, so I'm using its last day, ${lastDay(date).getDate()} ${show(date)}.`;
 // The parts that change while the date, board or reminder is being filled in.
@@ -2641,7 +2674,6 @@ $("cSay").onclick = () => { changeDate(true); $("mic").click(); };
 async function finish(date) {
   if (conf.busy) return;
   const name = $("cName").value.trim(), board = $("cType").value, rem = cRem.read(date), reminders = rem.value, { shots, found } = conf;
-  if (conf.sample) { conf.busy = true; $("cYes").disabled = true; tourSay("Setting up your reminder… This can take up to a minute."); const why = await armSample(name, date, board === "secret" ? "" : board); $("cYes").disabled = false; endTour(why || true); return; }
   if (rem.why) { $("cRem").scrollIntoView({ block: "center" }); return; }
   const memo = $("cMemo").value.trim(), corrected = conf.boardChosen && board !== suggestBoard(name);
   if (board === "secret") { if (!secretSet) { openSetupHere(); return; } await finishSecret(name, date, reminders, memo); return; }
@@ -2681,7 +2713,7 @@ $("cYes").onclick = () => {
 };
 $("cNo").onclick = typeIt;
 $("cAsk").onclick = () => finish(null);
-$("cCancel").onclick = () => { $("confirm").close(); if (packet) drop(packet.shots.filter(s => !s.ref)); packet = null; };
+$("cCancel").onclick = () => { if (tour && welcoming) { pauseGuide(); return; } $("confirm").close(); if (packet) drop(packet.shots.filter(s => !s.ref)); packet = null; };
 $("confirm").addEventListener("cancel", e => { if (conf && conf.busy) e.preventDefault(); });
 
 // ---- Live scanner ----
@@ -2693,7 +2725,8 @@ const STUCK_AFTER = 8000, CAMERA = "expiry-tracker-camera";
 let scan = null, wantCam = "";
 try { wantCam = localStorage.getItem(CAMERA) || ""; } catch (e) {}
 const hint = text => { if ($("hint").textContent !== text) $("hint").textContent = text; };
-function showStuck(text) { $("stuckText").textContent = text; $("stuck").hidden = false; $("cantFind").hidden = true; squirrel($("scanSquirrel"), "notfound"); }
+const GUIDE_HINT = "Find the made (MFD) and expiry (EXP) dates. Hold them inside the box.";
+function showStuck(text) { const g = !!guide; $("gStuck").hidden = !g; for (const e of $("stuck").querySelectorAll(":scope > .stack:not(#gStuck), :scope > .ways")) e.hidden = g; $("stuckText").textContent = text; $("stuck").hidden = false; $("cantFind").hidden = true; squirrel($("scanSquirrel"), "notfound"); }
 const CANT_FIND = "I can't find the date yet. Tap Capture, or use your phone's own camera, which often focuses better.".replace("phone", DEVICE);
 
 // ---- Scan report: what happened, in words that fit in a screenshot ----
@@ -2725,7 +2758,7 @@ async function openScanner(more) {
   if (!CAN_READ) { problem(TOO_OLD); return; }
   newReport("live scan");
   if (!$("scanner").open) $("scanner").showModal();
-  $("scanTitle").textContent = packet.shots.length ? "Another side" : "Scan"; squirrel($("scanSquirrel"), "scan");
+  $("scanTitle").textContent = packet.shots.length ? "Another side" : guide ? "Scan it" : "Scan"; $("scanStep").hidden = !guide; squirrel($("scanSquirrel"), "scan"); if (guide) hint(GUIDE_HINT);
   await startCamera();
 }
 async function startCamera() {
@@ -2748,7 +2781,7 @@ async function startCamera() {
     // The person can capture straight away, even while the text reader is still loading.
     $("capture").disabled = false; s.started = performance.now(); s.timer = setInterval(() => tick(s), 150);
     s.reader = false;
-    downloadReader(n => { if (scan === s) hint(`Getting the text reader, first time only (28 MB): ${n}%`); }).then(() => ask({})).then(a => { s.reader = true; report.threads = a.threads; if (scan === s) { s.started = performance.now(); hint("Find EXP, Expiry or Best before. Hold it in the frame."); } },
+    downloadReader(n => { if (scan === s) hint(`Getting the text reader, first time only (28 MB): ${n}%`); }).then(() => ask({})).then(a => { s.reader = true; report.threads = a.threads; if (scan === s) { s.started = performance.now(); hint(guide ? GUIDE_HINT : "Find EXP, Expiry or Best before. Hold it in the frame."); } },
       e => { if (scan === s && !stopped(e)) { report.error = e.message; hint("The text reader could not start"); $("tryAgain").hidden = false; showStuck(e.message); } });
   } catch (e) {
     if (camera) camera.then(c => c.getTracks().forEach(t => t.stop()), () => {});
@@ -2875,6 +2908,7 @@ function byHand(speak) {
 $("cantFind").onclick = () => showStuck(CANT_FIND);
 $("scan").onclick = openScanner;
 $("tryAgain").onclick = startCamera;
+$("gAgain").onclick = startCamera; $("gType").onclick = () => byHand(false); $("gOther").onclick = () => { closeScanner(); packet = null; pickScreen(); };
 $("scanCancel").onclick = () => { const had = packet && packet.shots.length && packet.looks.length && $("scanTitle").textContent === "Another side"; closeScanner(); if (had) showPacket(packet); else packet = null; };
 $("scanner").addEventListener("cancel", () => stopScan());
 $("useFound").onclick = () => { closeScanner(); showPacket(packet); };
@@ -2887,7 +2921,7 @@ for (const id of ["pick", "snap"]) $(id).onchange = () => { const f = [...$(id).
 document.addEventListener("visibilitychange", () => { if (document.hidden) stopScan(); else if ($("scanner").open && !scan) startCamera(); });
 
 // ---- Settings and new versions ----
-const APP_VERSION = "7, part A";
+const APP_VERSION = "7, part A1";
 $("voiceLine").textContent = `When you speak, ${IPHONE ? "Apple" : "Google"} turns your voice into words.`; $("voiceLine").hidden = !CAN_SPEAK;
 $("lastReport").onclick = () => openReport(true);
 $("startPreview").onclick = async () => { try { sessionStorage.removeItem("awake"); } catch (e) {} await Store.wipeTest(); location.href = location.pathname + "?preview=1"; };
