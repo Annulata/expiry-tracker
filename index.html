@@ -258,7 +258,8 @@ button.small { font-size: .95rem; min-height: 44px; padding: 8px 10px; }
 /* Version 7, part A2: share and feedback */
 dialog.pop { max-width: 400px; } dialog.pop .sq.big { display: block; margin: 0 auto; } dialog.pop h2 { text-align: center; margin: 6px 0 8px; } dialog.pop > p:not(.note):not(.error) { text-align: center; line-height: 1.45; }
 dialog.pop textarea { width: 100%; box-sizing: border-box; font: inherit; padding: 10px; border-radius: 10px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); resize: vertical; margin-top: 4px; }
-dialog.pop .stack { margin-top: 12px; } dialog.pop .picks { margin-bottom: 10px; } dialog.pop label { font-weight: 600; }
+dialog.pop .stack { margin-top: 12px; } dialog.pop .picks { margin-bottom: 10px; } dialog.pop label { display: block; font-weight: 600; margin-top: 12px; }
+@media (max-height: 700px) { dialog.pop textarea { height: 6.5em; } dialog.pop .sq.big { width: 72px; height: 72px; } }
 .sharebanner { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px; margin: 8px 0 12px; }
 .sharebanner p { margin: 0 0 8px; } .sharebanner .row { display: flex; justify-content: space-between; align-items: center; } .sharebanner .quiet { font-size: 1.4rem; min-width: 44px; min-height: 44px; }
 /* Version 7, part A1: first item guide */
