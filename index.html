@@ -12,25 +12,25 @@
 <link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png">
 <title>NoExpiro</title>
 <style>
-:root {
+:root, .preview {
   --sign: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 4l9 16H3zM12 10v4.500M12 17.200h.01'/%3E%3C/svg%3E");
   color-scheme: light;
   --bg: #eef2f3; --card: #ffffff; --ink: #17262b; --soft: #52646a; --line: #cfd9dc; --edge: #7d8f95; --tag: #e7edef; --heard: #e4f1f3;
   --main: #0b5563; --on-main: #ffffff; --link: #0b5563; --focus: #1d8197;
   --red: #a8201a; --red-fill: #a8201a; --red-bg: #fbe6e4; --amber: #7a4b00; --amber-bg: #ffedc7; --amber-line: #c98a1b;
 }
-:root[data-warm=on] {
+:root[data-warm=on], .preview[data-warm=on] {
   --bg: #f6ecd9; --card: #fffaf0; --ink: #33261a; --soft: #6a5642; --line: #e0cfb3; --edge: #95806a; --tag: #f0e3cb; --heard: #f3e6cd;
   --main: #6b4423; --on-main: #fffaf0; --link: #6b4423; --focus: #a8682c;
   --amber: #704300; --amber-bg: #ffe2a8;
 }
-:root[data-theme=dark] {
+:root[data-theme=dark], .preview[data-theme=dark] {
   color-scheme: dark;
   --bg: #0f181b; --card: #19262a; --ink: #e8eff1; --soft: #a9babf; --line: #35474d; --edge: #758a91; --tag: #28393f; --heard: #20363c;
   --main: #8fd0de; --on-main: #08252c; --link: #8fd0de; --focus: #8fd0de;
   --red: #ffa79e; --red-fill: #b3302a; --red-bg: #45201e; --amber: #ffd58a; --amber-bg: #443211; --amber-line: #c98a1b;
 }
-:root[data-theme=dark][data-warm=on] {
+:root[data-theme=dark][data-warm=on], .preview[data-theme=dark][data-warm=on] {
   --bg: #1a130e; --card: #271d16; --ink: #f3e8d8; --soft: #c9b59d; --line: #4a3a2d; --edge: #917b66; --tag: #3a2c21; --heard: #3d2e20;
   --main: #ecc18c; --on-main: #2e1c0c; --link: #ecc18c; --focus: #ecc18c;
   --amber: #ffd58a; --amber-bg: #4d3510;
@@ -339,17 +339,42 @@ body.welcoming main { padding: 0; } body.welcoming #bar, body.welcoming #tabs { 
 #viewPage h1:focus { outline: none; }
 .menu p { padding: 12px; }
 /* Four fabrics, drawn for this app. Only the background changes; cards and buttons stay as they are, so words stay easy to read. */
-:root[data-fabric=acorn], .swatch[data-fabric=acorn] { --bg: #fbe9e1; --pat: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120' fill='%23f3d3c4'%3E%3Cg%3E%3Cpath d='M20 30c0-8 6-12 13-12s13 4 13 12z'/%3E%3Cpath d='M22 33h22c0 10-5 16-11 20-6-4-11-10-11-20z'/%3E%3Cpath d='M31 12h4v7h-4z'/%3E%3C/g%3E%3Cg transform='rotate(24 90 85) translate(57 52)'%3E%3Cpath d='M20 30c0-8 6-12 13-12s13 4 13 12z'/%3E%3Cpath d='M22 33h22c0 10-5 16-11 20-6-4-11-10-11-20z'/%3E%3Cpath d='M31 12h4v7h-4z'/%3E%3C/g%3E%3Ccircle cx='92' cy='26' r='4'/%3E%3Ccircle cx='28' cy='90' r='4'/%3E%3C/svg%3E"); }
-:root[data-theme=dark][data-fabric=acorn], :root[data-theme=dark] .swatch[data-fabric=acorn] { --bg: #221714; --pat: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120' fill='%2333231d'%3E%3Cg%3E%3Cpath d='M20 30c0-8 6-12 13-12s13 4 13 12z'/%3E%3Cpath d='M22 33h22c0 10-5 16-11 20-6-4-11-10-11-20z'/%3E%3Cpath d='M31 12h4v7h-4z'/%3E%3C/g%3E%3Cg transform='rotate(24 90 85) translate(57 52)'%3E%3Cpath d='M20 30c0-8 6-12 13-12s13 4 13 12z'/%3E%3Cpath d='M22 33h22c0 10-5 16-11 20-6-4-11-10-11-20z'/%3E%3Cpath d='M31 12h4v7h-4z'/%3E%3C/g%3E%3Ccircle cx='92' cy='26' r='4'/%3E%3Ccircle cx='28' cy='90' r='4'/%3E%3C/svg%3E"); }
-:root[data-fabric=leaf], .swatch[data-fabric=leaf] { --bg: #e3f3e8; --pat: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120' fill='%23c8e4d2'%3E%3Cpath d='M14 50C14 28 28 14 50 14c0 22-14 36-36 36z'/%3E%3Cpath d='M70 72c22 0 36 14 36 36-22 0-36-14-36-36z'/%3E%3Cpath d='M82 20c12 0 20 8 20 20-12 0-20-8-20-20zM38 80c0 12-8 20-20 20 0-12 8-20 20-20z'/%3E%3C/svg%3E"); }
-:root[data-theme=dark][data-fabric=leaf], :root[data-theme=dark] .swatch[data-fabric=leaf] { --bg: #11201a; --pat: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120' fill='%231d3228'%3E%3Cpath d='M14 50C14 28 28 14 50 14c0 22-14 36-36 36z'/%3E%3Cpath d='M70 72c22 0 36 14 36 36-22 0-36-14-36-36z'/%3E%3Cpath d='M82 20c12 0 20 8 20 20-12 0-20-8-20-20zM38 80c0 12-8 20-20 20 0-12 8-20 20-20z'/%3E%3C/svg%3E"); }
-:root[data-fabric=cloud], .swatch[data-fabric=cloud] { --bg: #e2effa; --pat: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120' fill='%23c6def3'%3E%3Cpath d='M20 46a10 10 0 0 1 2-20 15 15 0 0 1 28-3 12 12 0 0 1 4 23z'/%3E%3Cpath d='M72 104a9 9 0 0 1 2-18 13 13 0 0 1 24-3 11 11 0 0 1 3 21z'/%3E%3Ccircle cx='92' cy='34' r='4'/%3E%3Ccircle cx='30' cy='88' r='4'/%3E%3Ccircle cx='42' cy='76' r='2.5'/%3E%3C/svg%3E"); }
-:root[data-theme=dark][data-fabric=cloud], :root[data-theme=dark] .swatch[data-fabric=cloud] { --bg: #111d2a; --pat: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120' fill='%231c2e41'%3E%3Cpath d='M20 46a10 10 0 0 1 2-20 15 15 0 0 1 28-3 12 12 0 0 1 4 23z'/%3E%3Cpath d='M72 104a9 9 0 0 1 2-18 13 13 0 0 1 24-3 11 11 0 0 1 3 21z'/%3E%3Ccircle cx='92' cy='34' r='4'/%3E%3Ccircle cx='30' cy='88' r='4'/%3E%3Ccircle cx='42' cy='76' r='2.5'/%3E%3C/svg%3E"); }
-:root[data-fabric=petal], .swatch[data-fabric=petal] { --bg: #f0e9f9; --pat: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120' fill='%23ddd0f1'%3E%3Cg%3E%3Ccircle cx='32' cy='20' r='9'/%3E%3Ccircle cx='44' cy='30' r='9'/%3E%3Ccircle cx='39' cy='44' r='9'/%3E%3Ccircle cx='25' cy='44' r='9'/%3E%3Ccircle cx='20' cy='30' r='9'/%3E%3C/g%3E%3Cg%3E%3Ccircle cx='88' cy='78' r='7'/%3E%3Ccircle cx='98' cy='86' r='7'/%3E%3Ccircle cx='94' cy='97' r='7'/%3E%3Ccircle cx='82' cy='97' r='7'/%3E%3Ccircle cx='78' cy='86' r='7'/%3E%3C/g%3E%3Ccircle cx='92' cy='28' r='3.5'/%3E%3Ccircle cx='28' cy='90' r='3.5'/%3E%3C/svg%3E"); }
-:root[data-theme=dark][data-fabric=petal], :root[data-theme=dark] .swatch[data-fabric=petal] { --bg: #1c1828; --pat: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120' fill='%232c2540'%3E%3Cg%3E%3Ccircle cx='32' cy='20' r='9'/%3E%3Ccircle cx='44' cy='30' r='9'/%3E%3Ccircle cx='39' cy='44' r='9'/%3E%3Ccircle cx='25' cy='44' r='9'/%3E%3Ccircle cx='20' cy='30' r='9'/%3E%3C/g%3E%3Cg%3E%3Ccircle cx='88' cy='78' r='7'/%3E%3Ccircle cx='98' cy='86' r='7'/%3E%3Ccircle cx='94' cy='97' r='7'/%3E%3Ccircle cx='82' cy='97' r='7'/%3E%3Ccircle cx='78' cy='86' r='7'/%3E%3C/g%3E%3Ccircle cx='92' cy='28' r='3.5'/%3E%3Ccircle cx='28' cy='90' r='3.5'/%3E%3C/svg%3E"); }
+:root[data-fabric=acorn], .swatch[data-fabric=acorn], .preview[data-fabric=acorn] { --bg: #fbe9e1; --pat: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120' fill='%23f3d3c4'%3E%3Cg%3E%3Cpath d='M20 30c0-8 6-12 13-12s13 4 13 12z'/%3E%3Cpath d='M22 33h22c0 10-5 16-11 20-6-4-11-10-11-20z'/%3E%3Cpath d='M31 12h4v7h-4z'/%3E%3C/g%3E%3Cg transform='rotate(24 90 85) translate(57 52)'%3E%3Cpath d='M20 30c0-8 6-12 13-12s13 4 13 12z'/%3E%3Cpath d='M22 33h22c0 10-5 16-11 20-6-4-11-10-11-20z'/%3E%3Cpath d='M31 12h4v7h-4z'/%3E%3C/g%3E%3Ccircle cx='92' cy='26' r='4'/%3E%3Ccircle cx='28' cy='90' r='4'/%3E%3C/svg%3E"); }
+:root[data-theme=dark][data-fabric=acorn], :root[data-theme=dark] .swatch[data-fabric=acorn], .preview[data-theme=dark][data-fabric=acorn] { --bg: #221714; --pat: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120' fill='%2333231d'%3E%3Cg%3E%3Cpath d='M20 30c0-8 6-12 13-12s13 4 13 12z'/%3E%3Cpath d='M22 33h22c0 10-5 16-11 20-6-4-11-10-11-20z'/%3E%3Cpath d='M31 12h4v7h-4z'/%3E%3C/g%3E%3Cg transform='rotate(24 90 85) translate(57 52)'%3E%3Cpath d='M20 30c0-8 6-12 13-12s13 4 13 12z'/%3E%3Cpath d='M22 33h22c0 10-5 16-11 20-6-4-11-10-11-20z'/%3E%3Cpath d='M31 12h4v7h-4z'/%3E%3C/g%3E%3Ccircle cx='92' cy='26' r='4'/%3E%3Ccircle cx='28' cy='90' r='4'/%3E%3C/svg%3E"); }
+:root[data-fabric=leaf], .swatch[data-fabric=leaf], .preview[data-fabric=leaf] { --bg: #e3f3e8; --pat: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120' fill='%23c8e4d2'%3E%3Cpath d='M14 50C14 28 28 14 50 14c0 22-14 36-36 36z'/%3E%3Cpath d='M70 72c22 0 36 14 36 36-22 0-36-14-36-36z'/%3E%3Cpath d='M82 20c12 0 20 8 20 20-12 0-20-8-20-20zM38 80c0 12-8 20-20 20 0-12 8-20 20-20z'/%3E%3C/svg%3E"); }
+:root[data-theme=dark][data-fabric=leaf], :root[data-theme=dark] .swatch[data-fabric=leaf], .preview[data-theme=dark][data-fabric=leaf] { --bg: #11201a; --pat: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120' fill='%231d3228'%3E%3Cpath d='M14 50C14 28 28 14 50 14c0 22-14 36-36 36z'/%3E%3Cpath d='M70 72c22 0 36 14 36 36-22 0-36-14-36-36z'/%3E%3Cpath d='M82 20c12 0 20 8 20 20-12 0-20-8-20-20zM38 80c0 12-8 20-20 20 0-12 8-20 20-20z'/%3E%3C/svg%3E"); }
+:root[data-fabric=cloud], .swatch[data-fabric=cloud], .preview[data-fabric=cloud] { --bg: #e2effa; --pat: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120' fill='%23c6def3'%3E%3Cpath d='M20 46a10 10 0 0 1 2-20 15 15 0 0 1 28-3 12 12 0 0 1 4 23z'/%3E%3Cpath d='M72 104a9 9 0 0 1 2-18 13 13 0 0 1 24-3 11 11 0 0 1 3 21z'/%3E%3Ccircle cx='92' cy='34' r='4'/%3E%3Ccircle cx='30' cy='88' r='4'/%3E%3Ccircle cx='42' cy='76' r='2.5'/%3E%3C/svg%3E"); }
+:root[data-theme=dark][data-fabric=cloud], :root[data-theme=dark] .swatch[data-fabric=cloud], .preview[data-theme=dark][data-fabric=cloud] { --bg: #111d2a; --pat: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120' fill='%231c2e41'%3E%3Cpath d='M20 46a10 10 0 0 1 2-20 15 15 0 0 1 28-3 12 12 0 0 1 4 23z'/%3E%3Cpath d='M72 104a9 9 0 0 1 2-18 13 13 0 0 1 24-3 11 11 0 0 1 3 21z'/%3E%3Ccircle cx='92' cy='34' r='4'/%3E%3Ccircle cx='30' cy='88' r='4'/%3E%3Ccircle cx='42' cy='76' r='2.5'/%3E%3C/svg%3E"); }
+:root[data-fabric=petal], .swatch[data-fabric=petal], .preview[data-fabric=petal] { --bg: #f0e9f9; --pat: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120' fill='%23ddd0f1'%3E%3Cg%3E%3Ccircle cx='32' cy='20' r='9'/%3E%3Ccircle cx='44' cy='30' r='9'/%3E%3Ccircle cx='39' cy='44' r='9'/%3E%3Ccircle cx='25' cy='44' r='9'/%3E%3Ccircle cx='20' cy='30' r='9'/%3E%3C/g%3E%3Cg%3E%3Ccircle cx='88' cy='78' r='7'/%3E%3Ccircle cx='98' cy='86' r='7'/%3E%3Ccircle cx='94' cy='97' r='7'/%3E%3Ccircle cx='82' cy='97' r='7'/%3E%3Ccircle cx='78' cy='86' r='7'/%3E%3C/g%3E%3Ccircle cx='92' cy='28' r='3.5'/%3E%3Ccircle cx='28' cy='90' r='3.5'/%3E%3C/svg%3E"); }
+:root[data-theme=dark][data-fabric=petal], :root[data-theme=dark] .swatch[data-fabric=petal], .preview[data-theme=dark][data-fabric=petal] { --bg: #1c1828; --pat: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120' fill='%232c2540'%3E%3Cg%3E%3Ccircle cx='32' cy='20' r='9'/%3E%3Ccircle cx='44' cy='30' r='9'/%3E%3Ccircle cx='39' cy='44' r='9'/%3E%3Ccircle cx='25' cy='44' r='9'/%3E%3Ccircle cx='20' cy='30' r='9'/%3E%3C/g%3E%3Cg%3E%3Ccircle cx='88' cy='78' r='7'/%3E%3Ccircle cx='98' cy='86' r='7'/%3E%3Ccircle cx='94' cy='97' r='7'/%3E%3Ccircle cx='82' cy='97' r='7'/%3E%3Ccircle cx='78' cy='86' r='7'/%3E%3C/g%3E%3Ccircle cx='92' cy='28' r='3.5'/%3E%3Ccircle cx='28' cy='90' r='3.5'/%3E%3C/svg%3E"); }
 :root[data-theme=light][data-fabric]:not([data-fabric=""]) { --soft: #42545a; }
 :root[data-theme=light][data-warm=on][data-fabric]:not([data-fabric=""]) { --soft: #59452f; }
+/* Version 7, part C: five colour palettes. They change buttons and links; cards stay plain so words stay easy to read. Warm keeps its own browns. */
+:root[data-palette=maple]:not([data-warm=on]), .preview[data-palette=maple]:not([data-warm=on]) { --main: #a8431a; --link: #a8431a; --focus: #e2652f; --heard: #fbe9de; }
+:root[data-theme=dark][data-palette=maple]:not([data-warm=on]), .preview[data-theme=dark][data-palette=maple]:not([data-warm=on]) { --main: #f5a77a; --on-main: #2b1206; --link: #f5a77a; --focus: #f5a77a; --heard: #3a2418; }
+:root[data-palette=forest]:not([data-warm=on]), .preview[data-palette=forest]:not([data-warm=on]) { --main: #2e6b3f; --link: #2e6b3f; --focus: #3f8f55; --heard: #e2f1e6; }
+:root[data-theme=dark][data-palette=forest]:not([data-warm=on]), .preview[data-theme=dark][data-palette=forest]:not([data-warm=on]) { --main: #9fd4a8; --on-main: #0d2614; --link: #9fd4a8; --focus: #9fd4a8; --heard: #1c3324; }
+:root[data-palette=berry]:not([data-warm=on]), .preview[data-palette=berry]:not([data-warm=on]) { --main: #8a3a6e; --link: #8a3a6e; --focus: #b0528f; --heard: #f6e6f1; }
+:root[data-theme=dark][data-palette=berry]:not([data-warm=on]), .preview[data-theme=dark][data-palette=berry]:not([data-warm=on]) { --main: #e8a9d4; --on-main: #2c0d22; --link: #e8a9d4; --focus: #e8a9d4; --heard: #36202f; }
+:root[data-palette=ocean]:not([data-warm=on]), .preview[data-palette=ocean]:not([data-warm=on]) { --main: #1f5a96; --link: #1f5a96; --focus: #3a7cc0; --heard: #e3eefa; }
+:root[data-theme=dark][data-palette=ocean]:not([data-warm=on]), .preview[data-theme=dark][data-palette=ocean]:not([data-warm=on]) { --main: #9cc6f0; --on-main: #0b2238; --link: #9cc6f0; --focus: #9cc6f0; --heard: #1b2d40; }
 body { background-image: var(--pat, none); background-size: 120px 120px; }
+/* Your own photo, under a soft layer so words stay easy to read. It stays on this phone. */
+:root[data-fabric=photo], .preview[data-fabric=photo] { --pat: none; --veil: rgba(238,242,243,.8); }
+:root[data-fabric=photo][data-warm=on], .preview[data-fabric=photo][data-warm=on] { --veil: rgba(246,236,217,.8); }
+:root[data-theme=dark][data-fabric=photo], .preview[data-theme=dark][data-fabric=photo] { --veil: rgba(15,24,27,.82); }
+:root[data-theme=dark][data-warm=on][data-fabric=photo], .preview[data-theme=dark][data-warm=on][data-fabric=photo] { --veil: rgba(26,19,14,.82); }
+:root[data-fabric=photo] body::before { content: ""; position: fixed; inset: 0; z-index: -1; background: linear-gradient(var(--veil), var(--veil)), var(--photo, none) center / cover no-repeat; }
+.preview { --pat: none; border: 1px solid var(--line); border-radius: 14px; padding: 12px; margin: 12px 0; color: var(--ink); background: var(--bg) var(--pat, none); background-size: 96px 96px; overflow: hidden; }
+.preview[data-fabric=photo] { background: linear-gradient(var(--veil), var(--veil)), var(--photo, none) center / cover no-repeat; }
+.preview .talk { margin: 0 0 10px; } .preview .talk .sq { width: 64px; }
+.preview .rowitem { background: var(--card); border-color: var(--line); color: var(--ink); }
+.preview .main { margin-top: 10px; }
+.pal { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; margin: 10px 0 14px; }
+.pal button { padding: 8px 2px; font-size: .85rem; font-weight: 600; display: grid; justify-items: center; gap: 6px; }
+.pal i { width: 34px; height: 34px; border-radius: 50%; display: block; border: 3px solid var(--card); box-shadow: 0 0 0 1px var(--line); }
+.pal [aria-pressed=true] { border: 3px solid var(--main); padding: 6px 0; }
+.swatch[data-fabric=photo] { background: linear-gradient(rgba(255,255,255,.35), rgba(255,255,255,.35)), var(--photo, none) center / cover no-repeat; }
 .swatches { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 14px 0; }
 .swatches button { padding: 6px 6px 10px; font-weight: 600; }
 .swatches [aria-pressed=true] { border: 3px solid var(--main); padding: 4px 4px 8px; }
@@ -397,10 +422,10 @@ button.withicon svg { width: 22px; height: 22px; fill: none; stroke: currentColo
 .who > div { min-width: 0; overflow-wrap: anywhere; }
 /* Version 6, part 6: softer cards, colours that show how close a date is, and gentle movement. Every movement is skipped with "Less movement" or the phone's "reduce motion". */
 @property --p { syntax: "<number>"; inherits: false; initial-value: 0; }
-:root { --shadow: 0 1px 2px rgb(20 45 52 / .06), 0 6px 16px -6px rgb(20 45 52 / .16); --lift: 0 2px 6px rgb(20 45 52 / .08), 0 14px 30px -10px rgb(20 45 52 / .28); --r: 14px;
+:root, .preview { --shadow: 0 1px 2px rgb(20 45 52 / .06), 0 6px 16px -6px rgb(20 45 52 / .16); --lift: 0 2px 6px rgb(20 45 52 / .08), 0 14px 30px -10px rgb(20 45 52 / .28); --r: 14px;
   --fresh: #1b5f33; --fresh-bg: #dbf0e1; --urgent: #8a2a00; --urgent-bg: #ffe0cc; }
-:root[data-theme=light][data-warm=off][data-fabric=""] { --bg: #f2f3ee; --line: #d6ddd9; }
-:root[data-theme=dark] { --shadow: 0 1px 2px rgb(0 0 0 / .35), 0 6px 16px -6px rgb(0 0 0 / .55); --lift: 0 2px 6px rgb(0 0 0 / .4), 0 14px 30px -10px rgb(0 0 0 / .7);
+:root[data-theme=light][data-warm=off][data-fabric=""], .preview[data-theme=light][data-warm=off][data-fabric=""] { --bg: #f2f3ee; --line: #d6ddd9; }
+:root[data-theme=dark], .preview[data-theme=dark] { --shadow: 0 1px 2px rgb(0 0 0 / .35), 0 6px 16px -6px rgb(0 0 0 / .55); --lift: 0 2px 6px rgb(0 0 0 / .4), 0 14px 30px -10px rgb(0 0 0 / .7);
   --fresh: #9fe3b4; --fresh-bg: #173a25; --urgent: #ffb48c; --urgent-bg: #4a2413; }
 button { border-radius: 10px; }
 .panel, .line, .rowitem, .menu, .board, .item, .bubble, .ways button, .hi, dialog { border-radius: var(--r); box-shadow: var(--shadow); }
@@ -463,7 +488,10 @@ function showLook() {
   const root = document.documentElement;
   root.dataset.theme = look.theme === "dark" || look.theme === "light" ? look.theme : deviceDark.matches ? "dark" : "light";
   root.dataset.warm = look.warm === true ? "on" : "off";
-  root.dataset.fabric = ["acorn", "leaf", "cloud", "petal"].includes(look.fabric) ? look.fabric : "";
+  root.dataset.palette = ["maple", "forest", "berry", "ocean"].includes(look.palette) ? look.palette : "";
+  let photo = ""; if (look.fabric === "photo") try { photo = localStorage.getItem(LOOK + "-photo") || ""; } catch (e) {}
+  root.dataset.fabric = ["acorn", "leaf", "cloud", "petal"].includes(look.fabric) || look.fabric === "photo" && photo ? look.fabric : "";
+  if (photo) root.style.setProperty("--photo", `url("${photo}")`); else root.style.removeProperty("--photo");
   for (const b of document.querySelectorAll("#look [data-set]")) b.setAttribute("aria-pressed", b.dataset.set === root.dataset.theme);
   const warm = document.getElementById("warm");
   if (warm) { warm.setAttribute("aria-pressed", look.warm === true); warm.textContent = look.warm === true ? "Warm on" : "Warm off"; }
@@ -583,12 +611,13 @@ const Join = (() => {
   <div id="question" hidden><div class="talk"><span class="sq" id="askSquirrel"></span><p class="bubble" id="askText"></p></div><div class="answers" id="askButtons"></div><button class="quiet" id="askUndo">Undo</button></div>
   <div id="toast" hidden><span class="sq" id="toastSquirrel" hidden></span><b id="toastText"></b><button id="toastEdit" hidden>Edit</button><button id="toastUndo">Undo</button><i class="timer" aria-hidden="true"></i></div>
 </div>
+<input type="file" id="bgPick" accept="image/*" hidden>
 <nav id="tabs" aria-label="Main">
   <i id="tabMark" aria-hidden="true"></i>
   <button data-tab="Home"><span id="homeIcon"></span>Home</button>
-  <button data-tab="Items"><svg viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01"/></svg>Items</button>
+  <button data-tab="Items"><svg viewBox="0 0 24 24"><path d="M12 3v2.5M5 10c0-3 3-4.500 7-4.500s7 1.500 7 4.500zM6.500 10c0 5 2.500 8.500 5.500 10.500 3-2 5.500-5.500 5.500-10.500"/></svg>Items</button>
   <button id="scan"><i><svg viewBox="0 0 24 24"><path d="M4 8V4h4M16 4h4v4M20 16v4h-4M8 20H4v-4M7.5 9v6M10.5 9v6M13.5 9v6M16.5 9v6"/></svg></i>Scan</button>
-  <button data-tab="Saved"><svg viewBox="0 0 24 24"><path d="M12 3v2.5M5 10c0-3 3-4.500 7-4.500s7 1.500 7 4.500zM6.500 10c0 5 2.500 8.500 5.500 10.500 3-2 5.500-5.500 5.500-10.500"/></svg>Saved</button>
+  <button data-tab="Saved"><svg viewBox="0 0 24 24"><path d="M7 3.500h10v3H7zM6 6.500h12V18a3 3 0 0 1-3 3H9a3 3 0 0 1-3-3zM9 13.500l2 2 4-4"/></svg>Saved</button>
   <button data-tab="Settings"><svg viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg>Settings</button>
 </nav>
 
@@ -1604,15 +1633,47 @@ $("openGroups").onclick = openGroups;
 
 // ---- Themes ----
 const FABRICS = [["", "Plain"], ["acorn", "Peach acorns"], ["leaf", "Mint leaves"], ["cloud", "Sky clouds"], ["petal", "Lilac petals"]];
-const openThemes = () => openPage(() => {
-  const grid = el("div", "swatches"), pair = el("div", "pair"), set = values => { setLook(values); drawPage(); }, dark = document.documentElement.dataset.theme === "dark";
-  for (const [id, name] of FABRICS.slice(1)) { const b = btn("", () => set({ fabric: id })), s = el("span", "swatch"); s.dataset.fabric = id; b.append(s, name); b.setAttribute("aria-pressed", look.fabric === id); grid.append(b); }
-  const plain = btn("Plain background", () => set({ fabric: "" })); plain.setAttribute("aria-pressed", !document.documentElement.dataset.fabric);
-  for (const [k, t] of [["light", "Light"], ["dark", "Dark"]]) { const b = btn(t, () => set({ theme: k })); b.setAttribute("aria-pressed", (k === "dark") === dark); pair.append(b); }
-  const warm = btn(look.warm === true ? "Warm on" : "Warm off", () => set({ warm: look.warm !== true })); warm.setAttribute("aria-pressed", look.warm === true);
-  const box = el("div", "stack themes"); box.append(pair, warm);
-  return [el("h1", "", "Themes"), grid, put(el("div", "stack"), plain), el("h2", "", "Look"), box];
-});
+// Version 7, part C: palettes and backgrounds. Choices show in the preview box first; the app changes only on Apply.
+const PALETTES = [["", "Teal", "#0b5563"], ["maple", "Maple", "#a8431a"], ["forest", "Forest", "#2e6b3f"], ["berry", "Berry", "#8a3a6e"], ["ocean", "Ocean", "#1f5a96"]];
+let themePick = null;
+const myPhoto = () => { try { return localStorage.getItem(LOOK + "-photo") || ""; } catch (e) { return ""; } };
+const openThemes = () => {
+  const root = document.documentElement;
+  themePick = { palette: root.dataset.palette || "", fabric: root.dataset.fabric || "", theme: root.dataset.theme, warm: look.warm === true, photo: myPhoto() };
+  openPage(drawThemes, { still: true });
+};
+function drawThemes() {
+  const p = themePick, set = v => { Object.assign(p, v); drawPage(); };
+  if (!p) return null;
+  // The preview: a small copy of a screen, in the colours being tried.
+  const prev = el("div", "preview"), sq = el("span", "sq"), row = el("div", "rowitem"), w = el("span");
+  Object.assign(prev.dataset, { palette: p.palette, fabric: p.fabric, theme: p.theme, warm: p.warm ? "on" : "off" }); prev.inert = true; prev.setAttribute("aria-label", "Preview");
+  if (p.fabric === "photo" && p.photo) prev.style.setProperty("--photo", `url("${p.photo}")`);
+  squirrel(sq); w.append(el("b", "", "Milk"), el("span", "soft", "5 days left")); row.append(w, dtag(5));
+  prev.append(put(el("div", "talk"), sq, el("p", "bubble", "This is how NoExpiro will look.")), row, el("button", "main", "Save"));
+  const pal = el("div", "pal");
+  for (const [id, name, c] of PALETTES) { const b = btn("", () => set({ palette: id })), dot = el("i"); dot.style.background = c; b.append(dot, name); b.setAttribute("aria-pressed", p.palette === id); pal.append(b); }
+  const grid = el("div", "swatches");
+  for (const [id, name] of [["", "Plain"], ...FABRICS.slice(1)]) { const b = btn("", () => set({ fabric: id })), sw = el("span", "swatch"); sw.dataset.fabric = id; b.append(sw, name); b.setAttribute("aria-pressed", p.fabric === id); grid.append(b); }
+  const mine = btn("", () => { if (p.photo && p.fabric !== "photo") set({ fabric: "photo" }); else { $("bgPick").value = ""; $("bgPick").click(); } }), msw = el("span", "swatch");
+  msw.dataset.fabric = "photo"; msw.setAttribute("aria-hidden", "true"); if (p.photo) msw.style.setProperty("--photo", `url("${p.photo}")`); else msw.textContent = "+";
+  mine.append(msw, p.photo ? (p.fabric === "photo" ? "My photo (tap to change)" : "My photo") : "Use my photo"); mine.setAttribute("aria-pressed", p.fabric === "photo"); grid.append(mine);
+  const pair = el("div", "pair");
+  for (const [k, t] of [["light", "Light"], ["dark", "Dark"]]) { const b = btn(t, () => set({ theme: k })); b.setAttribute("aria-pressed", p.theme === k); pair.append(b); }
+  const warm = btn(p.warm ? "Warm on" : "Warm off", () => set({ warm: !p.warm })); warm.setAttribute("aria-pressed", p.warm);
+  const apply = btn("Apply", () => {
+    if (p.fabric === "photo") { try { localStorage.setItem(LOOK + "-photo", p.photo); } catch (e) { toast("That photo is too big to keep here. Try a smaller one."); return; } }
+    setLook({ palette: p.palette, fabric: p.fabric, theme: p.theme, warm: p.warm }); themePick = null; goBack(); toast("Your new look is on.");
+  }, "main");
+  return [el("h1", "", "Themes"), el("p", "soft", "Try anything below. Nothing changes until you tap Apply."), prev,
+    el("h2", "", "Colours"), pal, el("h2", "", "Background"), grid, el("p", "soft", `Your photo stays on this ${DEVICE}. A soft layer keeps words easy to read.`),
+    el("h2", "", "Light or dark"), put(el("div", "stack themes"), pair, warm), put(el("div", "stack pad"), apply, btn("Cancel", () => { themePick = null; goBack(); }))];
+}
+$("bgPick").onchange = async () => {
+  const f = $("bgPick").files[0]; $("bgPick").value = ""; if (!f || !themePick) return;
+  try { const small = await shrink(f, 1200), url = await new Promise((y, n) => { const r = new FileReader(); r.onload = () => y(r.result); r.onerror = n; r.readAsDataURL(small); }); themePick.photo = url; themePick.fabric = "photo"; drawPage(); }
+  catch (e) { toast("That photo couldn't be used. Try another one."); }
+};
 $("openThemes").onclick = $("setThemes").onclick = openThemes;
 
 // ---- Profile: a name and picture, kept only here. Groups see just the name typed when joining. ----
@@ -1626,14 +1687,15 @@ const openProfile = () => openPage(() => {
   if (!Store.PREVIEW) entry("People", "Groups", groups.length ? String(groups.length) : "None yet", openGroups);
   entry("Bell", "Reminder time", clock(usualTime()), openRemTime);
   if (!Store.PREVIEW) entry("Bell", "Notifications", push.on ? "On" : "Off", () => openTab("Settings", true));
-  entry("Swatch", "Theme", FABRICS.find(f => f[0] === document.documentElement.dataset.fabric)[1], openThemes);
+  entry("Swatch", "Theme", (PALETTES.find(x => x[0] === (document.documentElement.dataset.palette || "")) || PALETTES[0])[1], openThemes);
   return [el("h1", "", "Profile"), who, put(el("div", "stack"), btn("Change name or picture", openMe)), menu];
 });
 $("openProfile").onclick = openProfile;
 function openMe() {
   let picture = settings.picture || "", animal = settings.animal || ""; const pets = el("div", "pets"), f = el("div", "field pad"), l = el("label", "", "Your name"), i = el("input"), who = el("div", "who"), acts = el("div", "stack"), error = el("p", "error");
   i.type = "text"; i.maxLength = 40; i.autocomplete = "given-name"; i.id = l.htmlFor = "myName"; i.value = settings.name || ""; f.append(l, i);
-  for (const k of Art.names) { const b = btn("", () => { animal = k; picture = ""; draw(); }); b.innerHTML = Art.animal(k); b.dataset.pet = k; b.setAttribute("aria-label", Art.nameOf(k)); pets.append(b); }
+  // The five to pick from, plus the animal already chosen if it's an older one, so it isn't lost.
+  for (const k of [...Art.pick, ...(Art.names.includes(settings.animal) && !Art.pick.includes(settings.animal) ? [settings.animal] : [])]) { const b = btn("", () => { animal = k; picture = ""; draw(); }); b.innerHTML = Art.animal(k); b.dataset.pet = k; b.setAttribute("aria-label", Art.nameOf(k)); pets.append(b); }
   const draw = () => {
     const was = settings; settings = { ...was, picture, animal, name: i.value }; who.replaceChildren(face("face"), acts); settings = was;
     acts.replaceChildren(btn(picture ? "Change photo" : "Use my own photo", () => $("facePick").click()), ...(picture ? [btn("Remove photo", () => { picture = ""; draw(); })] : []));
@@ -3095,7 +3157,7 @@ for (const id of ["pick", "snap"]) $(id).onchange = () => { const f = [...$(id).
 document.addEventListener("visibilitychange", () => { if (document.hidden) stopScan(); else if ($("scanner").open && !scan) startCamera(); });
 
 // ---- Settings and new versions ----
-const APP_VERSION = "7, part B";
+const APP_VERSION = "7, part C";
 $("voiceLine").textContent = `When you speak, ${IPHONE ? "Apple" : "Google"} turns your voice into words.`; $("voiceLine").hidden = !CAN_SPEAK;
 $("lastReport").onclick = () => openReport(true);
 $("startPreview").onclick = async () => { try { sessionStorage.removeItem("awake"); } catch (e) {} await Store.wipeTest(); location.href = location.pathname + "?preview=1"; };

@@ -57,9 +57,9 @@ const DESIGNS = {
     EARS: `<g class="sEarL"><path d="M28 40Q24 22 35 15q12 1 15 15z" fill="%D%"/><path d="M33 32q-2-8 3-12 6 2 8 9z" fill="%E%"/></g><g class="sEarR"><path d="M90 40Q94 22 83 15q-12 1-15 15z" fill="%D%"/><path d="M85 32q2-8-3-12-6 2-8 9z" fill="%E%"/></g>`,
     TAIL: `<path d="M78 119c42 3 60-26 55-60-3-24-17-42-40-54 5 15 3 28-4 39-9 14-5 31-1 44 3 12-1 23-10 31z" fill="%D%"/><path d="M94 108c20-6 29-24 26-44-3-19-12-34-25-46" fill="none" stroke="%T%" stroke-width="7" stroke-linecap="round"/>` }
 };
-let design = DESIGNS.classic;
+let design = DESIGNS.maple;
 const paint = svg => svg.replace(/%([A-Z]+)%/g, (m, k) => design[k] ?? m).replace(/%([A-Z]+)%/g, (m, k) => design[k] ?? m);
-function useDesign(id) { design = DESIGNS[id] || DESIGNS.classic; }
+function useDesign(id) { design = DESIGNS[id] || DESIGNS.maple; }
 const acorn = (x, y, k = 1) => `<g transform="translate(${x} ${y}) scale(${k})"><path d="M-9 0c0 9 5 13 9 16 4-3 9-7 9-16z" fill="#e6ac5c"/><path d="M-5 3q0 5 3 8" fill="none" stroke="#f6d398" stroke-width="2" stroke-linecap="round"/><path d="M-11.500 1c0-7 5-10 11.500-10s11.500 3 11.500 10z" fill="#7a4a21"/><path d="M0-8q0-4 3-5" fill="none" stroke="#7a4a21" stroke-width="3" stroke-linecap="round"/></g>`;
 const arm = (from, bend, to) => `<path d="M${from}Q${bend} ${to}" fill="none" stroke="${DEEP}" stroke-width="9.500" stroke-linecap="round"/><circle cx="${to.split(" ")[0]}" cy="${to.split(" ")[1]}" r="5.500" fill="${FUR}"/>`;
 const LEFT = "40 90", RIGHT = "79 90", both = arm(LEFT, "38 102", "50 102") + arm(RIGHT, "81 102", "69 102");
@@ -167,7 +167,8 @@ document.head.append(Object.assign(document.createElement("style"), { textConten
 function drawTree() {
   const shut = `<path d="M37 51q7 7 14 0M67 51q7 7 14 0" fill="none" stroke="${INK}" stroke-width="3.500" stroke-linecap="round"/>`;
   const half = eye(44) + eye(74) + `<path d="M35 51V41h18v10zM65 51V41h18v10z" fill="${FUR}"/><path d="M37 51h14M67 51h14" stroke="${INK}" stroke-width="3" stroke-linecap="round"/>`;
-  const leaf = (x, y, a, c) => `<path transform="translate(${x} ${y}) rotate(${a})" d="M0 0q16-22 46-14-10 28-46 14z" fill="${c}"/>`;
+  // Maple leaves to match Squirro: five points and a short stem.
+  const leaf = (x, y, a, c) => `<g transform="translate(${x} ${y}) rotate(${a}) translate(24 -6) rotate(90) scale(1.150)"><path d="M0-21l5 10 8-4-2 10 10 1-8 7 3 7-10-2-3 8-1 6h-4l-1-6-3-8-10 2 3-7-8-7 10-1-2-10 8 4z" fill="${c}"/><path d="M-2 4v16" stroke="${c}" stroke-width="2.500" stroke-linecap="round"/></g>`;
   return paint(`<svg viewBox="0 0 360 390" aria-hidden="true"><defs><clipPath id="hole"><path d="M92 -60h176v225a88 86 0 0 1-176 0z"/></clipPath></defs>
 <path d="M52-400Q70 0 44 230T14 900H346Q330 440 314 230T312-400z" fill="#8d5f3f"/><path d="M80-300Q92 40 70 250M292-300Q278 60 296 260M112 280q-6 40-14 60M262 276q4 40 12 66M250-200q6 120 10 200" fill="none" stroke="#754a2e" stroke-width="6" stroke-linecap="round"/>
 <ellipse cx="180" cy="165" rx="102" ry="99" fill="#a9764f"/><ellipse cx="180" cy="165" rx="102" ry="99" fill="none" stroke="#754a2e" stroke-width="4"/><ellipse cx="180" cy="165" rx="88" ry="86" fill="#3b2518"/>
@@ -176,7 +177,7 @@ function drawTree() {
 <g class="tSit sq">${draw("", 'x="91" y="126" width="180" height="157.800"')}</g><g class="tStretch sq">${draw("stretch", 'x="91" y="126" width="180" height="157.800"')}</g></g>
 <g class="zzz" fill="none" stroke="#fdebd3" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"><path d="M222 146h11l-11 12h11"/><path d="M236 118h14l-14 15h14"/><path d="M218 94h17l-17 18h17"/></g>
 <path d="M-400 366H760v22H-400z" fill="#754a2e"/><path d="M-400 366H760v6H-400z" fill="#a9764f"/>
-${leaf(4, 58, -20, "#4f8a68")}${leaf(-10, 92, 14, "#6ba37f")}${leaf(356, 40, 200, "#4f8a68")}${leaf(372, 84, 168, "#6ba37f")}${leaf(20, 366, -38, "#6ba37f")}${leaf(326, 366, -120, "#4f8a68")}
+${leaf(4, 58, -20, "#e2652f")}${leaf(-10, 92, 14, "#f0b43c")}${leaf(356, 40, 200, "#c94a1f")}${leaf(372, 84, 168, "#f0b43c")}${leaf(20, 366, -38, "#f59a61")}${leaf(326, 366, -120, "#e2652f")}
 <g class="tOut sq">${draw("", 'x="84" y="195" width="200" height="175.300"')}</g></svg>`);
 }
 const calm = () => document.documentElement.classList.contains("still") || matchMedia("(prefers-reduced-motion: reduce)").matches;
