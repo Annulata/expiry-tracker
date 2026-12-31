@@ -14,6 +14,17 @@ var Secret = (() => {
     try { return await new Promise((yes, no) => { const t = db.transaction("list", mode), s = t.objectStore("list"); let out; const r = work(s); if (r) r.onsuccess = () => { out = r.result; }; t.oncomplete = () => yes(out); t.onabort = t.onerror = () => no(new Trouble(t.error && t.error.name === "QuotaExceededError" ? "space" : "storage")); }); } finally { db.close(); }
   }
   const load = () => store("readonly", s => s.get("secret"));
+  // Version 7, part B: Secret items on "my usual" get their own copy of it, once. Dates and reminder times sit beside the lock, so no PIN is needed.
+  // The record from before is kept as it was under "secret-before-part-B".
+  const copyUsual = usual => store("readwrite", s => {
+    const g = s.get("secret"), was = s.get("secret-before-part-B");
+    was.onsuccess = () => {
+      const r = g.result; if (!r || r.usualCopied) return;
+      if (!was.result) s.put(structuredClone(r), "secret-before-part-B");
+      let n = 0; for (const i of r.items) if (i.reminders == null) { i.reminders = structuredClone(usual); n++; }
+      r.usualCopied = new Date().toISOString(); r.usualCount = n; s.put(r, "secret");
+    };
+  }).then(() => { for (const i of items) if (i.reminders == null) i.reminders = structuredClone(usual); });
   const keep = rec => store("readwrite", s => { s.put(rec, "secret"); });
 
   const aes = r => crypto.subtle.importKey("raw", r, "AES-GCM", false, ["encrypt", "decrypt"]);
@@ -145,5 +156,5 @@ var Secret = (() => {
     else if (part === "use") { const k = await useFinger(trial); await step("open", () => opened(k, trial.box)); }
     else { const r = await load(); await openFinger(r); }
   }
-  return { cutSpare, useSpare, dropSpare, setAsk, openSpare, wasStopped: () => { const s = stopped; stopped = false; return s; }, log, test, prove, info, canFinger, offerFinger, start, unlock, rescue, lock, add, change, remove, newPin, newMode, erase, list: () => items, photo: p => urls.get(p) || "", isOpen: () => !!key };
+  return { copyUsual, cutSpare, useSpare, dropSpare, setAsk, openSpare, wasStopped: () => { const s = stopped; stopped = false; return s; }, log, test, prove, info, canFinger, offerFinger, start, unlock, rescue, lock, add, change, remove, newPin, newMode, erase, list: () => items, photo: p => urls.get(p) || "", isOpen: () => !!key };
 })();

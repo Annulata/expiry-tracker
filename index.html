@@ -3053,7 +3053,7 @@ for (const id of ["pick", "snap"]) $(id).onchange = () => { const f = [...$(id).
 document.addEventListener("visibilitychange", () => { if (document.hidden) stopScan(); else if ($("scanner").open && !scan) startCamera(); });
 
 // ---- Settings and new versions ----
-const APP_VERSION = "7, part A2.1";
+const APP_VERSION = "7, part B";
 $("voiceLine").textContent = `When you speak, ${IPHONE ? "Apple" : "Google"} turns your voice into words.`; $("voiceLine").hidden = !CAN_SPEAK;
 $("lastReport").onclick = () => openReport(true);
 $("startPreview").onclick = async () => { try { sessionStorage.removeItem("awake"); } catch (e) {} await Store.wipeTest(); location.href = location.pathname + "?preview=1"; };
@@ -3084,7 +3084,12 @@ async function refresh() {
     problem("");
   } catch (e) { problem(e.message); }
 }
+// Version 7, part B: before "My usual" goes away, every item on it gets its own copy, once. If this fails, it tries again next time.
+async function copyUsual() {
+  try { await Store.copyUsual(); await Secret.copyUsual((await call("/api/items")).settings.reminders); } catch (e) {}
+}
 async function begin() {
+  await copyUsual();
   accept(await call("/api/items"));
   let awake = false; try { awake = sessionStorage.getItem("awake") === "1"; } catch (e) {}
   // Only someone with an empty list who hasn't been welcomed meets the sleeping squirrel.

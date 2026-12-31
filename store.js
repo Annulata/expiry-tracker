@@ -75,6 +75,19 @@ const Store = (() => {
   const find = (state, key) => { const i = state.items.find(x => x.id === key); if (!i) throw new Error("That item was not found."); return i; };
 
   const known = (state, v) => { if (v.board && !state.boards.some(b => b.id === v.board)) v.board = ""; return v; };
+  // Version 7, part B: "My usual" is going away, so every item on it gets its own copy of it, once.
+  // The list from before is kept as it was under "state-before-part-B". Only items with no list of their own change.
+  const copyUsual = () => open().then(db => new Promise((yes, no) => {
+    const t = db.transaction("list", "readwrite"), list = t.objectStore("list"), get = list.get("state"), old = list.get("state-before-part-B"); let out = { changed: 0, total: 0 };
+    old.onsuccess = () => {
+      const raw = get.result; if (!raw) return;
+      const state = upgrade(structuredClone(raw)); out.total = state.items.length; if (state.usualCopied) { out.done = true; return; }
+      if (!old.result) list.put(raw, "state-before-part-B");
+      for (const i of state.items) if (i.reminders == null) { i.reminders = structuredClone(state.settings.reminders); out.changed++; }
+      state.usualCopied = new Date().toISOString(); state.rev++; list.put(state, "state");
+    };
+    t.oncomplete = () => yes(out); t.onabort = t.onerror = () => no(t.error);
+  }));
   const add = values => edit(state => {
     const item = { id: "own-" + id(), name: "", type: "", date: null, checked: false, cant: false, gone: null, note: "", photos: [], needsReading: false, reading: null, added: new Date().toISOString(), board: "", group: "", shared: false, ...known(state, clean(values)) };
     state.items.push(item);
@@ -174,5 +187,5 @@ const Store = (() => {
     if (path.startsWith("/api/photo?item=")) return photo(decodeURIComponent(path.slice(16)), body);
     throw new Error("Not found.");
   }
-  return { call, wipeTest, PREVIEW };
+  return { call, wipeTest, copyUsual, PREVIEW };
 })();
