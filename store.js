@@ -29,7 +29,9 @@ const Store = (() => {
   };
   const goodReminders = v => Array.isArray(v) && v.length <= 5 && v.every(x => Number.isInteger(x.days) && x.days >= 0 && x.days <= 4000 && /^([01]\d|2[0-3]):[0-5]\d$/.test(x.time)
     && (x.unit === undefined || ["d", "w", "m"].includes(x.unit) && Number.isInteger(x.n) && x.n >= 0 && x.n <= 4000)
-    && (!x.every || Array.isArray(x.every) && Number.isInteger(x.every[0]) && x.every[0] >= 1 && x.every[0] <= 999 && ["d", "w", "m"].includes(x.every[1])));
+    && (!x.every || Array.isArray(x.every) && Number.isInteger(x.every[0]) && x.every[0] >= 1 && x.every[0] <= 999 && (["d", "w", "m"].includes(x.every[1]) || x.every[1] === "h" && Number.isInteger(x.from) && typeof x.night === "boolean"))
+    // Version 7.1: v 2 marks the new choices; h is "hours before the end of the last day"; y shows months as years.
+    && (x.v === undefined || x.v === 2) && (x.h === undefined || Number.isInteger(x.h) && x.h >= 1 && x.h <= 9999) && (x.y === undefined || Number.isInteger(x.y) && x.y >= 1 && x.y <= 99));
   const GOOD = {
     name: v => typeof v === "string" && v.length <= 80, type: v => TYPES.includes(v), date: v => v === null || validDate(v),
     checked: v => typeof v === "boolean", cant: v => typeof v === "boolean", gone: v => [null, "used", "thrown", "deleted"].includes(v),

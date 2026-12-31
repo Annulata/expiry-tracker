@@ -46,16 +46,40 @@ var Remind = (() => {
   // ---- What is due, and when ----
   // A month-only date lasts to the end of that month.
   function lastDay(date) { const [y, m, d] = date.split("-").map(Number); return d ? new Date(y, m - 1, d) : new Date(y, m, 0); }
-  // The moments a list of reminders falls on, on this phone's clock, from three days ago onwards. A long repeat gives its next 60;
-  // more are added every time one arrives.
+  // Version 7.1: a repeat every few hours: {every: [n, "h"], from, night}. It counts from "from" (when it was saved) and stops at the end of
+  // the last day. With "night" on, the hours from 10 PM to 8 AM don't count: the clock stops at 10 PM and starts again at 8 AM.
+  const NIGHT = 22, MORNING = 8;
+  const wake = t => { const d = new Date(t), h = d.getHours(); if (h >= NIGHT) { d.setDate(d.getDate() + 1); d.setHours(MORNING, 0, 0, 0); return d.getTime(); } if (h < MORNING) { d.setHours(MORNING, 0, 0, 0); return d.getTime(); } return t; };
+  const awake = (t, ms) => { t = wake(t); for (let k = 0; k < 100000; k++) { const d = new Date(t); d.setHours(NIGHT, 0, 0, 0); const room = d.getTime() - t; if (ms < room) return t + ms; ms -= room; t = wake(d.getTime()); if (ms === 0) return t; } return Infinity; };
+  const hourly = x => x.every && x.every[1] === "h";
+  const endOf = date => { const e = lastDay(date); return new Date(e.getFullYear(), e.getMonth(), e.getDate() + 1).getTime(); };
+  function hours(x, date, after = -Infinity, most = Infinity) {
+    const end = endOf(date), step = x.every[0] * 3600000, out = []; let t = x.from;
+    for (let k = 0; k < 100000 && out.length < most; k++) { t = x.night ? awake(t, step) : t + step; if (t > end) break; if (t > after) out.push(t); }
+    return out;
+  }
+  // The moments a list of reminders falls on, on this phone's clock, from three days ago onwards. A long repeat gives its next 60
+  // (every few hours: the next 200); more are added every time one arrives.
   function moments(list, date) {
     const e = lastDay(date), n = new Date(), left = Math.round((Date.UTC(e.getFullYear(), e.getMonth(), e.getDate()) - Date.UTC(n.getFullYear(), n.getMonth(), n.getDate())) / DAY), out = [];
-    for (const x of list) { const [h, m] = x.time.split(":").map(Number); for (const days of Steps.all(x, date, left + 3)) out.push({ days, time: x.time, t: new Date(e.getFullYear(), e.getMonth(), e.getDate() - days, h, m).getTime() }); }
+    for (const x of list) {
+      if (hourly(x)) { for (const t of hours(x, date, Date.now() - 3 * DAY, 200)) out.push({ days: "h" + t, time: "", t }); continue; }
+      const [h, m] = x.time.split(":").map(Number); for (const days of Steps.all(x, date, left + 3)) out.push({ days, time: x.time, t: new Date(e.getFullYear(), e.getMonth(), e.getDate() - days, h, m).getTime() });
+    }
     return out;
+  }
+  // Every reminder still to come, with no limit: what the reminder map and its total show. It is the same list the notifications come from.
+  function schedule(list, date, now = Date.now()) {
+    const e = lastDay(date), out = [];
+    for (const x of list) {
+      if (hourly(x)) { out.push(...hours(x, date, now)); continue; }
+      const [h, m] = x.time.split(":").map(Number); for (const days of Steps.all(x, date, Infinity, 100000)) { const t = new Date(e.getFullYear(), e.getMonth(), e.getDate() - days, h, m).getTime(); if (t > now) out.push(t); }
+    }
+    return out.sort((a, b) => a - b);
   }
   const next = (list, date, now = Date.now()) => { const t = moments(list, date).map(x => x.t).filter(t => t > now); return t.length ? Math.min(...t) : 0; };
   // What a group needs: whole days before, the time, and the repeat.
-  const forGroup = (list, date) => list.map(x => ({ days: Steps.first(x, date), time: x.time, ...(x.every ? { every: x.every } : {}) }));
+  const forGroup = (list, date) => list.filter(x => !hourly(x)).map(x => ({ days: Steps.first(x, date), time: x.time, ...(x.every ? { every: x.every } : {}) }));
   function entries(state) {
     const usual = (state.settings && state.settings.reminders) || USUAL, out = new Map();
     for (const i of state.items) {
@@ -168,5 +192,5 @@ var Remind = (() => {
     if (p.token) await ask({ op: "delete", token: p.token }).catch(() => {});
   }
   const status = async () => { const p = await info(); return p.on ? ask({ op: "status", token: p.token }) : null; };
-  return { next, forGroup, arrived, sync, turnOn, turnOff, status, info };
+  return { next, forGroup, arrived, sync, turnOn, turnOff, status, info, schedule, awake, wake, endOf, NIGHT, MORNING };
 })();

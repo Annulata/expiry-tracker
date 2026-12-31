@@ -390,6 +390,31 @@ body { background-image: var(--pat, none); background-size: 120px 120px; }
 .alarm span { min-width: 0; }
 .next { font-weight: 600; margin: 10px 0; }
 .picks { display: flex; flex-wrap: wrap; gap: 8px; }
+.remchoice:empty { display: none; } .remchoice { display: grid; gap: 8px; margin-top: 8px; padding: 12px; border: 1px solid var(--line); border-radius: 14px; background: var(--card); }
+.remchoice.amber { border-color: #e0a020; box-shadow: 0 0 0 2px rgba(224, 160, 32, .35); }
+.remmode { display: grid; grid-template-columns: 1fr 1fr; } .keepbtn { text-align: left; }
+.remrow { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; } .remrow .remlabel { font-weight: 600; min-width: 7.5em; }
+.remrow select { flex: 1; min-width: 7em; } .remrow input[type=time] { flex: 1; }
+.remrow.amt { display: grid; grid-template-columns: auto 1fr; gap: 4px 8px; } .remrow.amt .remlabel { grid-column: 1 / -1; min-width: 0; } .remrow.amt select { min-width: 0; }
+@media (max-height: 640px) { .remchoice { gap: 6px; padding: 10px; } .remtotal { font-size: 1.12em; } .remmap { padding-top: 2px; gap: 2px; } }
+.stepper { display: flex; align-items: center; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
+.stepper button { min-width: 44px; min-height: 44px; border: 0; border-radius: 0; font-size: 1.2em; padding: 0; } .stepper input { width: 3.2em; text-align: center; border: 0; min-height: 44px; font-weight: 700; }
+.remsay { margin: 0; font-weight: 600; }
+.switch { position: relative; width: 60px; min-width: 60px; height: 44px; min-height: 44px; padding: 0; background: transparent; border: 0; }
+.switch::before { content: ""; position: absolute; left: 4px; top: 7px; width: 52px; height: 30px; border-radius: 15px; background: var(--line); }
+.switch .knob { position: absolute; top: 10px; left: 7px; width: 24px; height: 24px; border-radius: 50%; background: #fff; transition: left .15s; box-shadow: 0 1px 3px rgba(0,0,0,.3); }
+.switch[aria-checked=true]::before { background: var(--main); } .switch[aria-checked=true] .knob { left: 29px; }
+@media (prefers-reduced-motion: reduce) { .switch .knob { transition: none; } }
+.nightrow + .note { margin-top: -6px; }
+.remmap { display: grid; gap: 4px; padding: 10px 4px 2px; } .remtotal { margin: 0; font-size: 1.35em; font-weight: 800; color: var(--main); }
+.remline { position: relative; height: 34px; overflow: hidden; } .remline .rail { position: absolute; left: 12px; right: 12px; top: 20px; height: 4px; border-radius: 2px; background: var(--line); }
+.remline .gap { position: absolute; top: 14px; height: 16px; background: repeating-linear-gradient(135deg, rgba(60,60,110,.22) 0 3px, transparent 3px 6px); border-radius: 3px; }
+.remline .dot { position: absolute; top: 15px; width: 12px; height: 12px; margin-left: -6px; border-radius: 50%; background: var(--main); border: 2px solid var(--card); }
+.remline .dot.many { top: 9px; width: 24px; height: 24px; margin-left: -12px; font-style: normal; font-size: 11px; font-weight: 800; color: var(--on-main); display: grid; place-items: center; }
+.remline .end { position: absolute; top: 16px; width: 12px; height: 12px; border-radius: 50%; background: var(--soft, #888); } .remline .today { left: 6px; } .remline .exp { right: 6px; background: var(--ink, #222); }
+.remends { display: flex; justify-content: space-between; font-size: .88em; color: var(--soft, #666); }
+.amber .remtotal { color: #b06d00; } .remwarn { padding: 10px 12px; border-radius: 12px; background: #fff1d6; color: #5a3b00; border: 1px solid #e0a020; } .remwarn p { margin: 0 0 8px; font-weight: 600; }
+:root[data-theme=dark] .remwarn { background: #3a2c10; color: #ffe2a8; } :root[data-theme=dark] .amber .remtotal { color: #ffc35c; }
 .boardbtn { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 56px; padding: 6px 12px 6px 6px; text-align: left; margin-top: 8px; }
 .boardbtn .bname { flex: 1; font-weight: 600; } .boardbtn .chev { color: var(--main); font-size: .9em; text-decoration: underline; }
 .boardbtn.hint { box-shadow: 0 0 0 3px var(--main); }
@@ -1646,6 +1671,7 @@ function fillWhere(item) {
 function drawShare() {
   $("cWhere").hidden = !groups.length || Store.PREVIEW || $("cType").value === "secret";
   const g = groups.find(x => x.g === $("cGroup").value); $("cShare").hidden = !g; $("cMine").setAttribute("aria-pressed", !conf.shared); $("cShared").setAttribute("aria-pressed", conf.shared);
+  cRem.shared(!$("cWhere").hidden && !!g && !!conf.shared);
   $("cShareSay").textContent = !g ? `Only you see it. It stays on this ${DEVICE}.` : `${g.name} sees its name and date, never photos. ${conf.shared ? "Everyone there is reminded." : "Only you are reminded."}`;
 }
 $("cGroup").onchange = drawShare; $("cMine").onclick = () => { conf.shared = false; drawShare(); }; $("cShared").onclick = () => { conf.shared = true; drawShare(); };
@@ -1996,7 +2022,19 @@ async function showReset() {
 }
 
 // ---- Reminder choices ----
+// Version 7.1: an item's reminder is changed with the same Repeat or Once choice and map as the save screen. What it has now stays until another is picked.
+function openItemReminders(item) {
+  const id = item.id, box = el("div", "field rem"), said = el("div"), error = el("p", "error"), name = el("b", "", "Reminder");
+  const choice = reminderChoice(box, "iRem", () => { error.textContent = ""; }, said);
+  choice.shared(!!(item.group && item.shared)); choice.set(item.reminders || [], item.date, item.board);
+  openPage(() => [el("h1", "", "Reminders for " + nameOf(item)), el("p", "soft", item.date ? `Expires ${dateText(item)}.` : "It has no date yet, so nothing is sent until it does."), notePanel(), put(el("div", "pad"), name, box, said),
+    put(el("div", "stack pad"), error, btn("Save", async () => {
+      const r = choice.read(item.date); if (r.why) { error.textContent = r.why; return; }
+      try { accept(await call("/api/change", { id, values: { reminders: r.value } })); goBack(); const t = item.date && nextReminder(items.find(i => i.id === id).reminders, item.date); toast("Saved." + (t ? " Next reminder: " + sayMoment(t) : "")); } catch (e) { error.textContent = e.message; }
+    }, "main"), btn("Cancel", goBack))], { still: true });
+}
 function openReminders(id) {
+  { const it = id && items.find(i => i.id === id); if (it) return openItemReminders(it); }
   const item = id && items.find(i => i.id === id), date = item && item.date, list = structuredClone(item && item.reminders || settings.reminders); let made = [], many = 0;
   openPage(() => {
     const box = el("div"), error = el("p", "error"), add = btn("+ Add another reminder", () => { keep(); list.push(makeRule(1, "d", usualTime())); draw(); });
@@ -2253,7 +2291,7 @@ function askArrived(a) {
 let draft = null;
 $("confirm").addEventListener("close", () => {
   if (!conf || conf.item || conf.sample || tour && tour.held || conf.shots.length || !conf.typed) return;
-  const d = { at: Date.now(), name: $("cName").value, three: [$("cDay").value, $("cMonth").value, $("cYear").value], board: conf.boardChosen ? $("cType").value : null, memo: $("cMemo").value, rem: cRem.read(null).value || null };
+  const d = { at: Date.now(), name: $("cName").value, three: [$("cDay").value, $("cMonth").value, $("cYear").value], board: conf.boardChosen ? $("cType").value : null, memo: $("cMemo").value, rem: conf.date && cRem.read(conf.date).value || null };
   draft = d.name.trim() || d.three.some(Boolean) || d.memo.trim() ? d : null;
 });
 async function dropSample() { try { accept(await call("/api/sample", { on: false })); if (pages.length) goBack(); } catch (e) { problem(e.message); } }
@@ -2903,40 +2941,144 @@ function nextPossible(date) {
   if (left > 0) return makeRule(left - 1, "d", time);
   const t = new Date(Math.ceil((Date.now() + 600000) / 1800000) * 1800000); return t.getDate() === new Date().getDate() ? makeRule(0, "d", [t.getHours(), t.getMinutes()].map(x => String(x).padStart(2, "0")).join(":")) : null;
 }
-// The whole choice: a suggestion for the board, a custom one, or none. read(date) gives { value } to save, or { why } when it can't be saved yet.
-// A new item starts on the longest suggestion that still fits; once the person picks something, board and date changes don't move it.
+// ---- Version 7.1, step 2: Repeat or Once, with a reminder map ----
+// A choice is { mode: "repeat" | "once", n, u: h d w m y, time, night }. It becomes one saved reminder (v 2). Old reminders are never changed:
+// they show as "Keep" until the person picks something else. The map, its total and the notifications all come from Remind.schedule.
+const UNITS2 = [["h", "hour", "hours"], ["d", "day", "days"], ["w", "week", "weeks"], ["m", "month", "months"], ["y", "year", "years"]];
+const unitText = (n, u) => { const x = UNITS2.find(a => a[0] === u); return n + " " + (n === 1 ? x[1] : x[2]); };
+const everyText = (n, u) => { const x = UNITS2.find(a => a[0] === u); return n === 1 ? x[1] : n + " " + x[2]; };
+const hhmm = mins => two(Math.floor(mins / 60)) + ":" + two(mins % 60);
+const addUnits = (t, n, u) => { const d = new Date(t); if (u === "d") d.setDate(d.getDate() + n); else if (u === "w") d.setDate(d.getDate() + 7 * n); else { const day = d.getDate(), k = u === "y" ? 12 * n : n; d.setDate(1); d.setMonth(d.getMonth() + k); d.setDate(Math.min(day, new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate())); } return d.getTime(); };
+function ruleOf(c, date, from = Date.now()) {
+  if (c.mode === "once") {
+    // Hours count back from the end of the last day, so it can be saved the old way and groups understand it.
+    if (c.u === "h") { const k = Math.floor((c.n * 60 - 1) / 1440); return { v: 2, days: k, time: hhmm(1440 * (k + 1) - c.n * 60), h: c.n }; }
+    if (c.u === "y") return { v: 2, ...makeRule(12 * c.n, "m", c.time), y: c.n };
+    return { v: 2, ...makeRule(c.n, c.u, c.time) };
+  }
+  if (c.u === "h") return { v: 2, days: 0, time: "00:00", every: [c.n, "h"], from, night: !!c.night };
+  if (!date) return null;
+  // Every few days or longer: the first one that long after today, at the chosen time, then again until the last day.
+  const start = new Date(addUnits(new Date(from).setHours(0, 0, 0, 0), c.n, c.u)), e = lastDay(date), days = Math.round((Date.UTC(e.getFullYear(), e.getMonth(), e.getDate()) - Date.UTC(start.getFullYear(), start.getMonth(), start.getDate())) / 864e5);
+  if (days < 0 || days > 4000) return null;
+  return { v: 2, days, time: c.time, every: c.u === "y" ? [12 * c.n, "m"] : [c.n, c.u], ...(c.u === "y" ? { y: c.n } : {}) };
+}
+function choiceOf(x) {
+  if (!x || x.v !== 2) return null;
+  if (x.every && x.every[1] === "h") return { mode: "repeat", n: x.every[0], u: "h", time: usualTime(), night: x.night };
+  if (x.every) return { mode: "repeat", n: x.y || x.every[0], u: x.y ? "y" : x.every[1], time: x.time, night: true };
+  if (x.h) return { mode: "once", n: x.h, u: "h", time: usualTime(), night: true };
+  return { mode: "once", n: x.y || x.n, u: x.y ? "y" : x.unit || "d", time: x.time, night: true };
+}
+const timesOf = (list, date) => date && list && list.length ? Remind.schedule(list, date) : [];
+const choiceFits = (c, date) => { const r = ruleOf(c, date); return !!r && timesOf([r], date).length > 0; };
+// The largest number that still fits. Bigger numbers only ever fit less, so halving the range finds it.
+function maxN(c, date) { if (!choiceFits({ ...c, n: 1 }, date)) return 0; let lo = 1, hi = 999; while (lo < hi) { const mid = Math.ceil((lo + hi) / 2); if (choiceFits({ ...c, n: mid }, date)) lo = mid; else hi = mid - 1; } return lo; }
+const perDay = times => { const c = {}; for (const t of times) { const d = new Date(t).toDateString(); c[d] = (c[d] || 0) + 1; } return Math.max(0, ...Object.values(c)); };
+const tooMany = times => times.length > 10 || perDay(times) > 2;
+// "Tweak it": a repeat that gives 4 reminders spread evenly (3 if 4 can't fit). The night switch stays as it is.
+function tweak(c, date, noHours) {
+  const cands = [...(noHours ? [] : [1, 2, 3, 4, 6, 8, 12, 18, 24, 30, 36, 48, 60, 72].map(k => [k, "h"])), ...Array.from({ length: 90 }, (_, k) => [k + 1, "d"]), ...Array.from({ length: 26 }, (_, k) => [k + 1, "w"]), ...Array.from({ length: 36 }, (_, k) => [k + 1, "m"]), ...Array.from({ length: 10 }, (_, k) => [k + 1, "y"])];
+  const len = ([n, u]) => n * { h: 1, d: 24, w: 168, m: 730, y: 8760 }[u]; let best = null;
+  for (const [n, u] of cands) {
+    const x = { ...c, mode: "repeat", n, u }, r = ruleOf(x, date); if (!r) continue; const k = timesOf([r], date).length; if (!k || k > 4 || perDay(timesOf([r], date)) > 2) continue;
+    const score = [k === 4 ? 2 : k === 3 ? 1 : 0, len([n, u])]; if (!best || score[0] > best.score[0] || score[0] === best.score[0] && score[1] >= best.score[1]) best = { x, score };
+  }
+  return best && best.x;
+}
+function drawMap(times, date, c) {
+  const box = el("div", "remmap"), now = Date.now(), end = Remind.endOf(date), span = Math.max(end - now, 1), pos = t => Math.min(100, Math.max(0, (t - now) / span * 100)), at = p => `calc(12px + ${p.toFixed(3)} * (100% - 24px) / 100)`;
+  box.append(el("p", "remtotal", times.length === 1 ? "You'll get 1 reminder" : `You'll get ${times.length} reminders`));
+  const line = el("div", "remline"); line.setAttribute("aria-hidden", "true"); line.append(el("i", "rail"));
+  // Night pause: a gap on the line for every night, and no reminders in it.
+  if (c && c.mode === "repeat" && c.u === "h" && c.night) {
+    const d = new Date(now); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - 1);
+    for (let k = 0; k < 400 && d.getTime() < end; k++) { const a = new Date(d); a.setHours(Remind.NIGHT, 0, 0, 0); const b = new Date(d); b.setDate(b.getDate() + 1); b.setHours(Remind.MORNING, 0, 0, 0); if (b > now && a < end) { const g = el("i", "gap"), p0 = pos(a.getTime()), p1 = pos(b.getTime()); g.style.left = at(p0); g.style.width = `calc(${(p1 - p0).toFixed(3)} * (100% - 24px) / 100)`; line.append(g); } d.setDate(d.getDate() + 1); }
+  }
+  // Dots that would touch are grouped into one, with the number inside.
+  const groupsOf = []; for (const t of times) { const p = pos(t), last = groupsOf.at(-1); if (last && p - last.p < (last.n > 1 ? 9 : 5)) last.n++; else groupsOf.push({ p, n: 1 }); }
+  for (const g of groupsOf) { const dot = el("i", g.n > 1 ? "dot many" : "dot", g.n > 1 ? String(g.n) : ""); dot.style.left = at(g.p); line.append(dot); }
+  line.append(put(el("i", "end today")), put(el("i", "end exp")));
+  const left = daysLeft(date), ends = el("div", "remends"); ends.append(el("span", "", "Today"), el("span", "", left === 0 ? "Expires today" : `Expires (${left === 1 ? "tomorrow" : plural(left, "day")})`));
+  box.append(line, ends); box.setAttribute("aria-label", box.firstChild.textContent); return box;
+}
 function reminderChoice(box, id, changed, said = el("div")) {
-  let how = "own", keep = null, rule = null, date = null, board = "", touched = false, picked = "";
-  let first = [], last = []; const mine = el("div"); said.setAttribute("role", "status"); box.replaceChildren(mine, ...(said.isConnected ? [] : [said]));
-  const make = x => { rule = ruleBoxes(x, () => { touched = true; picked = ""; say(); changed(); }, id, first, last, () => { touched = true; picked = ""; how = "own"; draw(); }, suggestFor(board, date)); mine.replaceChildren(rule.box); };
-  // Picks for someone who hasn't chosen yet.
+  let date = null, board = "", touched = false, keep = null, how = "own", c = null, orig = null, shared = false, okMany = "", note = "";
+  said.setAttribute("role", "status"); const mine = el("div", "remchoice"); box.replaceChildren(mine, ...(said.isConnected ? [] : [said]));
+  const old = () => !!date && daysLeft(date) < 0;
+  // A new item starts with the board's longest suggestion that fits. If none fits, the latest "hours before" that still can.
   const suggest = () => {
-    picked = ""; const q = suggestFor(board, date);
-    if (date && daysLeft(date) < 0) { how = "none"; make(makeRule(...(q[0] || OTHER_SUGGEST[0]).slice(1), usualTime())); return; }
-    if (q.length) { how = "own"; make(makeRule(q.at(-1)[1], q.at(-1)[2], usualTime())); return; }
-    const x = nextPossible(date); if (x) { how = "own"; picked = "next"; make(x); } else { how = "none"; make(makeRule(1, "d", usualTime())); }
+    note = ""; if (!date || old()) { c = { mode: "once", n: 1, u: "d", time: usualTime(), night: true }; return; }
+    const q = suggestFor(board, date); if (q.length) { const [, n, u] = q.at(-1); c = { mode: "once", n, u, time: usualTime(), night: true }; return; }
+    const h = maxN({ mode: "once", u: "h" }, date); c = { mode: "once", n: Math.max(h, 1), u: "h", time: usualTime(), night: true }; if (h) note = "It expires soon, so I picked a reminder a few hours before.";
   };
-  const again = () => { if (!touched) { suggest(); return; } const x = how === "own" && rule.read(); if (x) make(x); };
+  // An unchanged choice keeps its saved reminder. Changing only the night switch keeps when the hourly count started.
+  const rule = () => { if (how === "keep") return null; if (orig && JSON.stringify(choiceOf(orig)) === JSON.stringify(c)) return orig; if (orig && orig.every && orig.every[1] === "h" && c.mode === "repeat" && c.u === "h" && c.n === orig.every[0]) return { ...orig, night: !!c.night }; return ruleOf(c, date); };
+  const list = () => how === "keep" ? keep : (r => r ? [r] : null)(rule());
   const read = d => {
-    const old = d && daysLeft(d) < 0;
-    if (how === "none") return { value: [], text: old ? "This has already expired, so there's no reminder." : "No reminder for this one." };
-    const one = how === "keep" ? null : rule.read(), list = how === "keep" ? keep : one && [one];
-    if (!list) return { why: "Fill in the reminder's numbers and time." };
-    if (!d) return { value: list, text: "" };
-    if (old) return { why: "This has already expired. Choose \"No reminder\" to save it." };
-    const t = nextReminder(list, d); return t ? { value: list, t, text: picked === "next" ? "None of the suggestions fit before it expires, so I picked the next time that's possible." : "" } : { why: "That reminder time has already passed. Pick another time, or \"No reminder\"." };
+    if (d === undefined) d = date;
+    if (!d) return { value: [], text: "No expiry date yet, so there's no reminder. You can choose one once it has a date." };
+    if (daysLeft(d) < 0) return { value: [], text: "This has already expired, so there's no reminder." };
+    if (how === "keep") { const t = keep.length ? nextReminder(keep, d) : 0; return { value: keep, t, text: keep.length && !t ? "Its reminders have all passed." : "" }; }
+    if (!choiceFits({ ...c, n: 1 }, d) && !choiceFits({ mode: "once", n: 1, u: "h" }, d)) return { value: [], text: "It expires too soon for a reminder." };
+    if (shared && c.mode === "repeat" && c.u === "h") return { why: "Repeats every few hours can't be shared with a group yet. Pick days or longer, or choose Mine." };
+    const l = list(), times = l && timesOf(l, d); if (!times || !times.length) return { why: "That doesn't fit before it expires. Pick a shorter time." };
+    return { value: l, t: times[0], text: note };
   };
   const say = () => { const r = read(date); said.replaceChildren(...(r.why ? [alarm(r.why)] : [r.text && el("p", "soft note", r.text), r.t && el("p", "next", "Next reminder: " + sayMoment(r.t))].filter(Boolean))); return r; };
-  const draw = () => { for (const b of [...first, ...last]) b.setAttribute("aria-pressed", b.dataset.how === how); rule.live(how === "own"); say(); };
-  const pick = (k, t, cls = "") => { const b = btn(t, () => { touched = true; picked = ""; how = k; draw(); changed(); }, cls); b.dataset.how = k; return b; };
-  return { read, how: () => how,
-    draw: d => { const moved = d !== date; date = d; if (moved && rule) again(); draw(); },
-    board: b => { if (b === board) return; board = b; if (rule) { again(); draw(); } },
-    set(list, d, b = board) { keep = list && list.length > 1 ? list : null; date = d; board = b; touched = !!list;
-      first = keep ? [pick("keep", "Now: " + keep.map(sayReminder).join("; "), "wide")] : []; last = [pick("none", "No reminder")];
-      if (!list) suggest(); else { how = !list.length ? "none" : list.length === 1 ? "own" : "keep"; make(list.length === 1 ? list[0] : makeRule(...(suggestFor(board, d).at(-1) || OTHER_SUGGEST[1]).slice(1), usualTime())); }
-      draw(); },
-    choose(x) { touched = true; picked = ""; how = "own"; make(x); draw(); } };
+  const set2 = x => { touched = true; note = ""; okMany = ""; how = "own"; c = { ...c, ...x }; const m = maxN(c, date); if (m && c.n > m) c.n = m; draw(); changed(); };
+  const stepper = (value, max, on, label) => {
+    const w = el("div", "stepper"), minus = btn("−", () => on(Math.max(1, value - 1))), plus = btn("+", () => on(Math.min(max, value + 1))), i = el("input");
+    i.type = "text"; i.inputMode = "numeric"; i.maxLength = 3; i.value = value; i.id = id + "N"; i.setAttribute("aria-label", label); minus.setAttribute("aria-label", "Less"); plus.setAttribute("aria-label", "More");
+    minus.disabled = value <= 1; plus.disabled = value >= max;
+    i.onchange = () => { const v = parseInt(i.value, 10); on(Number.isFinite(v) ? Math.min(max, Math.max(1, v)) : value); };
+    w.append(minus, i, plus); return w;
+  };
+  function draw() {
+    const none = !date || old() || how !== "keep" && !choiceFits({ ...c, n: 1 }, date) && !choiceFits({ mode: "once", n: 1, u: "h" }, date), parts = [];
+    if (none) { mine.replaceChildren(); say(); return; }
+    const seg = el("div", "seg remmode"); seg.setAttribute("role", "group"); seg.setAttribute("aria-label", "How often");
+    const modeBtn = (k, t) => { const b = btn(t, () => { if (k === "repeat" && c.mode !== "repeat") { const x = tweak({ ...c, night: c.night !== false }, date, shared); set2(x ? { mode: "repeat", n: x.n, u: x.u } : { mode: "repeat" }); } else set2({ mode: k }); }); b.setAttribute("aria-pressed", how !== "keep" && c.mode === k); b.dataset.how = k; return b; };
+    seg.append(modeBtn("repeat", "Repeat"), modeBtn("once", "Once")); parts.push(seg);
+    if (keep) { const k = btn(keep.length ? "Keep: " + keep.map(sayReminder).join("; ") : "Keep: no reminder", () => { touched = true; how = "keep"; draw(); changed(); }, "wide keepbtn"); k.dataset.how = "keep"; k.setAttribute("aria-pressed", how === "keep"); parts.push(k); }
+    if (how !== "keep") {
+      const fitsU = UNITS2.filter(([u]) => !(shared && c.mode === "repeat" && u === "h") && choiceFits({ ...c, n: 1, u }, date)); if (!fitsU.some(([u]) => u === c.u) && fitsU.length) c = { ...c, u: fitsU[0][0], n: Math.min(c.n, maxN({ ...c, u: fitsU[0][0] }, date) || 1) };
+      const max = Math.max(1, maxN(c, date)), unit = el("select"); unit.id = id + "Unit"; unit.setAttribute("aria-label", "Hours, days, weeks, months or years");
+      for (const [u, , many] of fitsU) unit.append(new Option(many, u)); unit.value = c.u; unit.onchange = () => set2({ u: unit.value });
+      const row = el("div", "remrow amt"); row.append(el("span", "remlabel", c.mode === "repeat" ? "Every" : "How long before"), stepper(c.n, max, v => set2({ n: v }), c.mode === "repeat" ? "Repeat every how many" : "How many before"), unit); parts.push(row);
+      parts.push(el("p", "remsay", c.mode === "repeat" ? `Reminds you every ${everyText(c.n, c.u)} until it expires.` : `Reminds you once, ${unitText(c.n, c.u)} before it expires.`));
+      if (c.u !== "h") { const f = el("div", "remrow"), l = el("label", "remlabel", "Time"), t = el("input"); t.type = "time"; t.value = c.time; t.id = id + "Time"; l.htmlFor = t.id; t.onchange = () => { if (t.value) set2({ time: t.value }); }; f.append(l, t); parts.push(f); }
+      if (c.mode === "repeat" && c.u === "h") {
+        const sw = btn("", () => set2({ night: !c.night }), "switch"), f = el("div", "remrow nightrow"); sw.setAttribute("role", "switch"); sw.setAttribute("aria-checked", !!c.night); sw.id = id + "Night"; sw.append(el("i", "knob"));
+        const l = el("label", "remlabel", "Pause at night"); l.htmlFor = sw.id; f.append(l, sw); parts.push(f, el("p", "soft note", c.night ? "Hourly reminders pause from 10 PM to 8 AM." : "You'll get reminders at night too."));
+      }
+    }
+    const l = list(), times = l ? timesOf(l, date) : [];
+    if (l && times.length) {
+      parts.push(drawMap(times, date, how === "keep" ? null : c));
+      const key = JSON.stringify(c);
+      if (how !== "keep" && tooMany(times) && okMany !== key) {
+        const w = el("div", "remwarn"), x = tweak(c, date, shared); w.setAttribute("role", "alert");
+        w.append(el("p", "", "That's a lot of reminders. Wanna tweak a little?"), put(el("div", "row2"), ...(x ? [btn("Tweak it", () => set2({ mode: "repeat", n: x.n, u: x.u }), "main")] : []), btn("Keep mine", () => { okMany = key; draw(); })));
+        parts.push(w);
+      }
+    }
+    mine.replaceChildren(...parts); mine.classList.toggle("amber", how !== "keep" && tooMany(times) && okMany !== JSON.stringify(c)); say();
+  }
+  return { read, how: () => how === "keep" ? "keep" : c.mode,
+    draw: d => { const moved = d !== date; date = d; if (moved && !touched && !keep) suggest(); draw(); },
+    board: b => { if (b === board) return; board = b; if (!touched && !keep) { suggest(); draw(); } },
+    shared: on => { if (on === shared) return; shared = on; draw(); },
+    set(given, d, b = board) {
+      date = d; board = b; okMany = ""; note = ""; orig = null; keep = null; touched = !!given;
+      const one = given && given.length === 1 && choiceOf(given[0]);
+      if (!given) { how = "own"; suggest(); }
+      else if (one) { how = "own"; c = one; orig = given[0]; }
+      else { how = "keep"; keep = given; suggest(); }
+      draw();
+    },
+    // Tests and older screens: save exactly this reminder.
+    choose(x) { touched = true; const one = choiceOf(x); if (one) { how = "own"; c = one; orig = x; keep = null; } else { how = "keep"; keep = [x]; } draw(); } };
 }
 
 // ---- The reminder on that screen ----
@@ -2950,7 +3092,7 @@ function sayReminderTime() {
   else if (!CAN_PUSH || Notification.permission === "denied") off.append(el("p", "warn", "Notifications can't reach you yet. Settings shows why."));
   else { const b = btn(noteBusy ? "Turning on…" : "Turn on notifications", turnOnNotes); b.disabled = noteBusy; off.append(el("p", "warn", noteError || "Notifications are off, so this can't reach you yet."), b); }
 }
-const keepName = () => { if (packet) { packet.name = $("cName").value; packet.board = conf.boardChosen ? $("cType").value : ""; packet.memo = $("cMemo").value; packet.rem = cRem.read(null).value || null; } };
+const keepName = () => { if (packet) { packet.name = $("cName").value; packet.board = conf.boardChosen ? $("cType").value : ""; packet.memo = $("cMemo").value; packet.rem = conf.date ? cRem.read(conf.date).value || null : null; } };
 $("cMore").onclick = () => { keepName(); $("confirm").close(); openScanner(true); };
 $("cCrop").onclick = () => { keepName(); const s = conf.shots[0]; $("confirm").close(); openCrop(s, true); };
 $("cMade").onclick = () => openFix({ name: $("cName").value.trim() }, date => {
@@ -3232,7 +3374,7 @@ for (const id of ["pick", "snap"]) $(id).onchange = () => { const f = [...$(id).
 document.addEventListener("visibilitychange", () => { if (document.hidden) stopScan(); else if ($("scanner").open && !scan) startCamera(); });
 
 // ---- Settings and new versions ----
-const APP_VERSION = "7.1, step 1";
+const APP_VERSION = "7.1, step 2";
 $("voiceLine").textContent = `When you speak, ${IPHONE ? "Apple" : "Google"} turns your voice into words.`; $("voiceLine").hidden = !CAN_SPEAK;
 $("lastReport").onclick = () => openReport(true);
 $("startPreview").onclick = async () => { try { sessionStorage.removeItem("awake"); } catch (e) {} await Store.wipeTest(); location.href = location.pathname + "?preview=1"; };
