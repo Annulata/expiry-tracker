@@ -30,6 +30,37 @@ var Art = (() => {
     owl: ["Owl", "#e2e6fb", both(`<path d="M15 25 13 11q8 1 12 7z" fill="#8a6bb0" stroke="#8a6bb0" stroke-width="2" stroke-linejoin="round"/>`) + headOf("#8a6bb0", 20, 20) + `<path d="M14 45q18 16 36 0-5 11-18 11t-18-11z" fill="#d9c7ef"/>` + [23, 41].map(x => `<circle cx="${x}" cy="33" r="9" fill="#fff6e4"/><circle cx="${x}" cy="33.500" r="4.600" fill="${INK}"/><circle cx="${x + 1.600}" cy="31.600" r="1.600" fill="#fff"/>`).join("") + `<path d="M29 39h6l-3 6z" fill="#f5a83b" stroke="#f5a83b" stroke-width="1.500" stroke-linejoin="round"/>` + blush(44, 15)]
   };
   const animal = id => { const [, back, parts] = ANIMALS[id]; return `<svg class="pet" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" fill="${back}"/>${parts}</svg>`; };
+  // Version 7, part D: a drawn cover for each board, in Squirro's Maple colours. Original drawings. A photo the person chose always comes first.
+  const svgc = (bg, body) => `<svg class="cov" viewBox="0 0 160 104" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="160" height="104" fill="${bg}"/>${body}</svg>`;
+  const leafy = (x, y, a, c) => `<path transform="translate(${x} ${y}) rotate(${a})" d="M0 0q8-11 22-7-5 13-22 7z" fill="${c}"/>`;
+  const COVERS = {
+    food: () => svgc("#fde3d3", `<circle cx="132" cy="18" r="22" fill="#fbd0b6"/><path d="M56 26q-6-8 0-14M68 24q-6-9 0-16M80 26q-6-8 0-14" fill="none" stroke="#e9a27e" stroke-width="3" stroke-linecap="round"/>
+<path d="M34 50h76q-4 34-38 34T34 50z" fill="#e2652f"/><path d="M30 46h84a4 4 0 0 1 0 8H30a4 4 0 0 1 0-8z" fill="#b9481d"/><path d="M48 60q24 10 48 0" fill="none" stroke="#f59a61" stroke-width="4" stroke-linecap="round"/>
+<circle cx="126" cy="76" r="15" fill="#d9413a"/><path d="M126 61q2-7 8-8" fill="none" stroke="#7a4a21" stroke-width="3" stroke-linecap="round"/>${leafy(127, 62, -30, "#5aa05a")}<circle cx="120" cy="71" r="4" fill="#f07a72"/>
+<path d="M8 88l22-34 8 5z" fill="#f0a13a"/>${leafy(36, 56, -60, "#5aa05a")}${leafy(36, 56, -100, "#7cc07a")}`),
+    grocery: () => svgc("#e3f1dc", `<path d="M44 36h60l6 62H38z" fill="#d9a066"/><path d="M44 36h60l-2 8H46z" fill="#b67a40"/><path d="M60 40q0-14 14-14t14 14" fill="none" stroke="#8a5528" stroke-width="4" stroke-linecap="round"/>
+<path d="M48 32q-2-16 14-18 14 0 14 14z" fill="#f0b43c"/><path d="M54 22l4 6M62 18l3 7M69 20l2 6" stroke="#c98a1b" stroke-width="2.500" stroke-linecap="round"/>
+<path d="M84 8h18v8l4 6v20H80V22l4-6z" fill="#fff"/><path d="M80 26h26v10H80z" fill="#1f8a8c"/><path d="M84 8h18v4H84z" fill="#cfe4e4"/>
+<path d="M58 70h32" stroke="#f6e3c8" stroke-width="5" stroke-linecap="round"/>${leafy(110, 92, -70, "#5aa05a")}${leafy(112, 90, -30, "#7cc07a")}${leafy(30, 94, -120, "#7cc07a")}<circle cx="128" cy="86" r="9" fill="#f0a13a"/><circle cx="142" cy="90" r="7" fill="#e2652f"/>`),
+    masala: () => svgc("#fbe7c3", `<path d="M22 38h30v52a6 6 0 0 1-6 6H28a6 6 0 0 1-6-6z" fill="#fff6e8"/><path d="M22 60h30v30a6 6 0 0 1-6 6H28a6 6 0 0 1-6-6z" fill="#d9413a"/><path d="M20 30h34v10H20z" fill="#8a3412"/>
+<path d="M64 30h32v60a6 6 0 0 1-6 6H70a6 6 0 0 1-6-6z" fill="#fff6e8"/><path d="M64 54h32v36a6 6 0 0 1-6 6H70a6 6 0 0 1-6-6z" fill="#f0b43c"/><path d="M62 22h36v10H62z" fill="#8a3412"/>
+<path d="M108 42h28v48a6 6 0 0 1-6 6h-16a6 6 0 0 1-6-6z" fill="#fff6e8"/><path d="M108 66h28v24a6 6 0 0 1-6 6h-16a6 6 0 0 1-6-6z" fill="#5a8f3e"/><path d="M106 34h32v10h-32z" fill="#8a3412"/>
+<g transform="translate(140 14)" fill="#a0522d"><path d="M0-10l3 7 7 3-7 3-3 7-3-7-7-3 7-3z"/></g><circle cx="12" cy="20" r="3" fill="#a0522d"/><circle cx="20" cy="14" r="2.500" fill="#a0522d"/>`),
+    medicine: () => svgc("#dceefb", `<path d="M46 30h44v60a8 8 0 0 1-8 8H54a8 8 0 0 1-8-8z" fill="#fff"/><path d="M42 18h52v14H42z" fill="#1f8a8c"/><path d="M46 48h44v30H46z" fill="#e8f4f4"/><path d="M64 54h8v8h8v8h-8v8h-8v-8h-8v-8h8z" fill="#e2652f"/>
+<g transform="rotate(-30 120 70)"><rect x="104" y="62" width="34" height="16" rx="8" fill="#e2652f"/><path d="M121 62h9a8 8 0 0 1 0 16h-9z" fill="#fff"/></g><circle cx="128" cy="30" r="9" fill="#fff"/><path d="M122 30h12" stroke="#cfe4f4" stroke-width="2.500"/><circle cx="20" cy="84" r="7" fill="#fff"/><circle cx="142" cy="92" r="5" fill="#f0b43c"/>`),
+    cosmetics: () => svgc("#f6e1ef", `<circle cx="34" cy="34" r="22" fill="#fff"/><circle cx="34" cy="34" r="17" fill="#e9f2f8"/><path d="M26 28q6-6 12-2" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"/>
+<path d="M50 62h50v26a8 8 0 0 1-8 8H58a8 8 0 0 1-8-8z" fill="#fff"/><path d="M48 54h54v12H48z" fill="#e2652f"/><path d="M58 74h34" stroke="#f6c9b6" stroke-width="4" stroke-linecap="round"/>
+<path d="M118 50h16v46h-16z" fill="#b9481d"/><path d="M120 30h12v20h-12z" fill="#d9413a"/><path d="M120 30q6-12 12-6v6z" fill="#d9413a"/><path d="M116 66h20" stroke="#f0b43c" stroke-width="3"/><circle cx="146" cy="20" r="3" fill="#fff"/><circle cx="12" cy="88" r="4" fill="#fff"/>`),
+    "": () => svgc("#ece7df", `<path d="M40 44l40-14 40 14v40l-40 14-40-14z" fill="#d9a066"/><path d="M40 44l40 14 40-14M80 58v40" fill="none" stroke="#b67a40" stroke-width="3" stroke-linejoin="round"/><path d="M40 44l-12-14 40-12 12 12zM120 44l12-14-40-12-12 12z" fill="#e8b87e"/>`),
+    secret: () => svgc("#3b2b45", `${leafy(18, 90, -50, "#e2652f")}${leafy(138, 20, 140, "#f0b43c")}${leafy(140, 92, -140, "#c94a1f")}<path d="M66 46v-10a14 14 0 0 1 28 0v10" fill="none" stroke="#f0b43c" stroke-width="7" stroke-linecap="round"/><rect x="58" y="44" width="44" height="38" rx="8" fill="#f0b43c"/><circle cx="80" cy="60" r="5" fill="#3b2b45"/><path d="M80 62v9" stroke="#3b2b45" stroke-width="4" stroke-linecap="round"/>`)
+  };
+  // A board the person made: a basket with its first letter, in one of five colours.
+  const OWN = [["#fde3d3", "#e2652f"], ["#e3f1dc", "#4f8a3e"], ["#dceefb", "#1f5a96"], ["#f6e1ef", "#8a3a6e"], ["#fbe7c3", "#b07d0c"]];
+  const cover = (id, name = "") => {
+    if (COVERS[id]) return COVERS[id]();
+    const [bg, c] = OWN[[...id].reduce((n, ch) => n + ch.charCodeAt(0), 0) % OWN.length], letter = ([...name.trim()][0] || "?").toUpperCase().replace(/[<>&"]/g, "");
+    return svgc(bg, `<path d="M34 50h92l-10 44H44z" fill="${c}"/><path d="M50 50q30-44 60 0" fill="none" stroke="${c}" stroke-width="6" stroke-linecap="round"/><path d="M40 62h80M44 76h72" stroke="#fff" stroke-width="2" opacity=".35"/><text x="80" y="84" text-anchor="middle" font-family="system-ui,sans-serif" font-weight="700" font-size="30" fill="#fff">${letter}</text>`);
+  };
   const names = Object.keys(ANIMALS), pick = ["dog", "cat", "bird", "turtle", "fish"], any = () => pick[crypto.getRandomValues(new Uint8Array(1))[0] % pick.length];
-  return { HOME, FEATHERS, animal, names, pick, any, nameOf: id => ANIMALS[id][0] };
+  return { HOME, FEATHERS, animal, names, pick, any, cover, nameOf: id => ANIMALS[id][0] };
 })();

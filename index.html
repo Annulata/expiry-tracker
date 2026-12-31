@@ -179,6 +179,7 @@ main { flex: 1; min-height: 0; overflow-y: auto; overflow-x: hidden; width: 100%
 .counts { display: grid; grid-template-columns: 1fr auto; gap: 6px 12px; margin: 0; }
 .counts dt, .counts dd { margin: 0; }
 .counts dd { font-weight: 700; font-variant-numeric: tabular-nums; text-align: right; }
+.panel.tipbox { border-left: 4px solid var(--main); } .tipbox p { margin: 4px 0 0; }
 .counts .total { font-weight: 700; font-size: 1.15rem; padding-bottom: 4px; }
 .quiet { border-color: transparent; background: none; color: var(--soft); text-decoration: underline; }
 #look { display: grid; grid-template-columns: 2fr 1fr; gap: 8px; }
@@ -313,6 +314,7 @@ dialog.arrive { max-width: 380px; text-align: center; } dialog.arrive .row { dis
 .person > span { min-width: 0; }
 .rowitem .tags { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; flex: none; }
 .board .pics .lock { display: grid; place-items: center; background: var(--tag); }
+.board .pics svg.cov { display: block; width: 100%; height: 100%; }
 .board .pics .lock svg { width: 40px; height: 40px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .opts { grid-template-columns: 1fr; }
 .opts button { text-align: left; padding: 12px; height: auto; }
@@ -1305,7 +1307,8 @@ const inBoard = id => items.filter(i => !i.gone && boardOf(i) === id).sort(byDat
 function renderBoards() {
   const make = (id, name) => {
     const list = inBoard(id), soon = list.filter(isSoon).length, over = list.filter(isExpired).length, b = el("button", "board"), pics = el("span"), info = el("span", "info"), tags = el("span", "tags");
-    const seen = [...list].sort((x, y) => !x.photos.length - !y.photos.length).slice(0, 3); pics.className = "pics n" + seen.length; pics.append(...seen.map(thumb)); if (!seen.length) pics.append(el("i", "thumb", ""));
+    // Version 7, part D: a drawn cover for each board; a cover photo the person chose comes first.
+    pics.className = "pics n1"; pics.innerHTML = Art.cover(id, name);
     if (soon) tags.append(el("span", "tag soon", soon + " soon")); if (over) tags.append(el("span", "tag expired", over + " expired")); if (list.length && !soon && !over) tags.append(el("span", "tag", "All fine"));
     const own = boards.find(x => x.id === id);
     if (own && own.cover && photoUrl(own.cover)) { const c = el("img", "thumb"); c.src = photoUrl(own.cover); c.alt = ""; pics.className = "pics n1"; pics.replaceChildren(c); }
@@ -1718,7 +1721,7 @@ let secretMode = "", wantFinger = false;
 let secretSafe = false;
 const lookSecret = async () => { const i = await Secret.info(); secretSet = i.set; secretSafe = !!i.spare; secretMode = i.mode || ""; return i; };
 // No name, count or date is shown until it's unlocked.
-function secretTile() { const b = el("button", "board"), p = el("span", "pics n0"), l = el("i", "thumb lock"), i = el("span", "info"); l.append(icon("Lock")); p.append(l); const fresh = !secretSet && !guideSeen(); if (fresh) b.classList.add("glow");
+function secretTile() { const b = el("button", "board"), p = el("span", "pics n1"), i = el("span", "info"); p.innerHTML = Art.cover("secret"); const fresh = !secretSet && !guideSeen(); if (fresh) b.classList.add("glow");
   i.append(el("b", "", "Secret board"), el("span", "soft", secretSet ? "Locked" : fresh ? "Tap here to see how this works" : "Tap to see how this works")); b.append(p, i); b.id = "secretTile"; b.onclick = () => secretSet ? openSecret() : openSecretGuide(); return b; }
 const GUIDE = "noexpiro-secret-guide" + (Store.PREVIEW ? "-test" : "");
 const guideSeen = () => { try { return !!localStorage.getItem(GUIDE); } catch (e) { return true; } };
@@ -2066,10 +2069,27 @@ function renderHome() {
   if (asks.length) box.append(line("Date needed", String(asks.length), "", () => openList(asks.some(i => passes("ask", i)) ? "ask" : "all")));
 }
 let savedSaid = "";
+// Version 7, part D: a few numbers and one tip, worked out only from real items (never the samples).
+function savedStats() {
+  const real = items.filter(i => !i.sample), done = real.filter(i => (i.gone === "used" || i.gone === "thrown") && i.goneAt), saved = done.filter(i => i.gone === "used" && i.answer === "yes"), month = new Date().toISOString().slice(0, 7);
+  const ahead = saved.filter(i => i.date).map(i => Math.max(0, Math.round((Date.parse(lastDayOf(i.date)) - Date.parse(i.goneAt.slice(0, 10))) / 864e5)));
+  const lost = {}; for (const i of done) if (i.gone === "thrown" && i.answer !== "other" && i.answer !== "early") { const b = boardName(boardOf(i)); lost[b] = (lost[b] || 0) + 1; }
+  const worst = Object.entries(lost).sort((a, b) => b[1] - a[1])[0], week = real.filter(i => !i.gone && i.date && daysLeft(i.date) >= 0 && daysLeft(i.date) <= 7).sort(byDate);
+  return { done: done.length, saved: saved.length, month: saved.filter(i => i.goneAt.startsWith(month)).length, ahead: ahead.length ? Math.round(ahead.reduce((a, b) => a + b, 0) / ahead.length) : null, worst, week: week.map(i => i.name), real: real.filter(i => !i.gone).length };
+}
+function savedTip(t) {
+  if (t.week.length) return `${plural(t.week.length, "item")} ${t.week.length === 1 ? "expires" : "expire"} this week: ${t.week.slice(0, 3).join(", ")}${t.week.length > 3 ? " and more" : ""}. Use ${t.week.length === 1 ? "it" : "them"} first.`;
+  if (t.worst && t.worst[1] >= 2) return `Most things thrown away after expiring were in ${t.worst[0]} (${t.worst[1]}). Try an earlier reminder for that board.`;
+  if (!t.done) return t.real ? "When you finish something, open it and tap \"I used it\". It counts here if it was before the expiry date." : "Add your first item, and I'll start counting what you save.";
+  if (t.ahead !== null && t.ahead <= 1) return "You often use things right on their last day. An earlier reminder gives you more room.";
+  return "Nice work. Keep putting new things in as soon as you buy them.";
+}
 function renderSaved() {
-  const c = counts(), box = $("savedBody"), said = JSON.stringify(c); if (said === savedSaid) return; savedSaid = said;
+  const c = counts(), t = savedStats(), box = $("savedBody"), said = JSON.stringify([c, t]); if (said === savedSaid) return; savedSaid = said;
   const table = (title, total, rows) => { const p = el("div", "panel"), d = el("dl", "counts"); d.append(el("dt", "total", title), el("dd", "total", total)); for (const [t, n] of rows) d.append(el("dt", "", t), el("dd", "", n)); p.append(d); return p; };
   box.replaceChildren(talk("", `${plural(c.saved, "item")} saved in time.${c.saved ? " Lovely!" : ""}`), el("p", "soft pad", "Items used on or before their expiry date count as saved."),
+    ...(t.done ? [table("Your numbers", "", [["Saved in time, of all finished", `${t.saved} of ${t.done} (${Math.round(100 * t.saved / t.done)}%)`], ["Saved this month", t.month], ...(t.ahead !== null ? [["Used before expiry, on average", t.ahead === 0 ? "on the last day" : plural(t.ahead, "day") + " early"]] : [])])] : []),
+    put(el("div", "panel tipbox"), el("b", "", "Tip"), el("p", "", savedTip(t))),
     table("Used", c.used, [["Saved in time", c.saved], ["Not counted", c.usedNone], ...(c.notHelped ? [["I didn't help (older answers)", c.notHelped]] : [])]),
     table("Thrown away", c.thrown, [["Expired", c.expired], ["Went bad early", c.early], ["Other", c.other]]),
     table("Not answered", c.thrownNone, [["Thrown away", c.thrownNone]]),
@@ -3157,7 +3177,7 @@ for (const id of ["pick", "snap"]) $(id).onchange = () => { const f = [...$(id).
 document.addEventListener("visibilitychange", () => { if (document.hidden) stopScan(); else if ($("scanner").open && !scan) startCamera(); });
 
 // ---- Settings and new versions ----
-const APP_VERSION = "7, part C";
+const APP_VERSION = "7, part D";
 $("voiceLine").textContent = `When you speak, ${IPHONE ? "Apple" : "Google"} turns your voice into words.`; $("voiceLine").hidden = !CAN_SPEAK;
 $("lastReport").onclick = () => openReport(true);
 $("startPreview").onclick = async () => { try { sessionStorage.removeItem("awake"); } catch (e) {} await Store.wipeTest(); location.href = location.pathname + "?preview=1"; };
