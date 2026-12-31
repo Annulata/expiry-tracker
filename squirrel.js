@@ -1,5 +1,5 @@
 "use strict";
-const { squirrel, wakeUp, loadMoves, sleepyTree, calm } = (() => {
+const { squirrel, wakeUp, loadMoves, sleepyTree, calm, useDesign, DESIGNS } = (() => {
 // The squirrel, drawn for this app. squirrel(host, pose) draws it; reactions move for under a second, then it goes back to resting.
 const SQ_CSS = `
 span.sq>svg{display:block;width:100%;height:auto;overflow:visible}
@@ -39,7 +39,27 @@ span.sq>svg{display:block;width:100%;height:auto;overflow:visible}
 @keyframes sWave{0%,100%{transform:none}25%,75%{transform:rotate(14deg)}50%{transform:rotate(-12deg)}}`;
 document.head.append(Object.assign(document.createElement("style"), { textContent: SQ_CSS }));
 
-const FUR = "#cf7a3f", DEEP = "#a9572a", CREAM = "#fdebd3", INK = "#2b1a10", SCARF = "#1d8197";
+// Version 7, part C: Squirro comes in designs. The drawing uses %NAME% marks that paint() fills from the design in use.
+const FUR = "%F%", DEEP = "%D%", CREAM = "%C%", INK = "#2b1a10", SCARF = "%S%";
+const DESIGNS = {
+  classic: { F: "#cf7a3f", D: "#a9572a", C: "#fdebd3", S: "#1d8197", K: "#17697b", E: "#f3b98d", T: "#e39a62", P: "#f2937a",
+    EARS: `<g class="sEarL"><path d="M28 40Q23 18 31 5q14 6 19 23z" fill="%D%"/><path d="M32 30q-2-9 1-15 7 4 9 12z" fill="%E%"/></g><g class="sEarR"><path d="M90 40Q95 18 87 5 73 11 68 28z" fill="%D%"/><path d="M86 30q2-9-1-15-7 4-9 12z" fill="%E%"/></g>`, TAIL: `<path d="M80 118c30 5 53-15 48-44-3-16-15-22-13-36 1-9 11-11 11-20C126 4 99-2 88 16c-9 16 2 32 4 50 2 17-6 28-16 36z" fill="%D%"/><path d="M93 107c17-3 25-17 22-33-3-15-12-24-11-39 1-9 5-14 7-18" fill="none" stroke="%T%" stroke-width="8" stroke-linecap="round"/>` },
+  // Hazel: chestnut brown, rounded ears with a tuft, a big curled tail, mustard scarf.
+  hazel: { F: "#b8693a", D: "#86471f", C: "#f7e4c8", S: "#e0a21a", K: "#b07d0c", E: "#eaa57a", T: "#d48a56", P: "#ef8f78",
+    EARS: `<g class="sEarL"><path d="M27 42Q20 24 30 12q-1-6 3-10 3 5 6 7 10 6 12 20z" fill="%D%"/><path d="M32 32q-3-8 1-15 7 3 9 11z" fill="%E%"/></g><g class="sEarR"><path d="M91 42Q98 24 88 12q1-6-3-10-3 5-6 7-10 6-12 20z" fill="%D%"/><path d="M86 32q3-8-1-15-7 3-9 11z" fill="%E%"/></g>`,
+    TAIL: `<path d="M78 119c36 6 60-18 54-50-4-20-20-26-21-40-1-11 8-17 16-14-2-14-24-20-36-8-13 13-6 32-2 48 4 19-2 31-11 41z" fill="%D%"/><path d="M95 108c18-5 26-20 22-37-4-16-15-25-14-40 1-7 5-11 9-12" fill="none" stroke="%T%" stroke-width="8" stroke-linecap="round"/>` },
+  // Maple: bright ginger, tall tufted ears, a fluffy tail with soft bumps, teal scarf.
+  maple: { F: "#e2652f", D: "#b9481d", C: "#fff1df", S: "#1f8a8c", K: "#166b6d", E: "#ffb48c", T: "#f59a61", P: "#f58a74",
+    EARS: `<g class="sEarL"><path d="M27 41Q19 16 25 1q3 5 7 4 13 9 18 23z" fill="%D%"/><path d="M31 31q-3-10 0-18 7 5 9 13z" fill="%E%"/></g><g class="sEarR"><path d="M91 41Q99 16 93 1q-3 5-7 4-13 9-18 23z" fill="%D%"/><path d="M87 31q3-10 0-18-7 5-9 13z" fill="%E%"/></g>`,
+    TAIL: `<path d="M80 118c14 4 30 2 40-6 10-8 14-18 12-28 6-8 6-18 0-26 4-9 2-19-6-25 0-10-8-18-19-18-12 0-20 9-20 20 0 6 3 11 6 15-4 8-3 16 1 23-2 8-1 15 2 21-2 10-7 18-16 24z" fill="%D%"/><path d="M96 106c14-4 22-15 20-30-1-12-8-20-8-33 0-8 3-14 7-18" fill="none" stroke="%T%" stroke-width="8" stroke-linecap="round"/>` },
+  // Pebble: soft grey, small round ears, a long feathery tail, coral scarf.
+  pebble: { F: "#8e98a3", D: "#68727d", C: "#eef1f4", S: "#e0685a", K: "#b44e42", E: "#f1b9b1", T: "#b7c0c9", P: "#f19a8f",
+    EARS: `<g class="sEarL"><path d="M28 40Q24 22 35 15q12 1 15 15z" fill="%D%"/><path d="M33 32q-2-8 3-12 6 2 8 9z" fill="%E%"/></g><g class="sEarR"><path d="M90 40Q94 22 83 15q-12 1-15 15z" fill="%D%"/><path d="M85 32q2-8-3-12-6 2-8 9z" fill="%E%"/></g>`,
+    TAIL: `<path d="M78 119c42 3 60-26 55-60-3-24-17-42-40-54 5 15 3 28-4 39-9 14-5 31-1 44 3 12-1 23-10 31z" fill="%D%"/><path d="M94 108c20-6 29-24 26-44-3-19-12-34-25-46" fill="none" stroke="%T%" stroke-width="7" stroke-linecap="round"/>` }
+};
+let design = DESIGNS.classic;
+const paint = svg => svg.replace(/%([A-Z]+)%/g, (m, k) => design[k] ?? m).replace(/%([A-Z]+)%/g, (m, k) => design[k] ?? m);
+function useDesign(id) { design = DESIGNS[id] || DESIGNS.classic; }
 const acorn = (x, y, k = 1) => `<g transform="translate(${x} ${y}) scale(${k})"><path d="M-9 0c0 9 5 13 9 16 4-3 9-7 9-16z" fill="#e6ac5c"/><path d="M-5 3q0 5 3 8" fill="none" stroke="#f6d398" stroke-width="2" stroke-linecap="round"/><path d="M-11.500 1c0-7 5-10 11.500-10s11.500 3 11.500 10z" fill="#7a4a21"/><path d="M0-8q0-4 3-5" fill="none" stroke="#7a4a21" stroke-width="3" stroke-linecap="round"/></g>`;
 const arm = (from, bend, to) => `<path d="M${from}Q${bend} ${to}" fill="none" stroke="${DEEP}" stroke-width="9.500" stroke-linecap="round"/><circle cx="${to.split(" ")[0]}" cy="${to.split(" ")[1]}" r="5.500" fill="${FUR}"/>`;
 const LEFT = "40 90", RIGHT = "79 90", both = arm(LEFT, "38 102", "50 102") + arm(RIGHT, "81 102", "69 102");
@@ -73,16 +93,16 @@ const POSES = {
   next: ["happy", SMILE, `${arm(LEFT, "38 100", "56 99")}${arm(RIGHT, "84 104", "70 107")}`]
 };
 document.styleSheets[document.styleSheets.length - 1].insertRule(".sGone{opacity:0}");
-const head = (eyes, mouth, extra = "") => `<g class="sEarL"><path d="M28 40Q23 18 31 5q14 6 19 23z" fill="${DEEP}"/><path d="M32 30q-2-9 1-15 7 4 9 12z" fill="#f3b98d"/></g><g class="sEarR"><path d="M90 40Q95 18 87 5 73 11 68 28z" fill="${DEEP}"/><path d="M86 30q2-9-1-15-7 4-9 12z" fill="#f3b98d"/></g>
+const head = (eyes, mouth, extra = "") => `%EARS%
 <path d="M59 22c23 0 36 13 36 30S80 80 59 80 23 69 23 52s13-30 36-30z" fill="${FUR}"/><path d="M59 23q-5 9 0 18 5-9 0-18z" fill="${DEEP}"/><path d="M59 57c10-6 26-3 27 6 0 10-12 17-27 17s-27-7-27-17c1-9 17-12 27-6z" fill="${CREAM}"/>
-<circle cx="32" cy="63" r="5" fill="#f2937a" opacity=".6"/><circle cx="86" cy="63" r="5" fill="#f2937a" opacity=".6"/>${eyes}<path d="M55 58h8l-4 4.500z" fill="${INK}" stroke="${INK}" stroke-width="1.500" stroke-linejoin="round"/>${mouth}${extra}`;
+<circle cx="32" cy="63" r="5" fill="%P%" opacity=".6"/><circle cx="86" cy="63" r="5" fill="%P%" opacity=".6"/>${eyes}<path d="M55 58h8l-4 4.500z" fill="${INK}" stroke="${INK}" stroke-width="1.500" stroke-linejoin="round"/>${mouth}${extra}`;
 function draw(pose, box = "") {
   const [e, mouth, front, extra = ""] = POSES[pose];
-  return `<svg viewBox="-8 0 146 128" ${box} aria-hidden="true"><g class="sAll">
-<g class="sTail"><path d="M80 118c30 5 53-15 48-44-3-16-15-22-13-36 1-9 11-11 11-20C126 4 99-2 88 16c-9 16 2 32 4 50 2 17-6 28-16 36z" fill="${DEEP}"/><path d="M93 107c17-3 25-17 22-33-3-15-12-24-11-39 1-9 5-14 7-18" fill="none" stroke="#e39a62" stroke-width="8" stroke-linecap="round"/></g>
+  return paint(`<svg viewBox="-8 0 146 128" ${box} aria-hidden="true"><g class="sAll">
+<g class="sTail">%TAIL%</g>
 <g class="sBody"><ellipse cx="60" cy="99" rx="26" ry="24" fill="${FUR}"/><ellipse cx="59" cy="103" rx="17" ry="18" fill="${CREAM}"/><ellipse cx="45" cy="122" rx="12" ry="5.500" fill="${DEEP}"/><ellipse cx="74" cy="122" rx="12" ry="5.500" fill="${DEEP}"/></g>
 <g class="sHead">${head(`<g class="sEyes">${EYES[e]}</g>`, mouth, extra)}</g>
-<path d="M39 81q20 9 40 0l1 7q-21 9-42 0z" fill="${SCARF}"/><path d="M73 86l9 13-9 2-5-13z" fill="#17697b"/>${front}</g></svg>`;
+<path d="M39 81q20 9 40 0l1 7q-21 9-42 0z" fill="${SCARF}"/><path d="M73 86l9 13-9 2-5-13z" fill="%K%"/>${front}</g></svg>`);
 }
 const sqTimers = new WeakMap();
 // Four moves are Lottie files. Until the player is here, and with reduced motion, the drawing above is used instead.
@@ -148,16 +168,16 @@ function drawTree() {
   const shut = `<path d="M37 51q7 7 14 0M67 51q7 7 14 0" fill="none" stroke="${INK}" stroke-width="3.500" stroke-linecap="round"/>`;
   const half = eye(44) + eye(74) + `<path d="M35 51V41h18v10zM65 51V41h18v10z" fill="${FUR}"/><path d="M37 51h14M67 51h14" stroke="${INK}" stroke-width="3" stroke-linecap="round"/>`;
   const leaf = (x, y, a, c) => `<path transform="translate(${x} ${y}) rotate(${a})" d="M0 0q16-22 46-14-10 28-46 14z" fill="${c}"/>`;
-  return `<svg viewBox="0 0 360 390" aria-hidden="true"><defs><clipPath id="hole"><path d="M92 -60h176v225a88 86 0 0 1-176 0z"/></clipPath></defs>
+  return paint(`<svg viewBox="0 0 360 390" aria-hidden="true"><defs><clipPath id="hole"><path d="M92 -60h176v225a88 86 0 0 1-176 0z"/></clipPath></defs>
 <path d="M52-400Q70 0 44 230T14 900H346Q330 440 314 230T312-400z" fill="#8d5f3f"/><path d="M80-300Q92 40 70 250M292-300Q278 60 296 260M112 280q-6 40-14 60M262 276q4 40 12 66M250-200q6 120 10 200" fill="none" stroke="#754a2e" stroke-width="6" stroke-linecap="round"/>
 <ellipse cx="180" cy="165" rx="102" ry="99" fill="#a9764f"/><ellipse cx="180" cy="165" rx="102" ry="99" fill="none" stroke="#754a2e" stroke-width="4"/><ellipse cx="180" cy="165" rx="88" ry="86" fill="#3b2518"/>
 <g clip-path="url(#hole)"><ellipse cx="180" cy="252" rx="86" ry="26" fill="#5b3a26"/>
-<g class="tCurl"><ellipse cx="190" cy="214" rx="62" ry="40" fill="${DEEP}"/><g transform="translate(78 128) rotate(-7 80 80) scale(1.250)">${head(`<g class="cShut">${shut}</g><g class="cHalf">${half}</g><g class="cOpen">${EYES.open}</g>`, SMILE)}</g><path d="M252 196c16 36-26 52-70 50-30-1-56-3-68-10" fill="none" stroke="${DEEP}" stroke-width="34" stroke-linecap="round"/><path d="M250 206c4 24-28 34-66 33-26 0-46-2-60-6" fill="none" stroke="#e39a62" stroke-width="10" stroke-linecap="round"/></g>
+<g class="tCurl"><ellipse cx="190" cy="214" rx="62" ry="40" fill="${DEEP}"/><g transform="translate(78 128) rotate(-7 80 80) scale(1.250)">${head(`<g class="cShut">${shut}</g><g class="cHalf">${half}</g><g class="cOpen">${EYES.open}</g>`, SMILE)}</g><path d="M252 196c16 36-26 52-70 50-30-1-56-3-68-10" fill="none" stroke="${DEEP}" stroke-width="34" stroke-linecap="round"/><path d="M250 206c4 24-28 34-66 33-26 0-46-2-60-6" fill="none" stroke="%T%" stroke-width="10" stroke-linecap="round"/></g>
 <g class="tSit sq">${draw("", 'x="91" y="126" width="180" height="157.800"')}</g><g class="tStretch sq">${draw("stretch", 'x="91" y="126" width="180" height="157.800"')}</g></g>
 <g class="zzz" fill="none" stroke="#fdebd3" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"><path d="M222 146h11l-11 12h11"/><path d="M236 118h14l-14 15h14"/><path d="M218 94h17l-17 18h17"/></g>
 <path d="M-400 366H760v22H-400z" fill="#754a2e"/><path d="M-400 366H760v6H-400z" fill="#a9764f"/>
 ${leaf(4, 58, -20, "#4f8a68")}${leaf(-10, 92, 14, "#6ba37f")}${leaf(356, 40, 200, "#4f8a68")}${leaf(372, 84, 168, "#6ba37f")}${leaf(20, 366, -38, "#6ba37f")}${leaf(326, 366, -120, "#4f8a68")}
-<g class="tOut sq">${draw("", 'x="84" y="195" width="200" height="175.300"')}</g></svg>`;
+<g class="tOut sq">${draw("", 'x="84" y="195" width="200" height="175.300"')}</g></svg>`);
 }
 const calm = () => document.documentElement.classList.contains("still") || matchMedia("(prefers-reduced-motion: reduce)").matches;
 // Draws the sleeping squirrel. wake() starts the 2 seconds; calling it again, or reduced motion, jumps to awake.
@@ -166,5 +186,5 @@ function sleepyTree(host, onAwake) {
   const up = () => { clearTimeout(timer); timer = null; host.className = "tree awake"; onAwake(); };
   return () => { if (host.className.includes("awake")) return; if (timer || calm()) return up(); host.className = "tree waking"; timer = setTimeout(() => host.isConnected && up(), 2000); };
 }
-return { squirrel, wakeUp, loadMoves, sleepyTree, calm };
+return { squirrel, wakeUp, loadMoves, sleepyTree, calm, useDesign, DESIGNS };
 })();
