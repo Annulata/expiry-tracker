@@ -269,6 +269,11 @@ dialog.pop .stack { margin-top: 12px; } dialog.pop .picks { margin-bottom: 10px;
 .step .row .count { margin: 0 10px; white-space: nowrap; }
 .firstcard { display: grid; gap: 4px; text-align: center; background: var(--card); border-radius: 14px; padding: 14px; margin: 14px 0; font-size: 1.05rem; }
 .firstcard b { font-size: 1.2rem; }
+.firstfix { display: flex; gap: 8px; justify-content: center; margin: -6px 0 10px; }
+#toastEdit, #toastUndo { flex: none; }
+#toast.two { flex-wrap: wrap; row-gap: 6px; }
+#toast.two b { flex: 1 1 calc(100% - 76px); }
+#toast.two #toastEdit { margin-left: auto; }
 .coach .stack, .coach > button:not(.main) { width: 100%; margin-top: 6px; }
 .coach { margin-left: calc(-1 * max(16px, calc(50vw - 324px))); margin-right: calc(-1 * max(16px, calc(50vw - 324px))); padding-left: max(16px, calc(50vw - 324px)); padding-right: max(16px, calc(50vw - 324px)); }
 #scanGuide { font-weight: 600; margin: 0 0 8px; }
@@ -576,7 +581,7 @@ const Join = (() => {
 </main>
 <div id="bar" role="status">
   <div id="question" hidden><div class="talk"><span class="sq" id="askSquirrel"></span><p class="bubble" id="askText"></p></div><div class="answers" id="askButtons"></div><button class="quiet" id="askUndo">Undo</button></div>
-  <div id="toast" hidden><span class="sq" id="toastSquirrel" hidden></span><b id="toastText"></b><button id="toastUndo">Undo</button><i class="timer" aria-hidden="true"></i></div>
+  <div id="toast" hidden><span class="sq" id="toastSquirrel" hidden></span><b id="toastText"></b><button id="toastEdit" hidden>Edit</button><button id="toastUndo">Undo</button><i class="timer" aria-hidden="true"></i></div>
 </div>
 <nav id="tabs" aria-label="Main">
   <i id="tabMark" aria-hidden="true"></i>
@@ -922,7 +927,7 @@ function itemPage(id) {
   const out = [], r = item.reading, n = item.date ? daysLeft(item.date) : null, state = n === null ? "" : n < 0 ? "expired" : n <= 30 ? "soon" : "";
   const hero = el("div", "hero"), words = el("div"), tags = el("div", "tags");
   words.append(el("h1", "", nameOf(item)), el("p", "date", item.date ? show(item.date) : "No date yet"), tags); words.style.minWidth = 0;
-  if (item.gone) tags.append(el("span", "tag", item.gone === "used" ? "Used" : "Thrown away"), el("span", "tag", { yes: "I helped", no: "I didn't help", expired: "Expired", early: "Went bad early", other: "Other" }[item.answer] || "Not answered"));
+  if (item.gone) tags.append(el("span", "tag", item.gone === "used" ? "Used" : "Thrown away"), el("span", "tag", { yes: "Saved in time", no: "I didn't help", expired: "Expired", early: "Went bad early", other: "Other" }[item.answer] || "Not answered"));
   else if (n !== null) tags.append(dtag(n, n < 0 ? "Expired " + when(n) : when(n)));
   if (item.date && !item.checked) tags.append(el("span", "tag unchecked", "Not checked yet"));
   if (item.cant) tags.append(el("span", "tag", "Can't read the date"));
@@ -1051,10 +1056,11 @@ function render() {
   main.scrollTop = inner;
 }
 
-function toast(text, onUndo, pose, ms) {
+let editAct = null;
+function toast(text, onUndo, pose, ms, onEdit) {
   clearTimeout(toastTimer);
-  undo = onUndo || null;
-  $("toastText").textContent = text; $("toastUndo").hidden = !undo;
+  undo = onUndo || null; editAct = onEdit || null;
+  $("toastText").textContent = text; $("toastUndo").hidden = !undo; $("toastEdit").hidden = !editAct; $("toast").classList.toggle("two", !!editAct);
   $("toastSquirrel").hidden = !pose; if (pose) squirrel($("toastSquirrel"), pose);
   const t = $("toast"), stay = ms || (undo ? 7000 : 5000); t.classList.remove("show", "out"); t.style.setProperty("--t", stay + "ms");
   $("question").hidden = true; t.hidden = false; void t.offsetWidth; t.classList.add("show");
@@ -1066,11 +1072,17 @@ function hideToast() {
   t.classList.add("out"); toastTimer = setTimeout(() => { t.hidden = true; t.classList.remove("out", "show"); }, 200);
 }
 $("toast").onclick = e => { if (e.target.closest("button")) return; hideToast(); };
-$("toastUndo").onclick = () => { $("toast").hidden = true; if (undo) undo(); undo = null; };
+$("toastUndo").onclick = () => { $("toast").hidden = true; if (undo) undo(); undo = null; editAct = null; };
+$("toastEdit").onclick = () => { $("toast").hidden = true; const go = editAct; undo = editAct = null; if (go) go(); };
+// Right after a new item is saved: Undo and Edit stay for 10 seconds. Undo takes away only that item, its photos and its reminder.
+const JUST_ADDED = 10000;
+const undoNew = id => async () => {
+  try { accept(await call("/api/change", { id, values: { gone: "deleted", goneAt: new Date().toISOString() } })); if (pages.length && pages.at(-1).id === id) goBack(); toast("Removed. It's as if it was never added."); } catch (e) { problem(e.message); }
+};
+const editNew = id => () => { const i = items.find(x => x.id === id); if (i) openEditor(i); };
 
 // ---- After an item is used or thrown away ----
 const QUESTIONS = {
-  used: ["Did I help you use this in time?", [["yes", "Yes"], ["no", "No"], ["skip", "Skip"]]],
   thrown: ["What happened?", [["expired", "Expired"], ["early", "Went bad early"], ["other", "Other"], ["skip", "Skip"]]]
 };
 const REPLY = { yes: ["yes", "Yay! One more saved."], no: ["no", "Thanks for telling me."], expired: ["next", "It happens. Next time!"], early: ["next", "That's a pity. Next time!"], other: ["wave", "Okay, all done."], skip: ["wave", "Okay, all done."] };
@@ -1081,10 +1093,16 @@ async function remove(item, gone) {
   try { accept(await call("/api/change", { id, values: { gone, answer: null, goneAt: new Date().toISOString() } })); } catch (e) { problem(e.message); return; }
   if (gone === "deleted") { toast("Deleted", undoAll); return; }
   if (gone === "used" && await celebrate(item, undoAll)) return;
+  // Used: no question. Used on or before its expiry date counts as saved by itself.
+  if (gone === "used") {
+    const now = items.find(i => i.id === id), counted = !!now && inTime(now);
+    if (counted) try { accept(await call("/api/change", { id, values: { answer: "yes" } })); } catch (e) {}
+    burst(); toast(counted ? "Yay! One more saved." : "Marked as used.", undoAll, "yes", 7000);
+    if (pages.length && pages.at(-1).id === id) goBack(); return;
+  }
   const [text, choices] = QUESTIONS[gone];
   clearTimeout(toastTimer); $("toast").hidden = true;
-  $("askText").textContent = text; squirrel($("askSquirrel"), gone === "used" ? "yes" : "");
-  if (gone === "used") burst();
+  $("askText").textContent = text; squirrel($("askSquirrel"), "");
   const q = $("question"); q.classList.remove("show"); void q.offsetWidth; q.classList.add("show");
   $("askButtons").className = "answers" + (choices.length > 3 ? " four" : "");
   $("askButtons").replaceChildren(...choices.map(([value, label]) => btn(label, async () => {
@@ -1726,8 +1744,11 @@ async function finishSecret(name, date, reminders, memo) {
   conf.busy = true; $("cYes").disabled = true;
   try {
     const blobs = []; for (const s of conf.shots) blobs.push(await shrink(s.blob));
-    const offer = !!conf.madeSecret && Recover.ready() && !secretSafe; await Secret.add({ name, date, reminders, memo }, blobs); if (offer) { swapping = true; await openRecovery(true); swapping = false; } $("confirm").close(); drop(packet ? packet.shots : conf.shots); conf = null; packet = null; wantSecret = false; $("cName").value = $("cMemo").value = ""; $("cWords").replaceChildren(); for (const x of ["suggest", "confirmProof", "confirmDate"]) $(x).replaceChildren();
-    if (pages.length && !pages.at(-1).still) drawPage(); if (!pages.some(p => p.secret)) lockNow(); syncReminders(); keepSafe(); const at = date && nextReminder(reminders, date); toast("Saved in your Secret board." + (at ? " Next reminder: " + sayMoment(at) : ""), null, "save");
+    const offer = !!conf.madeSecret && Recover.ready() && !secretSafe; const sid = await Secret.add({ name, date, reminders, memo }, blobs); if (offer) { swapping = true; await openRecovery(true); swapping = false; } $("confirm").close(); drop(packet ? packet.shots : conf.shots); conf = null; packet = null; wantSecret = false; $("cName").value = $("cMemo").value = ""; $("cWords").replaceChildren(); for (const x of ["suggest", "confirmProof", "confirmDate"]) $(x).replaceChildren();
+    if (pages.length && !pages.at(-1).still) drawPage(); if (!pages.some(p => p.secret)) lockNow(); syncReminders(); keepSafe(); const at = date && nextReminder(reminders, date); toast("Saved in your Secret board." + (at ? " Next reminder: " + sayMoment(at) : ""), async () => {
+      if (!Secret.isOpen() && !await askUnlock()) return;
+      try { await Secret.remove(sid); if (pages.length && !pages.at(-1).still) drawPage(); syncReminders(); toast("Removed. It's as if it was never added."); } catch (e) { problem(secretWhy(e)); }
+    }, "save", JUST_ADDED, async () => { if (!Secret.isOpen() && !await askUnlock()) return; if (Secret.list().some(x => x.id === sid)) openSecretEdit(sid); });
   } catch (e) { $("cError").textContent = secretWhy(e); if (conf) conf.busy = false; } finally { $("cYes").disabled = false; }
 }
 async function makeSecret(id, fresh) {
@@ -1974,10 +1995,10 @@ let savedSaid = "";
 function renderSaved() {
   const c = counts(), box = $("savedBody"), said = JSON.stringify(c); if (said === savedSaid) return; savedSaid = said;
   const table = (title, total, rows) => { const p = el("div", "panel"), d = el("dl", "counts"); d.append(el("dt", "total", title), el("dd", "total", total)); for (const [t, n] of rows) d.append(el("dt", "", t), el("dd", "", n)); p.append(d); return p; };
-  box.replaceChildren(talk("", `${plural(c.saved, "item")} saved in time.${c.saved ? " Lovely!" : ""}`), el("p", "soft pad", "Only your \"Yes\" answers count as saved."),
-    table("Used", c.used, [["I helped", c.saved], ["I didn't help", c.notHelped]]),
+  box.replaceChildren(talk("", `${plural(c.saved, "item")} saved in time.${c.saved ? " Lovely!" : ""}`), el("p", "soft pad", "Items used on or before their expiry date count as saved."),
+    table("Used", c.used, [["Saved in time", c.saved], ["Not counted", c.usedNone], ...(c.notHelped ? [["I didn't help (older answers)", c.notHelped]] : [])]),
     table("Thrown away", c.thrown, [["Expired", c.expired], ["Went bad early", c.early], ["Other", c.other]]),
-    table("Not answered", c.usedNone + c.thrownNone, [["Used", c.usedNone], ["Thrown away", c.thrownNone]]),
+    table("Not answered", c.thrownNone, [["Thrown away", c.thrownNone]]),
     el("p", "soft pad", `Your answers stay on this ${DEVICE}.`));
 }
 
@@ -2136,10 +2157,21 @@ function step(n, pose, title, say, body, main) {
   top.append(bar, n ? el("span", "soft count", `${n} of 5`) : el("span"), btn("Skip", endWelcome, "quiet")); squirrel(sq, pose); s.append(top, sq, el("h1", "", title), el("p", "say", say), ...body, grow, put(el("div", "stack"), main)); $("viewFirst").replaceChildren(s); mainEl.scrollTop = 0;
 }
 // Step 4 of 5: the first item is real and stays.
-function afterFirst(date, item) {
+function afterFirst(date, item, again) {
   const n = date ? daysLeft(date) : 0, at = date && item && nextReminder(item.reminders, date), card = el("div", "firstcard");
   card.append(el("b", "", item && item.name ? nameOf(item) : "Your item"), el("span", "", !date ? 'Saved under "Ask me"' : n < 0 ? "Expired " + when(n).toLowerCase() : when(n)), el("span", "soft", at ? "Next reminder: " + sayMoment(at) : "No reminder"));
-  step(4, "save", "Your first item is saved!", "I'll keep an eye on it.", [card], btn("Next", canTest() ? askTest : askWho, "main"));
+  const fix = el("div", "firstfix");
+  if (item && !again) {
+    fix.append(btn("Edit", () => {
+      $("editor").addEventListener("close", () => { const n = items.find(i => i.id === item.id); if (welcoming && n) afterFirst(n.date, n, true); }, { once: true });
+      openEditor(item);
+    }, "small"), btn("Undo", async () => {
+      try { accept(await call("/api/change", { id: item.id, values: { gone: "deleted", goneAt: new Date().toISOString() } })); } catch (e) { problem(e.message); return; }
+      welcome(true); pickScreen(); toast("Removed. Let's try again.");
+    }, "small"));
+    setTimeout(() => fix.remove(), JUST_ADDED);
+  }
+  step(4, "save", "Your first item is saved!", "I'll keep an eye on it.", [card, fix], btn("Next", canTest() ? askTest : askWho, "main"));
 }
 // Step 5 of 5.
 function askTest() {
@@ -2252,7 +2284,8 @@ function saved(id, date, isNew) {
   if (welcoming) { afterFirst(date, now); return; }
   if (isNew && !(matches(now, $("search").value) && passes(filter, now))) clearFind();
   const at = date && nextReminder(now.reminders, date);
-  toast(date ? `Saved. ${daysLeft(date) < 0 ? "Expired " : ""}${when(daysLeft(date))}.${at ? ` Next reminder: ${sayMoment(at)}` : " No reminder."}` : 'Saved under "Ask me"', null, date ? "save" : "next");
+  const text = date ? `Saved. ${daysLeft(date) < 0 ? "Expired " : ""}${when(daysLeft(date))}.${at ? ` Next reminder: ${sayMoment(at)}` : " No reminder."}` : 'Saved under "Ask me"';
+  if (isNew && now && !now.sample) toast(text, undoNew(id), date ? "save" : "next", JUST_ADDED, editNew(id)); else toast(text, null, date ? "save" : "next");
 }
 
 // ---- Type or say a date ----
@@ -3020,7 +3053,7 @@ for (const id of ["pick", "snap"]) $(id).onchange = () => { const f = [...$(id).
 document.addEventListener("visibilitychange", () => { if (document.hidden) stopScan(); else if ($("scanner").open && !scan) startCamera(); });
 
 // ---- Settings and new versions ----
-const APP_VERSION = "7, part A2";
+const APP_VERSION = "7, part A2.1";
 $("voiceLine").textContent = `When you speak, ${IPHONE ? "Apple" : "Google"} turns your voice into words.`; $("voiceLine").hidden = !CAN_SPEAK;
 $("lastReport").onclick = () => openReport(true);
 $("startPreview").onclick = async () => { try { sessionStorage.removeItem("awake"); } catch (e) {} await Store.wipeTest(); location.href = location.pathname + "?preview=1"; };

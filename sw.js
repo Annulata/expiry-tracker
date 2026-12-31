@@ -2,7 +2,7 @@
 // Change VERSION whenever a file below changes. The big reader files have their own copy, so they are downloaded only once.
 "use strict";
 importScripts("groups.js", "remind.js");
-const VERSION = "app-22", READER = "reader-1";
+const VERSION = "app-23", READER = "reader-1";
 const APP = ["./", "store.js", "art.js", "squirrel.js", "lottie.js", "moves.js", "remind.js", "voice.js", "recover.js", "groups.js", "secret.js", "manifest.webmanifest", "icon-192.png", "icon-512.png", "reader/dates.js", "reader/worker.js"];
 self.addEventListener("install", e => e.waitUntil(caches.open(VERSION).then(c => c.addAll(APP.map(u => new Request(u, { cache: "reload" })))).then(() => self.skipWaiting())));
 self.addEventListener("activate", e => e.waitUntil((async () => {
