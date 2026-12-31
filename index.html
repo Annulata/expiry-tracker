@@ -390,6 +390,23 @@ body { background-image: var(--pat, none); background-size: 120px 120px; }
 .alarm span { min-width: 0; }
 .next { font-weight: 600; margin: 10px 0; }
 .picks { display: flex; flex-wrap: wrap; gap: 8px; }
+.boardbtn { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 56px; padding: 6px 12px 6px 6px; text-align: left; margin-top: 8px; }
+.boardbtn .bname { flex: 1; font-weight: 600; } .boardbtn .chev { color: var(--main); font-size: .9em; text-decoration: underline; }
+.boardbtn.hint { box-shadow: 0 0 0 3px var(--main); }
+.mini { flex: none; width: 56px; height: 40px; border-radius: 8px; overflow: hidden; display: block; } .mini svg { width: 100%; height: 100%; display: block; }
+.boardlist { display: grid; gap: 6px; margin-top: 8px; padding: 6px; border: 1px solid var(--line); border-radius: 14px; background: var(--card); }
+.boardlist .brow { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 56px; padding: 6px 10px 6px 6px; text-align: left; border-radius: 10px; position: relative; }
+.boardlist .brow[aria-selected=true] { border-color: var(--main); box-shadow: inset 0 0 0 2px var(--main); }
+.boardlist .bt { display: grid; gap: 2px; flex: 1; min-width: 0; } .boardlist .bt .soft { font-size: .86em; line-height: 1.3; }
+.boardlist .newrow { justify-content: center; font-weight: 600; color: var(--main); }
+.secretspot:empty { display: none; } .secretspot .talk { margin: 4px 0 6px; }
+.glowrow { box-shadow: 0 0 0 2px #f0b43c, 0 0 18px 4px rgba(240, 180, 60, .45); animation: glowin .6s ease-out both; }
+.glowrow .stars { position: absolute; right: 10px; top: 4px; color: #e0a020; letter-spacing: 4px; animation: twinkle 1.6s ease-in-out infinite; }
+.secretspot.still .glowrow, .secretspot.still .stars, .still .glowrow, .still .stars { animation: none; }
+@keyframes glowin { from { opacity: 0; transform: scale(.96); } to { opacity: 1; transform: none; } }
+@keyframes twinkle { 50% { opacity: .35; } }
+@media (prefers-reduced-motion: reduce) { .glowrow, .glowrow .stars { animation: none; } }
+.secretinfo { padding: 12px; border-radius: 12px; background: var(--tag); display: grid; gap: 10px; } .secretinfo p { margin: 0; }
 .picks button { min-height: 48px; padding: 8px 14px; }
 .picks .wide { width: 100%; }
 #cPicks { margin: 4px 0 8px; } #cPicks:empty { display: none; }
@@ -707,7 +724,7 @@ const Join = (() => {
   <fieldset class="pad" id="cBoxes" hidden><legend>Expiry date</legend><div class="three" id="cThree"></div><p class="soft note" id="cLive"></p><button class="quiet" id="cOnlyMade">There's no expiry, only a made date</button></fieldset>
   <div id="cRest">
     <div class="field pad"><label for="cName">Item name</label><input type="text" id="cName" maxlength="80" autocomplete="off" placeholder="You can add this later"><div id="suggest"></div></div>
-    <div class="field pad"><label for="cType">Board <span class="soft" id="cGuess" hidden>(my suggestion)</span></label><div class="picks" id="cPicks" role="group" aria-label="Suggested boards"></div><select id="cType"></select><button type="button" class="quiet" id="cNewBoard">+ New board</button><div class="newboard" id="cNewBox" hidden><label for="cNewName">New board name</label><input type="text" id="cNewName" maxlength="30" autocomplete="off"><p class="error" id="cNewError" role="alert"></p><div class="row2"><button type="button" class="main" id="cNewAdd">Add board</button><button type="button" id="cNewCancel">Cancel</button></div></div><div id="cSecret" hidden></div></div>
+    <div class="field pad"><label for="cBoardBtn">Board <span class="soft" id="cGuess" hidden>(my suggestion)</span></label><div class="picks" id="cPicks" role="group" aria-label="Suggested boards"></div><select id="cType" hidden aria-hidden="true" tabindex="-1"></select><button type="button" id="cBoardBtn" class="boardbtn" aria-expanded="false" aria-controls="cBoardList"></button><div id="cBoardList" class="boardlist" hidden role="listbox" aria-label="Boards"></div><button type="button" class="quiet" id="cNewBoard">+ New board</button><div class="newboard" id="cNewBox" hidden><label for="cNewName">New board name</label><input type="text" id="cNewName" maxlength="30" autocomplete="off"><p class="error" id="cNewError" role="alert"></p><div class="row2"><button type="button" class="main" id="cNewAdd">Add board</button><button type="button" id="cNewCancel">Cancel</button></div></div><div id="cSecret" hidden></div></div>
     <div class="field pad" id="cWhere" hidden><label for="cGroup">Who is it for?</label><select id="cGroup"></select>
       <div class="seg" id="cShare" role="group" aria-label="Who gets reminded" hidden><button type="button" id="cMine">Mine</button><button type="button" id="cShared">Shared</button></div>
       <p class="soft note" id="cShareSay" role="status"></p></div>
@@ -870,7 +887,7 @@ const iconBtn = (name, text, action, cls = "") => { const b = btn("", action, "i
 function talk(pose, text) { const t = el("div", "talk"), s = el("span", "sq"); squirrel(s, pose); t.append(s, el("p", "bubble", text)); return t; }
 const boardOf = item => boards.some(b => b.id === item.board) ? item.board : "";
 const boardName = id => (boards.find(b => b.id === id) || { name: "Unsorted" }).name;
-function fillBoards(select, value) { select.replaceChildren(...boards.map(b => new Option(b.name, b.id)), new Option("Unsorted", ""), ...(!Store.PREVIEW && !(conf && conf.item) ? [new Option("Secret board" + (secretSet ? "" : " (make one)"), "secret")] : [])); select.value = value === "secret" || boards.some(b => b.id === value) ? value : ""; if (select.selectedIndex < 0) select.value = ""; }
+function fillBoards(select, value) { select.replaceChildren(...boards.map(b => new Option(b.name, b.id)), new Option("Unsorted", ""), ...(!Store.PREVIEW && !(conf && conf.item) ? [new Option("Secret board" + (secretSet ? "" : " (make one)"), "secret")] : [])); select.value = value === "secret" || boards.some(b => b.id === value) ? value : ""; if (select.selectedIndex < 0) select.value = ""; if (select.id === "cType") { openBoardList(false); drawBoardBtn(); } }
 function thumb(item) {
   if (item.photos.length) { const i = el("img", "thumb"); i.src = photoUrl(item.photos[0]); i.alt = ""; return i; }
   return el("i", "thumb", (item.name.trim()[0] || "?").toUpperCase());
@@ -1726,7 +1743,7 @@ function secretTile() { const b = el("button", "board"), p = el("span", "pics n1
 const GUIDE = "noexpiro-secret-guide" + (Store.PREVIEW ? "-test" : "");
 const guideSeen = () => { try { return !!localStorage.getItem(GUIDE); } catch (e) { return true; } };
 // Until there is a Secret board, its tile opens this short guide.
-const openSecretGuide = () => { try { localStorage.setItem(GUIDE, "1"); } catch (e) {} const t = $("secretTile"); if (t) { t.classList.remove("glow"); t.querySelector(".soft").textContent = "Tap to see how this works"; } openPage(() => [el("h1", "", "Secret board"), talk("wave", "A board only you can open."),
+const openSecretGuide = () => { try { localStorage.setItem(GUIDE, "1"); } catch (e) {} const t = $("secretTile"); if (t) { t.classList.remove("glow"); t.querySelector(".soft").textContent = "Tap to see how this works"; } openPage(() => [el("h1", "", "Secret board"), talk("wave", SECRET_LINE), el("p", "pad", "A board only you can open."),
   put(el("ul", "guide pad"), el("li", "", "Names and photos are locked on this phone. Nobody else sees them, and they never go into a group."),
     el("li", "", DEVICE === "phone" && !IPHONE ? "It opens with a PIN you choose, or your fingerprint." : "It opens with a PIN you choose."),
     el("li", "", "Reminders still come. They say \"A secret item\", never its name.")),
@@ -2132,7 +2149,7 @@ function pickScreen() {
   two.replaceChildren(el("p", "count", "1 of 5"), el("h1", "", "Let's save your first item!"), el("p", "sub", "Pick up any packet near you: food, medicine or a cream."),
     ...(held ? [btn("Carry on with my item", resumeGuide, "main")] : []), iconBtn("Scan", "Scan it", () => { fresh(); openScanner(); }, held ? "" : "main"), ways);
 }
-function clearTour() {
+function clearTour() { $("cBoardBtn").classList.remove("hint");
   const d = $("confirm"); d.classList.remove("tour"); if ($("coach")) $("coach").remove(); $("cName").placeholder = "You can add this later";
   for (const e of d.querySelectorAll(".dim, .lit")) { e.classList.remove("dim", "lit"); e.inert = false; }
 }
@@ -2156,7 +2173,7 @@ function tourShow() {
   if (!tour || tour.held || !$("coach")) return;
   const d = $("confirm"), coach = $("coach"), f = id => $(id).closest(".field"), date = conf.date, old = date && daysLeft(date) < 0 && !tour.okOld;
   const another = () => { const t = tour; tour = null; clearTour(); conf = null; d.close(); if (packet) drop(packet.shots.filter(s => !s.ref)); packet = null; pickScreen(); };
-  let lit = null, pose = "type", text = "", acts = [];
+  let lit = null, pose = "type", text = "", acts = []; $("cBoardBtn").classList.remove("hint");
   if (tour.at === 0) {
     if (conf.edit) { lit = $("cBoxes"); text = old ? "" : "Type the expiry date from the packet."; acts = [["Next", () => { const g = cPicker.read(); if (g.error) return g.error; conf.date = g.date; }]]; }
     else if (date) { lit = $("confirmHeard"); pose = "photo"; text = conf.found.made ? "Check both dates against the packet. Tap Change the date if one is wrong." : "Check the expiry date against the packet. Tap Change the date if it's wrong."; acts = [["Next", () => ""]]; }
@@ -2164,7 +2181,7 @@ function tourShow() {
     else { pose = "notfound"; text = "I couldn't read the date. Try again, type the date, or pick another item."; acts = [["Try again", () => { another(); openScanner(); return null; }], ["Type the date", () => { typeIt(); tourShow(); return null; }, ""], ["Pick another item", () => { another(); return null; }, ""]]; }
     if (old && (date || conf.edit)) { pose = "notfound"; text = `This one expired on ${show(date)}. Better not to use it. Shall we pick another item?`; acts = [["Pick another item", () => { another(); return null; }], ["Save it anyway", () => { tour.okOld = true; }, "quiet small"]]; }
   } else if (tour.at === 1) { lit = f("cName"); text = "Add the name."; acts = [["Next", () => $("cName").value.trim() ? "" : "Type a name first."]]; }
-  else if (tour.at === 2) { lit = f("cType"); pose = "next"; text = "Pick a board."; acts = [["Next", () => $("cType").value === "secret" ? "Pick a board other than the Secret board for now." : ""]]; }
+  else if (tour.at === 2) { lit = f("cType"); pose = "next"; text = "Tap here to see where your item can live."; $("cBoardBtn").classList.add("hint"); acts = [["Next", () => $("cType").value === "secret" ? "Pick a board other than the Secret board for now." : ""]]; }
   else if (tour.at === 3) { lit = f("cRemName"); pose = "wave"; text = "Choose a reminder."; acts = [["Next", () => ""]]; }
   else { lit = $("cYes"); pose = "save"; text = "Tap Save."; }
   for (const p of tourParts()) { p.classList.toggle("dim", p !== lit); p.classList.toggle("lit", p === lit); p.inert = p !== lit; }
@@ -2783,10 +2800,48 @@ function rankBoards(name) {
   return [...score].sort((a, b) => b[1] - a[1]).map(x => x[0]);
 }
 const suggestBoard = name => rankBoards(name)[0] || "";
+// Version 7.1, step 1: the board list inside the app, in place of the phone's own menu. The hidden select still holds the value, so saving works as before.
+const BOARD_LINES = { food: "Cooked food, leftovers, milk, curd and fruit.", grocery: "Packets, bread, snacks, oil and drinks.", masala: "Spices, masalas and pickles.", medicine: "Tablets, syrups and anything from the chemist.", cosmetics: "Skincare, makeup, shampoo and perfume." };
+const SECRET_LINE = "Psst... this is your Secret board. It's for items you don't want to share with anyone.";
+let boardTimer = 0, secretShown = false;
+const mini = (id, name) => { const s = el("span", "mini"); s.setAttribute("aria-hidden", "true"); s.innerHTML = Art.cover(id, name); return s; };
+const boardText = o => o ? (o.value === "secret" ? "Secret board" : o.text) : "Unsorted";
+function drawBoardBtn() {
+  const v = $("cType").value, o = [...$("cType").options].find(o => o.value === v);
+  $("cBoardBtn").replaceChildren(mini(v, boardText(o)), el("span", "bname", boardText(o)), el("span", "chev", $("cBoardList").hidden ? "Change" : "Close"));
+}
+function openBoardList(open = $("cBoardList").hidden) {
+  clearTimeout(boardTimer); const list = $("cBoardList"); list.hidden = !open; $("cBoardBtn").setAttribute("aria-expanded", open); drawBoardBtn(); if (!open) return;
+  const v = $("cType").value, opts = [...$("cType").options], guide = !!(tour && tour.first);
+  const row = (o, line) => { const b = btn("", () => pickBoard(o.value), "brow"); b.setAttribute("role", "option"); b.setAttribute("aria-selected", o.value === v); b.dataset.board = o.value; const t = el("span", "bt"); t.append(el("b", "", boardText(o)), ...(line ? [el("span", "soft", line)] : [])); b.append(mini(o.value, boardText(o)), t); return b; };
+  const rows = opts.filter(o => o.value !== "secret").map(o => row(o, BOARD_LINES[o.value] || (o.value === "" ? "For anything that doesn't fit yet." : ""))), sec = opts.find(o => o.value === "secret");
+  const more = btn("+ New board", () => { openBoardList(false); newBoardBox(true); }, "brow newrow");
+  const spot = el("div", "secretspot");
+  list.replaceChildren(...rows, spot, more);
+  if (!sec) return;
+  if (!guide) { spot.append(row(sec, secretSet ? "Locked. Only you can open it." : "Only you can open it.")); return; }
+  // In the first guide only: Squirro shows the Secret board a moment later, with stars. Tapping it explains, and nothing is chosen or lost.
+  const reveal = () => {
+    const r = row(sec, ""); r.classList.add("glowrow"); r.onclick = () => {
+      spot.replaceChildren(put(el("div", "secretinfo"), el("p", "", "Only you can open it. You can set it up later in Boards."), btn("Got it", () => { reveal(); spot.querySelector(".brow").focus(); }, "main")));
+      spot.querySelector(".secretinfo button").focus();
+    };
+    const stars = el("span", "stars"); stars.setAttribute("aria-hidden", "true"); stars.innerHTML = "✦ ✧ ✦"; r.append(stars);
+    spot.replaceChildren(talk("wave", SECRET_LINE), r); spot.classList.toggle("still", stillNow()); secretShown = true;
+  };
+  if (secretShown || stillNow()) reveal(); else boardTimer = setTimeout(reveal, 2000);
+}
+function pickBoard(id) {
+  $("cType").value = id; openBoardList(false); boardPicked(); $("cBoardBtn").focus({ preventScroll: true });
+  // The list closing moves the page, so in the guide bring the board box back above Squirro's bubble.
+  if (tour && $("coach")) { const lit = $("cBoardBtn").closest(".field"), d = $("confirm"); lit.scrollIntoView({ block: "center" }); const r = lit.getBoundingClientRect(), top = $("coach").getBoundingClientRect().top - 8; if (r.bottom > top) d.scrollTop += Math.min(r.bottom - top, r.top - 8); }
+}
+$("cBoardBtn").onclick = () => { openBoardList(); if (!$("cBoardList").hidden) $("cBoardList").scrollIntoView({ block: "nearest" }); };
 function drawPicks() {
   const name = $("cName").value, ids = rankBoards(name).slice(0, 3);
   // One likely board is not a choice, so the board used most is offered beside it.
   if (ids.length === 1) { const used = id => items.filter(i => !i.gone && !i.sample && boardOf(i) === id).length, b = boards.filter(b => b.id !== ids[0]).sort((a, b) => used(b.id) - used(a.id))[0]; if (b) ids.push(b.id); }
+  drawBoardBtn();
   $("cPicks").replaceChildren(...ids.map(id => { const b = btn(boardName(id), () => { $("cType").value = id; boardPicked(); }); b.setAttribute("aria-pressed", $("cType").value === id); return b; }));
   const make = $("cType").value === "secret" && !secretSet, box = $("cSecret"); box.hidden = !make && !conf.madeSecret || $("cType").value !== "secret";
   box.replaceChildren(...(make ? [el("p", "soft", "You don't have a Secret board yet. What you typed here is kept."), btn("Make my Secret board", openSetupHere)] : [el("p", "next", "Your Secret board is ready. Tap Save.")]));
@@ -3177,7 +3232,7 @@ for (const id of ["pick", "snap"]) $(id).onchange = () => { const f = [...$(id).
 document.addEventListener("visibilitychange", () => { if (document.hidden) stopScan(); else if ($("scanner").open && !scan) startCamera(); });
 
 // ---- Settings and new versions ----
-const APP_VERSION = "7";
+const APP_VERSION = "7.1, step 1";
 $("voiceLine").textContent = `When you speak, ${IPHONE ? "Apple" : "Google"} turns your voice into words.`; $("voiceLine").hidden = !CAN_SPEAK;
 $("lastReport").onclick = () => openReport(true);
 $("startPreview").onclick = async () => { try { sessionStorage.removeItem("awake"); } catch (e) {} await Store.wipeTest(); location.href = location.pathname + "?preview=1"; };
