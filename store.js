@@ -39,7 +39,7 @@ const Store = (() => {
     memo: v => typeof v === "string" && v.length <= 200,
     board: v => typeof v === "string" && v.length <= 20,
     // "" means "For me". Otherwise the group's code, and whether everyone there is reminded.
-    group: v => typeof v === "string" && /^([0-9a-f]{32})?$/.test(v), shared: v => typeof v === "boolean",
+    group: v => typeof v === "string" && /^([0-9a-f]{32})?$/.test(v), shared: v => typeof v === "boolean", estimated: v => typeof v === "boolean",
     // null means the person's usual reminders.
     reminders: v => v === null || goodReminders(v)
   };

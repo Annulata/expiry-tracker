@@ -37,7 +37,7 @@ var Groups = (() => {
   // Only checked dates are shown to a group.
   function wanted(state, rec) {
     const usual = (state.settings && state.settings.reminders) || [{ days: 5, time: "09:00" }], out = {};
-    for (const i of state.items) if (i.group === rec.g && !i.gone && !i.sample && i.checked && i.date) out[i.id] = { id: i.id, n: (i.name || "New item").slice(0, 80), d: i.date, s: !!i.shared, r: i.shared ? Remind.forGroup(i.reminders || usual, i.date) : [] };
+    for (const i of state.items) if (i.group === rec.g && !i.gone && !i.sample && i.checked && i.date) out[i.id] = { id: i.id, n: i.estimated ? (i.name || "New item").slice(0, 62) + " (estimated date)" : (i.name || "New item").slice(0, 80), d: i.date, s: !!i.shared, r: i.shared ? Remind.forGroup(i.reminders || usual, i.date) : [] };
     return out;
   }
   const take = (rec, v) => { for (const k of ["rev", "name", "kind", "me", "creator", "people", "items"]) if (v[k] !== undefined) rec[k] = v[k]; rec.error = ""; };

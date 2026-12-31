@@ -135,11 +135,11 @@ var Secret = (() => {
     const k = items.findIndex(i => i.id === id); if (k < 0) items.push(item); else items[k] = item;
   }
   const code = () => [...bytes(8)].map(b => b.toString(16).padStart(2, "0")).join("");
-  async function add({ name, date, reminders, note, memo }, blobs) {
+  async function add({ name, date, reminders, note, memo, estimated }, blobs) {
     must(); const photos = [];
     try { for (const b of blobs) { const p = code(), box = await shut(key, await b.arrayBuffer()); await store("readwrite", s => { s.put(box, "secret-photo|" + p); }); photos.push(p); await show(p); } }
     catch (e) { await store("readwrite", s => { for (const p of photos) s.delete("secret-photo|" + p); }).catch(() => {}); throw e; }
-    const item = { id: code(), name, date, reminders, note: note || "", memo: memo || "", photos, gone: null, added: new Date().toISOString() }; await put(item); return item.id;
+    const item = { id: code(), name, date, reminders, note: note || "", memo: memo || "", ...(estimated ? { estimated: true } : {}), photos, gone: null, added: new Date().toISOString() }; await put(item); return item.id;
   }
   const change = (id, values) => put({ ...items.find(i => i.id === id), ...values });
   async function remove(id) {

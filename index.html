@@ -566,7 +566,7 @@ const Join = (() => {
     <h1 id="hSettings">Settings</h1>
     <div class="panel"><h2>Look</h2>
       <div id="look" role="group" aria-label="Look"><div class="pair"><button data-set="light">Light</button><button data-set="dark">Dark</button></div><button id="warm" aria-label="Warm colours">Warm off</button></div><button id="setThemes" style="margin-top:8px;width:100%">Backgrounds</button><button id="lessMove" style="margin-top:8px;width:100%" aria-pressed="false">Less movement: off</button></div>
-    <div class="panel"><h2>Reminders</h2><p id="remText"></p><button id="setReminders">Change reminders</button></div>
+    <div class="panel"><h2>Reminder time</h2><p id="remText"></p><button id="setReminders">Change time</button></div>
     <div class="panel"><h2>Notifications</h2><div class="note" data-test></div></div>
     <div class="panel"><h2>Groups</h2><p id="groupText"></p><button id="openGroups">See groups</button></div>
     <div class="panel"><h2>Who is this for?</h2><p id="whoText"></p><button id="setWho">Change</button></div>
@@ -684,7 +684,8 @@ const Join = (() => {
     <div class="field pad"><label for="cMemo">Note <span class="soft">(if you want one)</span></label><input type="text" id="cMemo" maxlength="200" autocomplete="off"></div>
   </div>
   <div class="stack" id="confirmActs"><div id="cRemNext"></div><p class="error" id="cError" role="alert"></p><button class="main" id="cYes"></button><button id="cSay">Say the date</button>
-    <button id="cMade" hidden>Type or say the made date</button><button id="cMore">Take a photo of another side</button><button id="cCrop">Draw a box around it</button><button id="cAsk">Save under "Ask me"</button></div>
+    <button id="cMade" hidden>Type or say the made date</button><button id="cMore">Take a photo of another side</button><button id="cCrop">Draw a box around it</button><button id="cAsk">Save under "Ask me"</button><button id="cEstimate">No date printed? Estimate it</button>
+    <div id="cEst" class="panel" hidden><p><b>About how long does it last from today?</b></p><p class="soft">It will always show as estimated.</p><div class="picks" id="cEstPicks"></div><button class="quiet" id="cEstCancel">Cancel</button></div></div>
 </dialog>
 
 <dialog id="setup" class="full" aria-label="Make a Secret board"><div class="row"><span></span><button id="setupClose">Back</button></div><div id="setupBody"></div></dialog>
@@ -904,10 +905,12 @@ function proof(item) {
   return parts;
 }
 
+// Version 7, part B: a date guessed because none is printed is always marked.
+const dateText = i => i.date ? show(i.date) + (i.estimated ? " (estimated)" : "") : "No date yet";
 function row(item) {
   const b = el("button", "rowitem"), words = el("span"); b.dataset.id = item.id;
   const n = item.date ? daysLeft(item.date) : null, state = n === null ? "" : n < 0 ? "expired" : n <= 30 ? "soon" : "";
-  words.append(el("b", "", nameOf(item)), el("span", "soft", (item.date ? show(item.date) : "No date yet") + ", " + boardName(boardOf(item)) + (groupOf(item) ? ", " + groupOf(item).name : "")));
+  words.append(el("b", "", nameOf(item)), el("span", "soft", dateText(item) + ", " + boardName(boardOf(item)) + (groupOf(item) ? ", " + groupOf(item).name : "")));
   const tag = item.gone ? el("span", "tag", item.gone === "used" ? "Used" : "Thrown away") : n === null ? el("span", "tag", isWaiting(item) ? "Read photos" : "Ask me") : !item.checked ? el("span", "tag unchecked", "Check date") : dtag(n);
   b.append(thumb(item), words, tag); b.onclick = () => openItem(item.id); return b;
 }
@@ -926,7 +929,7 @@ function itemPage(id) {
   }
   const out = [], r = item.reading, n = item.date ? daysLeft(item.date) : null, state = n === null ? "" : n < 0 ? "expired" : n <= 30 ? "soon" : "";
   const hero = el("div", "hero"), words = el("div"), tags = el("div", "tags");
-  words.append(el("h1", "", nameOf(item)), el("p", "date", item.date ? show(item.date) : "No date yet"), tags); words.style.minWidth = 0;
+  words.append(el("h1", "", nameOf(item)), el("p", "date", dateText(item)), tags); if (item.estimated && !item.gone) tags.append(el("span", "tag unchecked", "Estimated")); words.style.minWidth = 0;
   if (item.gone) tags.append(el("span", "tag", item.gone === "used" ? "Used" : "Thrown away"), el("span", "tag", { yes: "Saved in time", no: "I didn't help", expired: "Expired", early: "Went bad early", other: "Other" }[item.answer] || "Not answered"));
   else if (n !== null) tags.append(dtag(n, n < 0 ? "Expired " + when(n) : when(n)));
   if (item.date && !item.checked) tags.append(el("span", "tag unchecked", "Not checked yet"));
@@ -1019,7 +1022,7 @@ function render() {
 
   $("find").hidden = !items.length;
   $("savedText").textContent = `${plural(active.filter(i => !i.sample).length, "item")} on your list, ${items.length - active.length} used or thrown away.`;
-  $("whoText").textContent = settings.who || "Not chosen yet"; $("remText").textContent = settings.reminders.map(sayReminder).join("; ") || "None set";
+  $("whoText").textContent = settings.who || "Not chosen yet"; $("remText").textContent = `New reminders start at ${clock(usualTime())}. Each item keeps its own reminders.`;
   renderHome(); renderSaved(); renderBoards(); renderSections(); drawFace();
   for (const [id, text] of FILTERS) {
     const n = found.filter(i => passes(id, i)).length, b = filterButtons[id];
@@ -1347,7 +1350,7 @@ $("coverPick").onchange = () => { const f = $("coverPick").files[0]; $("coverPic
 const openMove = id => openPage(() => {
   const item = items.find(i => i.id === id); if (!item) return null;
   const now = boardOf(item), s = el("div", "stack pad");
-  for (const [b, name] of [...boards.map(b => [b.id, b.name]), ["", "Unsorted"]]) s.append(btn(name + (b === now ? " (now)" : ""), async () => { if (b !== now) { await change(item, { board: b }, "Moved to " + name); learnBoard(item.name, b); } goBack(); }));
+  for (const [b, name] of [...boards.map(b => [b.id, b.name]), ["", "Unsorted"]]) s.append(btn(name + (b === now ? " (now)" : ""), async () => { if (b === "medicine" && item.estimated) { toast("Medicines need the date printed on the pack, not an estimate. Type the date first."); return; } if (b !== now) { await change(item, { board: b }, "Moved to " + name); learnBoard(item.name, b); } goBack(); }));
   if (!Store.PREVIEW) { const b = btn("", () => makeSecret(id), "withicon"); b.append(icon("Lock"), "Secret board"); s.append(b); }
   s.append(btn("+ New board", () => nameBoard("", async b => { accept(await call("/api/change", { id, values: { board: b } })); })));
   return [el("h1", "", `Move ${nameOf(item)} to`), s];
@@ -1621,7 +1624,7 @@ const openProfile = () => openPage(() => {
   const who = el("div", "who"), w = el("div"), menu = el("div", "menu"), entry = (name, text, side, action) => { const b = btn("", action); b.append(icon(name), text, el("span", "", side)); menu.append(b); };
   w.append(el("b", "", settings.name || "No name yet"), el("p", "soft", `Your picture stays on this ${DEVICE}.`)); who.append(face("face"), w);
   if (!Store.PREVIEW) entry("People", "Groups", groups.length ? String(groups.length) : "None yet", openGroups);
-  entry("Bell", "Reminders", settings.reminders.map(sayReminder).join("; ") || "None set", () => openReminders());
+  entry("Bell", "Reminder time", clock(usualTime()), openRemTime);
   if (!Store.PREVIEW) entry("Bell", "Notifications", push.on ? "On" : "Off", () => openTab("Settings", true));
   entry("Swatch", "Theme", FABRICS.find(f => f[0] === document.documentElement.dataset.fabric)[1], openThemes);
   return [el("h1", "", "Profile"), who, put(el("div", "stack"), btn("Change name or picture", openMe)), menu];
@@ -1707,7 +1710,7 @@ const dayTag = i => { const n = i.date ? daysLeft(i.date) : null; if (n !== null
 const openSecretBoard = () => openPage(() => {
   if (!Secret.isOpen()) return null;
   const rows = el("div"), all = [...Secret.list()].sort((a, b) => !a.date - !b.date || (a.date ? lastDay(a.date) - lastDay(b.date) : 0)), live = all.filter(i => !i.gone), gone = all.filter(i => i.gone);
-  const one = i => { const b = el("button", "rowitem"), w = el("span"); w.append(el("b", "", nameOf(i)), el("span", "soft", i.date ? show(i.date) : "No date yet")); b.append(secretThumb(i), w, dayTag(i)); b.onclick = () => openSecretItem(i.id); return b; };
+  const one = i => { const b = el("button", "rowitem"), w = el("span"); w.append(el("b", "", nameOf(i)), el("span", "soft", dateText(i))); b.append(secretThumb(i), w, dayTag(i)); b.onclick = () => openSecretItem(i.id); return b; };
   rows.append(...live.map(one)); if (!live.length) rows.append(el("p", "pad", "Nothing here yet."));
   if (gone.length) { const d = el("details"); d.append(el("summary", "", "Used or thrown away"), ...gone.map(one)); rows.append(d); }
   const menu = el("div", "menu"), entry = (name, text, action) => { const b = btn("", action); b.append(icon(name), text); menu.append(b); };
@@ -1719,7 +1722,7 @@ const openSecretBoard = () => openPage(() => {
 const openSecretItem = id => openPage(() => {
   const i = Secret.list().find(x => x.id === id); if (!i) return null;
   const set = async (values, text) => { try { await Secret.change(id, values); if (values.gone === "used") burst(); drawPage(); syncReminders(); toast(text); } catch (e) { problem(secretWhy(e)); } };
-  const h = el("div", "hero"), w = el("div"), tags = el("div", "tags"), more = !i.gone && i.date ? nextLine(i.reminders, i.date, () => openSecretEdit(id)) : []; w.style.minWidth = 0; tags.append(dayTag(i)); w.append(el("h1", "", nameOf(i)), el("p", "date", i.date ? show(i.date) : "No date yet"), tags); h.append(secretThumb(i), w);
+  const h = el("div", "hero"), w = el("div"), tags = el("div", "tags"), more = !i.gone && i.date ? nextLine(i.reminders, i.date, () => openSecretEdit(id)) : []; w.style.minWidth = 0; tags.append(dayTag(i)); if (i.estimated && !i.gone) tags.append(el("span", "tag unchecked", "Estimated")); w.append(el("h1", "", nameOf(i)), el("p", "date", dateText(i)), tags); h.append(secretThumb(i), w);
   const out = [h, ...more, ...(i.memo ? [el("p", "pad", "Note: " + i.memo)] : []), put(el("div", "stack pad"), ...(i.gone ? [btn("Put back", () => set({ gone: null }, "Put back"))] : [btn("I used it", () => set({ gone: "used" }, "Marked as used"), "main"), btn("Thrown away", () => set({ gone: "thrown" }, "Marked as thrown away"))]))];
   const menu = el("div", "menu"), entry = (name, text, side, action) => { const b = btn("", action); b.append(icon(name), text); if (side) b.append(el("span", "", side)); menu.append(b); };
   if (!i.gone) entry("Edit", "Change name, date, reminder or note", i.reminders ? i.reminders.length ? "" : "No reminder" : "", () => openSecretEdit(id));
@@ -1736,15 +1739,15 @@ function openSecretEdit(id) {
   openPage(() => !Secret.isOpen() ? null : [el("h1", "", "Change item"), set, f, g, nf, put(el("div", "stack pad"), error, btn("Save", async () => {
     const d = pick.read(); if (d.error && !(pick.blank() && !i.date)) { error.textContent = d.error; d.at.focus(); return; }
     const got = choice.read(d.date || null); if (got.why) { error.textContent = got.why; return; }
-    try { await Secret.change(id, { name: n.value.trim(), memo: nn.value.trim(), date: d.date || null, reminders: got.value }); goBack(); syncReminders(); toast("Saved." + (got.t ? " Next reminder: " + sayMoment(got.t) : "")); } catch (e) { error.textContent = secretWhy(e); }
+    try { await Secret.change(id, { name: n.value.trim(), memo: nn.value.trim(), date: d.date || null, reminders: got.value, estimated: !!i.estimated && (d.date || null) === i.date }); goBack(); syncReminders(); toast("Saved." + (got.t ? " Next reminder: " + sayMoment(got.t) : "")); } catch (e) { error.textContent = secretWhy(e); }
   }, "main"), btn("Cancel", goBack))], { still: true, secret: true });
 }
-async function finishSecret(name, date, reminders, memo) {
+async function finishSecret(name, date, reminders, memo, estimated) {
   if (!Secret.isOpen() && !await askUnlock()) return;
   conf.busy = true; $("cYes").disabled = true;
   try {
     const blobs = []; for (const s of conf.shots) blobs.push(await shrink(s.blob));
-    const offer = !!conf.madeSecret && Recover.ready() && !secretSafe; const sid = await Secret.add({ name, date, reminders, memo }, blobs); if (offer) { swapping = true; await openRecovery(true); swapping = false; } $("confirm").close(); drop(packet ? packet.shots : conf.shots); conf = null; packet = null; wantSecret = false; $("cName").value = $("cMemo").value = ""; $("cWords").replaceChildren(); for (const x of ["suggest", "confirmProof", "confirmDate"]) $(x).replaceChildren();
+    const offer = !!conf.madeSecret && Recover.ready() && !secretSafe; const sid = await Secret.add({ name, date, reminders, memo, estimated }, blobs); if (offer) { swapping = true; await openRecovery(true); swapping = false; } $("confirm").close(); drop(packet ? packet.shots : conf.shots); conf = null; packet = null; wantSecret = false; $("cName").value = $("cMemo").value = ""; $("cWords").replaceChildren(); for (const x of ["suggest", "confirmProof", "confirmDate"]) $(x).replaceChildren();
     if (pages.length && !pages.at(-1).still) drawPage(); if (!pages.some(p => p.secret)) lockNow(); syncReminders(); keepSafe(); const at = date && nextReminder(reminders, date); toast("Saved in your Secret board." + (at ? " Next reminder: " + sayMoment(at) : ""), async () => {
       if (!Secret.isOpen() && !await askUnlock()) return;
       try { await Secret.remove(sid); if (pages.length && !pages.at(-1).still) drawPage(); syncReminders(); toast("Removed. It's as if it was never added."); } catch (e) { problem(secretWhy(e)); }
@@ -1914,25 +1917,34 @@ async function showReset() {
 function openReminders(id) {
   const item = id && items.find(i => i.id === id), date = item && item.date, list = structuredClone(item && item.reminders || settings.reminders); let made = [], many = 0;
   openPage(() => {
-    const box = el("div"), error = el("p", "error"), add = btn("+ Add another reminder", () => { keep(); list.push(makeRule(1, "d", "09:00")); draw(); });
+    const box = el("div"), error = el("p", "error"), add = btn("+ Add another reminder", () => { keep(); list.push(makeRule(1, "d", usualTime())); draw(); });
     const keep = () => made.forEach((r, k) => { list[k] = r.read() || list[k]; });
     // With a date, each reminder shows when it comes next, or a red warning if its time has passed.
     const check = (r, out) => { const x = r.read(), t = x && date && nextReminder([x], date); out.replaceChildren(...(!x ? [alarm("Fill in the numbers and the time.")] : !date ? [] : t ? [el("p", "next", "Next reminder: " + sayMoment(t))] : [alarm(daysLeft(date) < 0 ? "This has already expired. Remove this reminder." : "That time has already passed. Pick another time, or remove it.")])); return x && (!date || t); };
     const draw = () => {
       made = []; box.replaceChildren(...list.map((x, k) => {
-        const p = el("div", "panel"), out = el("div"), r = ruleBoxes(x, () => { error.textContent = ""; check(r, out); }, "r" + many++); made.push(r); r.ok = () => check(r, out); r.ok();
+        const p = el("div", "panel"), out = el("div"), r = ruleBoxes(x, () => { error.textContent = ""; check(r, out); }, "r" + many++, [], [], () => {}, item ? suggestFor(item.board, date) : OTHER_SUGGEST); made.push(r); r.ok = () => check(r, out); r.ok();
         p.append(r.box, out, btn("Remove this reminder", () => { keep(); list.splice(k, 1); draw(); }, "quiet")); return p;
       }));
       if (!list.length) box.append(el("p", "pad", "No reminders.")); add.hidden = list.length >= 5;
     };
     draw();
     const save = async values => { try { if (item) accept(await call("/api/change", { id, values })); else accept(await call("/api/settings", values)); goBack(); const t = item && date && nextReminder(items.find(i => i.id === id).reminders, date); toast("Saved." + (t ? " Next reminder: " + sayMoment(t) : "")); } catch (e) { error.textContent = e.message; } };
-    return [el("h1", "", item ? "Reminders for " + nameOf(item) : "Usual reminders"), el("p", "soft", item ? date ? `Expires ${show(date)}.` : "It has no date yet, so nothing is sent until it does." : "Used for every item, unless you choose something else for it."),
+    return [el("h1", "", item ? "Reminders for " + nameOf(item) : "Usual reminders"), el("p", "soft", item ? date ? `Expires ${dateText(item)}.` : "It has no date yet, so nothing is sent until it does." : "Used for every item, unless you choose something else for it."),
       notePanel(), box,
-      put(el("div", "stack pad"), add, error, btn("Save", () => { if (made.map(r => r.ok()).includes(false) || made.some(r => !r.ok())) { error.textContent = "One of the reminders needs a change first."; return; } save({ reminders: made.map(r => r.read()) }); }, "main"), item && item.reminders && btn("Use my usual reminders", () => save({ reminders: null })))];
+      put(el("div", "stack pad"), add, error, btn("Save", () => { if (made.map(r => r.ok()).includes(false) || made.some(r => !r.ok())) { error.textContent = "One of the reminders needs a change first."; return; } save({ reminders: made.map(r => r.read()) }); }, "main"))];
   }, { still: true });
 }
-$("setReminders").onclick = () => openReminders();
+// Version 7, part B: there is no "usual reminder" any more, only the time of day new reminders start at.
+function openRemTime() {
+  const t = el("input"), l = el("label", "", "Time of day"), error = el("p", "error"); t.type = "time"; t.id = l.htmlFor = "remTime"; t.value = usualTime();
+  openPage(() => [el("h1", "", "Reminder time"), el("p", "soft", "Suggested reminders start at this time of day. You can still change it for each item. Items you already have keep their own reminders."), put(el("div", "field pad"), l, t),
+    put(el("div", "stack pad"), error, btn("Save", async () => {
+      if (!t.value) { error.textContent = "Pick a time."; return; }
+      try { accept(await call("/api/settings", { reminders: [{ ...(settings.reminders[0] || { days: 5 }), time: t.value }] })); goBack(); toast(`Saved. New reminders start at ${clock(t.value)}.`); } catch (e) { error.textContent = e.message; }
+    }, "main"), btn("Cancel", goBack))], { still: true });
+}
+$("setReminders").onclick = openRemTime;
 const WHO = ["PG", "Flatmates", "Family", "Just me"];
 async function setWho(who) { try { accept(await call("/api/settings", { who })); return true; } catch (e) { problem(e.message); return false; } }
 $("setWho").onclick = () => openPage(() => [el("h1", "", "Who is this for?"), put(el("div", "two pad"), ...WHO.map(w => { const b = btn(w, async () => { if (await setWho(w)) goBack(); }); b.setAttribute("aria-pressed", w === settings.who); if (w === settings.who) b.classList.add("main"); return b; }))]);
@@ -2159,7 +2171,7 @@ function step(n, pose, title, say, body, main) {
 // Step 4 of 5: the first item is real and stays.
 function afterFirst(date, item, again) {
   const n = date ? daysLeft(date) : 0, at = date && item && nextReminder(item.reminders, date), card = el("div", "firstcard");
-  card.append(el("b", "", item && item.name ? nameOf(item) : "Your item"), el("span", "", !date ? 'Saved under "Ask me"' : n < 0 ? "Expired " + when(n).toLowerCase() : when(n)), el("span", "soft", at ? "Next reminder: " + sayMoment(at) : "No reminder"));
+  card.append(el("b", "", item && item.name ? nameOf(item) : "Your item"), el("span", "", !date ? 'Saved under "Ask me"' : (n < 0 ? "Expired " + when(n).toLowerCase() : when(n)) + (item && item.estimated ? " (estimated)" : "")), el("span", "soft", at ? "Next reminder: " + sayMoment(at) : "No reminder"));
   const fix = el("div", "firstfix");
   if (item && !again) {
     fix.append(btn("Edit", () => {
@@ -2236,7 +2248,7 @@ $("form").onsubmit = async e => {
   if (files.length > room) return fail(`You can add ${plural(room, "photo")} here, but you chose ${files.length}.`, $("files"));
   if (!editPicker.blank()) {
     const got = editPicker.read(); if (got.error) return fail(got.error, got.at);
-    if (got.date !== editing.date) Object.assign(values, { date: got.date, checked: true, cant: false });
+    if (got.date !== editing.date) Object.assign(values, { date: got.date, checked: true, cant: false, estimated: false });
   } else if (editing.date) return fail("Type the date, or put the old one back.");
   busy = true; $("saveItem").disabled = $("cancel").disabled = true; $("saveItem").textContent = "Saving…"; fail("");
   try {
@@ -2305,7 +2317,7 @@ function openFix(item, done, made, speak) {
 async function saveFix(date) {
   if (fixDone) { const done = fixDone; $("fix").close(); done(date); return; }
   $("fixError").textContent = "";
-  const ok = await change(fixing, { date, checked: true, cant: false }, "Saved " + show(date));
+  const ok = await change(fixing, { date, checked: true, cant: false, estimated: false }, "Saved " + show(date));
   if (ok) $("fix").close(); else $("fixError").textContent = $("problem").textContent;
 }
 $("fixForm").onsubmit = e => {
@@ -2622,8 +2634,9 @@ function drawConfirm() {
   if (box) { left.append(boxedPhoto(box, "Photo with the date marked")); right.append(zoomView(box, "Zoomed-in " + box.label.toLowerCase()), el("p", "soft", box.label + ", zoomed in")); p.append(left, right); }
   else if (shots.length) { const t = el("div", "thumbs"); for (const s of shots) { const i = el("img"); i.src = photoUrl(s.url); i.alt = "Your photo"; const b = el("button"); b.setAttribute("aria-label", "Crop this photo"); b.onclick = () => { keepName(); $("confirm").close(); openCrop(s, true); }; b.append(i); t.append(b); } p.className = ""; p.append(t); }
   $("confirmProof").replaceChildren(p);
-  $("confirmDate").textContent = date ? show(date) : ""; $("confirmLabel").hidden = !date;
-  let how = given ? "This is the date you gave." : found.how === "worked" && date ? found.working + "." : found.made ? "Made: " + show(found.made) + "." : "";
+  $("confirmDate").textContent = date ? show(date) : ""; $("confirmLabel").hidden = !date; $("confirmLabel").textContent = isEst() ? "Estimated expiry date" : "Expiry date";
+  estButton();
+  let how = isEst() ? "Estimated, because no date is printed. It will always show as estimated." : given ? "This is the date you gave." : found.how === "worked" && date ? found.working + "." : found.made ? "Made: " + show(found.made) + "." : "";
   if (date && date.length === 7) how = (how + " " + monthOnly(date)).trim();
   $("confirmHow").textContent = how; $("confirmHeard").hidden = edit || !date && !how; $("cNo").hidden = !date;
   $("cBoxes").hidden = !edit; $("cOnlyMade").hidden = !conf.typed || shots.length > 0; $("cRest").hidden = false;
@@ -2698,10 +2711,10 @@ function drawPicks() {
 }
 function guessBoard() {
   if (!conf.boardChosen) { const b = suggestBoard($("cName").value); $("cType").value = b; $("cGuess").hidden = !b; } else $("cGuess").hidden = true;
-  drawPicks(); if (!$("cWhere").hidden) drawShare();
+  drawPicks(); if (!$("cWhere").hidden) drawShare(); cRem.board($("cType").value); sayReminderTime(); estButton();
 }
 $("cName").oninput = guessBoard;
-const boardPicked = () => { conf.boardChosen = true; $("cGuess").hidden = true; drawPicks(); drawShare(); };
+const boardPicked = () => { conf.boardChosen = true; $("cGuess").hidden = true; drawPicks(); drawShare(); cRem.board($("cType").value); sayReminderTime(); estButton(); };
 $("cType").onchange = boardPicked;
 // "+ New board" on the save screen. Only the board list changes: the name, date, reminder and note stay as typed.
 const newBoardBox = open => { $("cNewBox").hidden = !open; $("cNewBoard").hidden = open; $("cNewError").textContent = ""; if (open) { $("cNewName").value = ""; $("cNewName").focus(); } };
@@ -2720,11 +2733,16 @@ $("setupClose").onclick = () => $("setup").close(); $("setup").addEventListener(
 $("confirm").addEventListener("close", () => { if (!pages.some(p => p.secret)) lockNow(); });
 
 // ---- Choosing a reminder ----
-const QUICK = [["1 day", 1, "d"], ["5 days", 5, "d"], ["1 week", 1, "w"], ["1 month", 1, "m"]];
+// Version 7, part B: reminder suggestions by board. Only those still possible before the expiry date are shown.
+const MONTHS_SUGGEST = [["1 month", 1, "m"], ["2 months", 2, "m"], ["3 months", 3, "m"]], OTHER_SUGGEST = [["1 day", 1, "d"], ["3 days", 3, "d"], ["1 week", 1, "w"], ["1 month", 1, "m"]];
+const SUGGEST = { food: [["1 day", 1, "d"], ["2 days", 2, "d"], ["3 days", 3, "d"]], grocery: [["3 days", 3, "d"], ["1 week", 1, "w"], ["2 weeks", 2, "w"], ["1 month", 1, "m"]], masala: MONTHS_SUGGEST, medicine: MONTHS_SUGGEST, cosmetics: MONTHS_SUGGEST };
+const usualTime = () => (settings.reminders[0] || { time: "09:00" }).time;
+const fits = (n, u, date) => !date || Remind.next([makeRule(n, u, usualTime())], date) > 0;
+const suggestFor = (board, date) => (SUGGEST[board] || OTHER_SUGGEST).filter(([, n, u]) => fits(n, u, date));
 const makeRule = (n, unit, time, every) => ({ days: n * { d: 1, w: 7, m: 30 }[unit], time, n, unit, ...(every ? { every } : {}) });
 const whole = (t, min) => /^\d{1,3}$/.test(t.trim()) && Number(t) >= min ? Number(t) : null;
 // One reminder: how long before, what time, and an optional repeat. Calls "changed" after every tap.
-function ruleBoxes(rule, changed, id, before = [], after = [], picked = () => {}) {
+function ruleBoxes(rule, changed, id, before = [], after = [], picked = () => {}, QUICK = OTHER_SUGGEST) {
   let live = true; const box = el("div", "rem"), n0 = rule.unit ? rule.n : rule.days, u0 = rule.unit || "d", v = { n: String(n0), u: u0, time: rule.time, every: rule.every ? "x" : "", en: rule.every ? String(rule.every[0]) : "2", eu: rule.every ? rule.every[1] : "w" };
   let custom = !QUICK.some(q => q[1] === n0 && q[2] === u0); if (rule.every && rule.every[0] === 1 && rule.every[1] !== "d") v.every = rule.every[1];
   const units = (value, on, name) => { const s = el("select"); for (const [k, t] of [["d", "days"], ["w", "weeks"], ["m", "months"]]) s.append(new Option(t, k)); s.value = value; s.setAttribute("aria-label", name); s.onchange = () => on(s.value); return s; };
@@ -2735,56 +2753,61 @@ function ruleBoxes(rule, changed, id, before = [], after = [], picked = () => {}
   const n = amount(v.n, x => { v.n = x; changed(); }, "How many", "N"), u = units(v.u, x => { v.u = x; changed(); }, "Days, weeks or months before");
   quick.push(btn("Custom", () => { custom = true; n.value = v.n; u.value = v.u; went(); n.focus(); n.select(); })); picks.append(...before, ...quick, ...after); for (const o of u.options) o.textContent += " before"; own.append(n, u);
   t.type = "time"; t.value = v.time; t.id = id + "Time"; t.oninput = () => { v.time = t.value; changed(); };
-  for (const [k, text] of [["", "Don't repeat"], ["w", "Every week"], ["m", "Every month"], ["x", "Every…"]]) every.append(new Option(text, k)); every.value = v.every; every.id = id + "Every"; every.onchange = () => { v.every = every.value; went(); };
-  const a = el("div"), b = el("div"), la = el("label", "", "Time"), lb = el("label", "", "Repeat until it expires"); la.htmlFor = t.id; lb.htmlFor = every.id; a.append(la, t); b.append(lb, every); more.append(a, b);
+  for (const [k, text] of [["", "One alert"], ["w", "Every week"], ["m", "Every month"], ["x", "Every…"]]) every.append(new Option(text, k)); every.value = v.every; every.id = id + "Every"; every.onchange = () => { v.every = every.value; went(); };
+  const a = el("div"), b = el("div"), la = el("label", "", "Time"), lb = el("label", "", "Repeat until it expires, is used or is thrown away"); la.htmlFor = t.id; lb.htmlFor = every.id; a.append(la, t); b.append(lb, every); more.append(a, b);
   rep.append(amount(v.en, x => { v.en = x; changed(); }, "Repeat every how many", "EN"), units(v.eu, x => { v.eu = x; changed(); }, "Days, weeks or months between")); box.append(picks, own, more, rep); draw();
   // Gives undefined when a box isn't filled in properly.
   return { box, live(on) { live = on; draw(); }, read() { const n = whole(v.n, 0), en = v.every === "x" ? whole(v.en, 1) : 1; if (n === null || en === null || !v.time || n * { d: 1, w: 7, m: 30 }[v.u] > 3900) return undefined; return makeRule(n, v.u, v.time, v.every ? [en, v.every === "x" ? v.eu : v.every] : null); } };
 }
 // The earliest reminder that can still be sent, at the usual time of day. If even today's has passed, the next half hour today.
 function nextPossible(date) {
-  const left = daysLeft(date), time = (settings.reminders[0] || { time: "09:00" }).time; if (left < 0) return null;
+  const left = daysLeft(date), time = usualTime(); if (left < 0) return null;
   const today = Remind.next([{ days: left, time }], date); if (today) return makeRule(left, "d", time);
   if (left > 0) return makeRule(left - 1, "d", time);
   const t = new Date(Math.ceil((Date.now() + 600000) / 1800000) * 1800000); return t.getDate() === new Date().getDate() ? makeRule(0, "d", [t.getHours(), t.getMinutes()].map(x => String(x).padStart(2, "0")).join(":")) : null;
 }
-// The whole choice: my usual, one of my own, or none. read(date) gives { value } to save, or { why } when it can't be saved yet.
+// The whole choice: a suggestion for the board, a custom one, or none. read(date) gives { value } to save, or { why } when it can't be saved yet.
+// A new item starts on the longest suggestion that still fits; once the person picks something, board and date changes don't move it.
 function reminderChoice(box, id, changed, said = el("div")) {
-  let how = "usual", keep = null, rule = null, date = null;
+  let how = "own", keep = null, rule = null, date = null, board = "", touched = false, picked = "";
   let first = [], last = []; const mine = el("div"); said.setAttribute("role", "status"); box.replaceChildren(mine, ...(said.isConnected ? [] : [said]));
-  const make = x => { rule = ruleBoxes(x, () => { say(); changed(); }, id, first, last, () => { how = "own"; draw(); }); mine.replaceChildren(rule.box); };
+  const make = x => { rule = ruleBoxes(x, () => { touched = true; picked = ""; say(); changed(); }, id, first, last, () => { touched = true; picked = ""; how = "own"; draw(); }, suggestFor(board, date)); mine.replaceChildren(rule.box); };
+  // Picks for someone who hasn't chosen yet.
+  const suggest = () => {
+    picked = ""; const q = suggestFor(board, date);
+    if (date && daysLeft(date) < 0) { how = "none"; make(makeRule(...(q[0] || OTHER_SUGGEST[0]).slice(1), usualTime())); return; }
+    if (q.length) { how = "own"; make(makeRule(q.at(-1)[1], q.at(-1)[2], usualTime())); return; }
+    const x = nextPossible(date); if (x) { how = "own"; picked = "next"; make(x); } else { how = "none"; make(makeRule(1, "d", usualTime())); }
+  };
+  const again = () => { if (!touched) { suggest(); return; } const x = how === "own" && rule.read(); if (x) make(x); };
   const read = d => {
     const old = d && daysLeft(d) < 0;
-    if (how === "none") return { value: [], text: "No reminder for this one." };
-    if (how === "usual") {
-      if (!d) return { value: null, text: "" };
-      if (old) return { value: null, text: "This has already expired, so there's no reminder." };
-      if (!settings.reminders.length) return { value: null, text: "You haven't set usual reminders, so there's no reminder." };
-      const t = nextReminder(null, d); if (t) return { value: null, t };
-      const x = nextPossible(d); return x ? { value: [x], t: nextReminder([x], d), text: "Your usual time has passed, so I picked the next one that's possible." } : { value: [], text: "It's too late today for a reminder." };
-    }
+    if (how === "none") return { value: [], text: old ? "This has already expired, so there's no reminder." : "No reminder for this one." };
     const one = how === "keep" ? null : rule.read(), list = how === "keep" ? keep : one && [one];
     if (!list) return { why: "Fill in the reminder's numbers and time." };
     if (!d) return { value: list, text: "" };
     if (old) return { why: "This has already expired. Choose \"No reminder\" to save it." };
-    const t = nextReminder(list, d); return t ? { value: list, t } : { why: "That reminder time has already passed. Pick another time, or \"No reminder\"." };
+    const t = nextReminder(list, d); return t ? { value: list, t, text: picked === "next" ? "None of the suggestions fit before it expires, so I picked the next time that's possible." : "" } : { why: "That reminder time has already passed. Pick another time, or \"No reminder\"." };
   };
   const say = () => { const r = read(date); said.replaceChildren(...(r.why ? [alarm(r.why)] : [r.text && el("p", "soft note", r.text), r.t && el("p", "next", "Next reminder: " + sayMoment(r.t))].filter(Boolean))); return r; };
   const draw = () => { for (const b of [...first, ...last]) b.setAttribute("aria-pressed", b.dataset.how === how); rule.live(how === "own"); say(); };
-  return { read, draw: d => { date = d; draw(); }, how: () => how,
-    set(list, d) { keep = list && list.length ? list : null; how = !list ? "usual" : !list.length ? "none" : list.length === 1 ? "own" : "keep"; date = d;
-      const pick = (k, t, cls = "") => { const b = btn(t, () => { how = k; draw(); changed(); }, cls); b.dataset.how = k; return b; };
-      first = [pick("usual", "My usual: " + (settings.reminders.map(sayReminder).join("; ") || "none"), "wide"), ...(keep && keep.length > 1 ? [pick("keep", "Now: " + keep.map(sayReminder).join("; "), "wide")] : [])]; last = [pick("none", "No reminder")];
-      make(list && list.length === 1 ? list[0] : makeRule(5, "d", (settings.reminders[0] || { time: "09:00" }).time)); draw(); },
-    choose(x) { how = "own"; make(x); draw(); } };
+  const pick = (k, t, cls = "") => { const b = btn(t, () => { touched = true; picked = ""; how = k; draw(); changed(); }, cls); b.dataset.how = k; return b; };
+  return { read, how: () => how,
+    draw: d => { const moved = d !== date; date = d; if (moved && rule) again(); draw(); },
+    board: b => { if (b === board) return; board = b; if (rule) { again(); draw(); } },
+    set(list, d, b = board) { keep = list && list.length > 1 ? list : null; date = d; board = b; touched = !!list;
+      first = keep ? [pick("keep", "Now: " + keep.map(sayReminder).join("; "), "wide")] : []; last = [pick("none", "No reminder")];
+      if (!list) suggest(); else { how = !list.length ? "none" : list.length === 1 ? "own" : "keep"; make(list.length === 1 ? list[0] : makeRule(...(suggestFor(board, d).at(-1) || OTHER_SUGGEST[1]).slice(1), usualTime())); }
+      draw(); },
+    choose(x) { touched = true; picked = ""; how = "own"; make(x); draw(); } };
 }
 
 // ---- The reminder on that screen ----
 const cRem = reminderChoice($("cRem"), "cRem", () => { $("cError").textContent = ""; sayReminderTime(); }, $("cRemNext"));
-const fillReminder = item => cRem.set(item && item.reminders, conf.date);
+const fillReminder = item => cRem.set(item && item.reminders, conf.date, $("cType").value);
 function sayReminderTime() {
   cRem.draw(conf.date); const own = cRem.read(conf.date).value;
-  const off = $("cRemOff"), wants = own === undefined || (own || settings.reminders).length > 0 && !(conf.date && daysLeft(conf.date) < 0); off.replaceChildren();
+  const off = $("cRemOff"), wants = own === undefined || (own || []).length > 0 && !(conf.date && daysLeft(conf.date) < 0); off.replaceChildren();
   if (!wants || push.on || Store.PREVIEW) return;
   if (IPHONE && !INSTALLED) off.append(el("p", "warn", "Reminders need the Home Screen app on iPhone. Settings shows how."));
   else if (!CAN_PUSH || Notification.permission === "denied") off.append(el("p", "warn", "Notifications can't reach you yet. Settings shows why."));
@@ -2803,15 +2826,34 @@ const changeDate = speak => openFix({ name: $("cName").value.trim() }, date => {
   conf.date = date; conf.given = true; conf.edit = false; cPicker.set(date); drawConfirm();
 }, false, speak === true);
 $("cSay").onclick = () => { changeDate(true); $("mic").click(); };
+// An estimate counts only while the date is still the estimated one.
+const isEst = () => !!conf && !!conf.estDate && conf.date === conf.estDate;
+// Never for medicine, and only when no date is printed (or to change the estimate).
+function estButton() {
+  if (!conf) return; $("cEstimate").textContent = isEst() ? "Change the estimate" : "No date printed? Estimate it";
+  $("cEstimate").hidden = !!conf.date && !isEst() || $("cType").value === "medicine"; if ($("cEstimate").hidden) $("cEst").hidden = true;
+}
+const ESTIMATES = [["3 days", 3, "d"], ["1 week", 7, "d"], ["2 weeks", 14, "d"], ["1 month", 1, "m"], ["3 months", 3, "m"], ["6 months", 6, "m"], ["1 year", 12, "m"]];
+$("cEstimate").onclick = () => {
+  $("cEst").hidden = false;
+  $("cEstPicks").replaceChildren(...ESTIMATES.map(([text, n, u]) => btn("About " + text, () => {
+    const t = new Date(); if (u === "m") { const d = t.getDate(); t.setDate(1); t.setMonth(t.getMonth() + n); t.setDate(Math.min(d, lastDay(`${t.getFullYear()}-${two(t.getMonth() + 1)}`).getDate())); } else t.setDate(t.getDate() + n);
+    const date = `${t.getFullYear()}-${two(t.getMonth() + 1)}-${two(t.getDate())}`;
+    conf.date = conf.estDate = date; conf.given = false; conf.edit = false; cPicker.set(date); $("cEst").hidden = true; $("cError").textContent = ""; drawConfirm();
+  })));
+  $("cEst").scrollIntoView({ block: "center" });
+};
+$("cEstCancel").onclick = () => { $("cEst").hidden = true; };
 async function finish(date) {
   if (conf.busy) return;
+  if (isEst() && $("cType").value === "medicine") { $("cError").textContent = "Medicines need the date printed on the pack, not an estimate. Save it under \"Ask me\" instead."; return; }
   const name = $("cName").value.trim(), board = $("cType").value, rem = cRem.read(date), reminders = rem.value, { shots, found } = conf;
   if (rem.why) { $("cRem").scrollIntoView({ block: "center" }); return; }
   const memo = $("cMemo").value.trim(), corrected = conf.boardChosen && board !== suggestBoard(name);
-  if (board === "secret") { if (!secretSet) { openSetupHere(); return; } await finishSecret(name, date, reminders, memo); return; }
+  if (board === "secret") { if (!secretSet) { openSetupHere(); return; } await finishSecret(name, date, reminders, memo, !!date && isEst()); return; }
   conf.busy = true; $("cError").textContent = ""; for (const b of ["cYes", "cNo", "cAsk", "cCancel"]) $(b).disabled = true;
   try {
-    const values = { name, board, memo, date, checked: !!date, cant: false, reminders, group: $("cGroup").value, shared: !!$("cGroup").value && conf.shared };
+    const values = { name, board, memo, date, checked: !!date, cant: false, reminders, group: $("cGroup").value, shared: !!$("cGroup").value && conf.shared, estimated: !!date && isEst() };
     // If a photo fails to save, trying again must not make a second item.
     let id = conf.item ? conf.item.id : conf.made;
     if (id) accept(await call("/api/change", { id, values }));

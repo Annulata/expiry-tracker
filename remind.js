@@ -95,7 +95,7 @@ var Remind = (() => {
   function words(item) {
     const e = lastDay(item.date), n = new Date(), days = Math.round((Date.UTC(e.getFullYear(), e.getMonth(), e.getDate()) - Date.UTC(n.getFullYear(), n.getMonth(), n.getDate())) / DAY);
     const s = k => k + (k === 1 ? " day" : " days");
-    return (item.name || "An item") + (days < 0 ? ` expired ${s(-days)} ago` : days === 0 ? " expires today" : days === 1 ? " expires tomorrow" : ` expires in ${s(days)}`);
+    return (item.name || "An item") + (item.estimated ? " (estimated date)" : "") + (days < 0 ? ` expired ${s(-days)} ago` : days === 0 ? " expires today" : days === 1 ? " expires tomorrow" : ` expires in ${s(days)}`);
   }
   // Called in the background when a signal arrives. Returns the notifications to show.
   const arrived = () => edit((p, state) => {
