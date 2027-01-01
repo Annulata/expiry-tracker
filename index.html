@@ -662,6 +662,50 @@ dialog.full { border-radius: 0; }
   :root:not(.still) .userow .use.ticked::before { animation: checkPop .4s cubic-bezier(.3,.7,.4,1.6); }
   :root:not(.still) #tabs [aria-current=page] { transition: background .25s; }
 }
+/* Version 8: first screen stage, the flying acorn, the cheer, and finishing touches */
+.first .scene { background: radial-gradient(120% 80% at 50% 38%, #ffe4cc 0%, #fff3e6 45%, var(--bg) 100%); }
+:root[data-theme=dark] .first .scene { background: radial-gradient(120% 80% at 50% 38%, #3d2616 0%, #22180f 50%, var(--bg) 100%); }
+.stage { position: absolute; inset: 0; display: grid; place-items: center; }
+.stage > * { grid-area: 1 / 1; }
+.stage .disc { width: min(280px, 72vw); aspect-ratio: 1; border-radius: 50%; background: radial-gradient(circle at 40% 35%, #ffd6ae, #ffb27a); box-shadow: 0 30px 60px -30px rgb(180 80 20 / .6); }
+:root[data-theme=dark] .stage .disc { background: radial-gradient(circle at 40% 35%, #6b3c1c, #4a2812); }
+.stage .sq.hero { width: min(250px, 64vw); margin-top: 10px; position: relative; z-index: 1; }
+.stage .tapme, .stage .giggle { z-index: 2; }
+.tapme { align-self: start; margin-top: max(16px, 9%); background: var(--card); color: var(--ink); font-weight: 750; padding: 8px 16px; border-radius: 999px; box-shadow: var(--lift); }
+.tapme::after { content: ""; position: absolute; left: 50%; bottom: -6px; width: 12px; height: 12px; margin-left: -6px; background: inherit; transform: rotate(45deg); border-radius: 2px; }
+.tapme { position: relative; }
+.giggle { align-self: start; margin-top: max(16px, 9%); font-weight: 800; font-size: 1.15rem; color: var(--ink); background: var(--card); border-radius: 999px; padding: 8px 16px; box-shadow: var(--lift); }
+.giggle:empty { display: none; }
+.flyacorn { position: fixed; left: 0; top: 0; width: 24px; height: 28px; z-index: 60; pointer-events: none; filter: drop-shadow(0 4px 4px rgb(0 0 0 / .2)); }
+.flyacorn svg { width: 100%; height: 100%; display: block; }
+.cheer { position: fixed; inset: 0; z-index: 55; pointer-events: none; display: grid; place-items: center; align-content: center; gap: 6px; }
+.cheer > * { grid-area: auto; }
+.cheer .disc { position: absolute; width: 230px; height: 230px; left: 50%; top: 50%; margin: -140px 0 0 -115px; border-radius: 50%; background: radial-gradient(circle, color-mix(in srgb, #ffc48c 70%, transparent), transparent 70%); }
+.cheer .sq { position: relative; width: 170px; }
+.cheer b { position: relative; font-size: 1.8rem; font-weight: 850; letter-spacing: -.02em; color: var(--ink); text-shadow: 0 2px 0 var(--card), 0 0 18px var(--card); }
+.greet { margin: 0 0 2px; font-weight: 600; }
+.herocard { position: relative; overflow: hidden; }
+.herocard::before { content: ""; position: absolute; right: -60px; top: -70px; width: 200px; height: 200px; border-radius: 50%; background: radial-gradient(circle, rgb(255 190 140 / .45), transparent 70%); pointer-events: none; }
+:root[data-theme=dark] .herocard::before { background: radial-gradient(circle, rgb(255 140 60 / .16), transparent 70%); }
+.herocard > * { position: relative; }
+#tabs button svg { transition: transform .2s; }
+@media (prefers-reduced-motion:no-preference) {
+  :root:not(.still) .tapme { animation: bob 1.6s ease-in-out infinite; }
+  :root:not(.still) .giggle { animation: popIn .35s cubic-bezier(.3,.7,.4,1.6); }
+  :root:not(.still) .stage .disc { animation: breathe 3.2s ease-in-out infinite; }
+  :root:not(.still) .stage.tickled .disc { animation: discPop .5s cubic-bezier(.3,.7,.4,1.6); }
+  :root:not(.still) .cheer .sq, :root:not(.still) .cheer b { animation: cheerIn .45s cubic-bezier(.3,.7,.4,1.5) backwards; }
+  :root:not(.still) .cheer b { animation-delay: .08s; }
+  :root:not(.still) .cheer .disc { animation: fadeIn .3s ease-out; }
+  :root:not(.still) .cheer.out > * { animation: cheerOut .3s ease-in forwards; }
+  :root:not(.still) .herocard .talk .sq { animation: popIn .5s .1s cubic-bezier(.3,.7,.4,1.4) backwards; }
+}
+@keyframes bob { 50% { transform: translateY(-6px); } }
+@keyframes popIn { from { opacity: 0; transform: scale(.6); } }
+@keyframes breathe { 50% { transform: scale(1.03); } }
+@keyframes discPop { 40% { transform: scale(1.1); } }
+@keyframes cheerIn { from { opacity: 0; transform: translateY(30px) scale(.6); } }
+@keyframes cheerOut { to { opacity: 0; transform: translateY(-20px) scale(.9); } }
 .vh { position: absolute !important; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 #search { padding-left: 44px !important; background: var(--tag) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2378868a' stroke-width='2.200' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='6.500'/%3E%3Cpath d='M16 16l4.500 4.500'/%3E%3C/svg%3E") 14px center / 20px no-repeat !important; border-radius: 999px !important; }
 .sortrow select { border-radius: 999px !important; min-height: 42px; }
@@ -752,7 +796,7 @@ const Join = (() => {
   </script>
   <section class="view" id="viewFirst" aria-label="Welcome" hidden></section>
   <section class="view" id="viewHome" aria-labelledby="hHome" hidden>
-    <div class="top"><h1 id="hHome">NoExpiro</h1><div class="icons"><button class="round" id="openThemes" aria-label="Themes"></button><button class="round" id="openProfile" aria-label="Profile"></button></div></div>
+    <div class="top"><div><p class="greet soft" id="greet"></p><h1 id="hHome">NoExpiro</h1></div><div class="icons"><button class="round" id="openThemes" aria-label="Themes"></button><button class="round" id="openProfile" aria-label="Profile"></button></div></div>
     <div class="herocard"><div class="talk"><span class="sq" id="homeSquirrel"></span><p class="bubble" id="hello"></p></div>
     <button class="stat" id="homeSaved"><span class="jar" id="homeJar" aria-hidden="true"></span><span class="jartext"><span><b id="homeSavedN"></b><span id="homeSavedText"></span></span><span class="goal" aria-hidden="true"><i id="homeGoalBar"></i></span><span class="soft" id="homeGoal"></span></span></button></div>
     <div id="homeSoon"></div>
@@ -1329,6 +1373,7 @@ async function remove(item, gone) {
     // PRD 6: saved in time jumps with confetti and two short buzzes; used late just waves.
     const mile = counted && newMilestone(); buzz(counted ? "two" : "one"); if (counted) { burst(); const j = $("homeSaved"); j.classList.remove("bump"); void j.offsetWidth; j.classList.add("bump"); }
     toast(mile ? `Milestone! ${plural(mile, "item")} saved in time.` : counted ? "Yay! One more saved." : "Marked as used.", undoAll, counted ? "yes" : "wave", 7000);
+    if (counted) cheer(mile ? `${mile} saved!` : "Saved in time!");
     if (pages.length && pages.at(-1).id === id) goBack(); return;
   }
   const [text, choices] = QUESTIONS[gone];
@@ -1364,9 +1409,9 @@ async function celebrate(item, undoAll) {
   clearTimeout(toastTimer); $("toast").hidden = true; $("question").hidden = true;
   // Used before its date is a save, so it counts without asking.
   try { accept(await call("/api/change", { id: item.id, values: { answer: "yes" } })); } catch (e) {}
-  burst(); buzz("two"); newMilestone(); markNow(share ? "share-at" : "feedback-at");
+  burst(); buzz("two"); const mile = newMilestone(); cheer(mile ? `${mile} saved!` : "Saved in time!"); markNow(share ? "share-at" : "feedback-at");
   const after = () => { toast("Marked as used.", undoAll, "yes"); if (pages.length && pages.at(-1).id === item.id) goBack(); };
-  if (share) openShare(nameOf(now), after); else askFeedback(after);
+  setTimeout(() => { if (share) openShare(nameOf(now), after); else askFeedback(after); }, stillNow() ? 0 : 1400);
   return true;
 }
 function popup(id) {
@@ -2266,6 +2311,7 @@ function renderHome() {
   const [pose, text] = !live.length ? ["wave", items.length ? "Hi! Tap Scan to add a packet." : "Hi! Tap Scan to add your first packet."] : next ? ["soon", `${nameOf(next)} expires ${left ? "in " + plural(left, "day") : "today"}. Use it soon?`] : over.length ? ["expired", `${nameOf(over.at(-1))}'s date has passed. It happens.`] : ["", "Nothing expires in the next 30 days."];
   // The squirrel only reacts again when there is something new to say.
   if (homeSaid !== pose + text) { homeSaid = pose + text; $("hello").textContent = text; homePose = pose; if (!$("homeSquirrel").dataset.wait) squirrel($("homeSquirrel"), pose); }
+  const hr = new Date().getHours(); $("greet").textContent = hr < 5 ? "Good night" : hr < 12 ? "Good morning" : hr < 17 ? "Good afternoon" : "Good evening";
   const starting = renderStarter();
   countTo($("homeSavedN"), n); $("scan").classList.toggle("pulse", !live.length); $("homeSavedText").textContent = (n === 1 ? "item" : "items") + " saved in time"; $("homeSaved").hidden = !items.length || !n && starting;
   drawJar(n);
@@ -2344,6 +2390,26 @@ function newMilestone() {
   try { seen = localStorage.getItem(MILE_SEEN()); localStorage.setItem(MILE_SEEN(), String(Math.max(hit, Number(seen) || 0))); } catch (e) { return 0; }
   return seen !== null && hit > Number(seen) ? hit : 0;
 }
+// ---- Version 8: feeding Squirro and the quick cheer ----
+const ACORN = '<svg viewBox="0 0 20 24"><path d="M10 1.5v3.5" stroke="#6b4423" stroke-width="2" stroke-linecap="round"/><path d="M2 10.5c0-4 3.6-6 8-6s8 2 8 6z" fill="#8a5a2b"/><path d="M3.6 10.5h12.8c0 6-3 10.8-6.4 12.8-3.4-2-6.4-6.8-6.4-12.8z" fill="#e0a04a"/></svg>';
+// An acorn flies from where the finger was (or from "from") into Squirro's paws, then he munches it. Under 2 seconds, and taps still work.
+function feed(host, from, then) {
+  const done = () => { if (host.isConnected) squirrel(host, "eat"); if (then) then(); };
+  if (stillNow() || !host.isConnected) { done(); return; }
+  requestAnimationFrame(() => {
+    const t = host.getBoundingClientRect(); if (!t.width) { done(); return; }
+    const f = from && from.getBoundingClientRect ? from.getBoundingClientRect() : null, [x0, y0] = f ? [f.left + f.width / 2, f.top + f.height / 2] : lastTap || [innerWidth / 2, innerHeight - 60];
+    const x1 = t.left + t.width * .47, y1 = t.top + t.height * .5, a = el("i", "flyacorn"); a.innerHTML = ACORN; a.setAttribute("aria-hidden", "true"); document.body.append(a);
+    squirrel(host, "", 0);
+    a.animate([{ transform: `translate(${x0 - 12}px,${y0 - 14}px) scale(.6) rotate(0)` }, { transform: `translate(${(x0 + x1) / 2 - 12}px,${Math.min(y0, y1) - 90}px) scale(1.2) rotate(200deg)`, offset: .5 }, { transform: `translate(${x1 - 12}px,${y1 - 14}px) scale(.8) rotate(360deg)` }], { duration: 520, easing: "cubic-bezier(.35,.1,.3,1)", fill: "forwards" }).onfinish = () => { a.remove(); buzz("light"); done(); };
+  });
+}
+// "Saved in time": Squirro jumps in the middle of the screen with a short line and confetti, then goes. It never takes a tap.
+function cheer(text) {
+  if (stillNow()) return;
+  const c = el("div", "cheer"), sq = el("span", "sq"); c.setAttribute("aria-hidden", "true"); c.append(el("i", "disc"), sq, el("b", "", text)); document.body.append(c);
+  squirrel(sq, "yes", 0); setTimeout(() => c.classList.add("out"), 1250); setTimeout(() => c.remove(), 1600);
+}
 let savedSaid = "";
 // Version 7, part D: a few numbers and one tip, worked out only from real items (never the samples).
 function savedStats() {
@@ -2392,11 +2458,20 @@ function welcome(awake) {
     const steps = el("ul", "where"); steps.append(el("li", "", "1. Tap Share, the square with an arrow."), el("li", "", "2. Tap Add to Home Screen."), el("li", "", "3. Open me from there."));
     two.replaceChildren(el("h1", "", "First, keep me close"), steps, btn("Stay in Safari for now", pickScreen));
   };
-  scene.setAttribute("aria-label", "Wake the squirrel"); scene.append(tree); wakeBtn.id = "wake"; scene.id = "scene"; tree.id = "tree";
-  one.append(el("p", "soft", "Squirro is asleep on the home tree."), wakeBtn);
+  // Version 8 (PRD 5): Squirro plays with his acorn; a tap tickles him, he giggles, then says hello.
+  const stage = el("span", "stage"), sq = el("span", "sq hero"), tap = el("span", "tapme", "Tap me!"), giggle = el("span", "giggle");
+  stage.append(el("i", "disc"), sq, tap, giggle); squirrel(sq, "play", 0); wakeBtn.textContent = "Tap me!";
+  scene.setAttribute("aria-label", "Tap Squirro"); scene.append(stage); wakeBtn.id = "wake"; scene.id = "scene"; tree.id = "tree";
+  one.append(el("p", "soft", "Squirro is playing with his acorn."), wakeBtn);
   hello(); guide.two = two;
   sheet.append(one, two); box.append(btn("Skip", endWelcome, "quiet skip"), scene, sheet); $("viewFirst").replaceChildren(box);
-  const wake = sleepyTree(tree, () => { buzz("light"); one.className = "off"; two.className = "in"; scene.append(el("span", "hi", "Hi!")); scene.setAttribute("aria-label", "Squirro is awake"); try { sessionStorage.setItem("awake", "1"); } catch (e) {} });
+  let woke = false, greeted = false;
+  const greet = () => { if (greeted) return; greeted = true; one.className = "off"; two.className = "in"; stage.classList.add("done"); squirrel(sq, "wave"); giggle.textContent = "Hi!"; scene.setAttribute("aria-label", "Squirro is awake"); try { sessionStorage.setItem("awake", "1"); } catch (e) {} };
+  const wake = () => {
+    if (woke) { greet(); return; } woke = true; buzz("light"); tap.remove();
+    if (stillNow()) { greet(); return; }
+    squirrel(sq, "tickle", 0); giggle.textContent = "Hehe! That tickles!"; stage.classList.add("tickled"); setTimeout(greet, 1300);
+  };
   scene.onclick = wakeBtn.onclick = wake; if (awake) { wake(); wake(); }
 }
 // Step 1 of 5: pick up a packet. Back from the save screen comes here, with "Carry on" so nothing is lost.
@@ -2541,7 +2616,8 @@ function afterFirst(date, item, again) {
     }, "small"));
     setTimeout(() => fix.remove(), JUST_ADDED);
   }
-  step(4, "save", "Your first item is saved!", "I'll keep an eye on it.", [card, fix], btn("Next", canTest() ? askTest : askWho, "main"));
+  step(4, "", "Mission accepted!", "Your first item is saved. I'll remind you on time.", [card, fix], btn("Next", canTest() ? askTest : askWho, "main"));
+  const big = document.querySelector("#viewFirst .sq.big"); if (big) feed(big, card, () => setTimeout(() => big.isConnected && squirrel(big, "save"), 1700));
 }
 // Step 5 of 5.
 function askTest() {
@@ -2657,6 +2733,7 @@ function saved(id, date, isNew) {
   const text = date ? `Saved. ${daysLeft(date) < 0 ? "Expired " : ""}${when(daysLeft(date))}.${at ? ` Next reminder: ${sayMoment(at)}` : " No reminder."}` : 'Saved under "Ask me"';
   if (isNew) buzz("one");
   if (isNew && now && !now.sample) toast(text, undoNew(id), date ? "save" : "next", JUST_ADDED, editNew(id)); else toast(text, null, date ? "save" : "next");
+  if (isNew && date) feed($("toastSquirrel"));
 }
 
 // ---- Type or say a date ----
@@ -3596,7 +3673,7 @@ for (const id of ["pick", "snap"]) $(id).onchange = () => { const f = [...$(id).
 document.addEventListener("visibilitychange", () => { if (document.hidden) stopScan(); else if ($("scanner").open && !scan) startCamera(); });
 
 // ---- Settings and new versions ----
-const APP_VERSION = "8, part A";
+const APP_VERSION = "8, preview 2";
 $("voiceLine").textContent = `When you speak, ${IPHONE ? "Apple" : "Google"} turns your voice into words.`; $("voiceLine").hidden = !CAN_SPEAK;
 $("lastReport").onclick = () => openReport(true);
 $("startPreview").onclick = async () => { try { sessionStorage.removeItem("awake"); } catch (e) {} await Store.wipeTest(); location.href = location.pathname + "?preview=1"; };

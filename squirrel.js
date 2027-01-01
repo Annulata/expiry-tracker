@@ -103,8 +103,36 @@ const POSES = {
   yes: ["happy", SMILE, `<g class="sProp sGone">${acorn(59, 98)}</g>${both}<g class="sSpark">${star(12, 40, 8)}${star(20, 82, 6)}</g>`, `<g class="sPuff"><circle cx="84" cy="63" r="11" fill="${CREAM}"/><path d="M80 70q6 2 10-3" fill="none" stroke="#dfb68c" stroke-width="2.500" stroke-linecap="round"/></g>`],
   no: ["open", SMILE, `<g class="sProp">${acorn(59, 98)}</g>${both}`],
   stretch: ["happy", OPENS, `${arm(LEFT, "18 74", "13 40")}${arm(RIGHT, "100 74", "105 40")}`],
-  next: ["happy", SMILE, `${arm(LEFT, "38 100", "56 99")}${arm(RIGHT, "84 104", "70 107")}`]
+  next: ["happy", SMILE, `${arm(LEFT, "38 100", "56 99")}${arm(RIGHT, "84 104", "70 107")}`],
+  // Version 8: playing with his acorn on the first screen (loops), giggling when tapped, and munching an acorn after each save.
+  play: ["open", SMILE, `${arm(LEFT, "38 102", "50 102")}<g class="sArmR">${arm(RIGHT, "94 84", "97 62")}</g><g class="sToss">${acorn(97, 48, .9)}</g>`],
+  tickle: ["happy", OPENS, `${arm(LEFT, "30 106", "50 110")}${arm(RIGHT, "90 106", "70 110")}`, `<g class="sHeart" fill="#f2637a"><path d="M14 30c-6-5-9-8-9-12a4.500 4.500 0 0 1 9-1 4.500 4.500 0 0 1 9 1c0 4-3 7-9 12z"/><path d="M104 22c-4-3.500-6-5.500-6-8a3 3 0 0 1 6-.700 3 3 0 0 1 6 .700c0 2.500-2 4.500-6 8z" opacity=".85"/></g>`],
+  eat: ["happy", SMALL, `${arm(LEFT, "40 82", "51 76")}${arm(RIGHT, "80 82", "67 76")}<g class="sBite">${acorn(59, 70, .72)}</g><g class="sCrumb" fill="#c98a4a"><circle cx="50" cy="86" r="1.800" style="--x:-6px"/><circle cx="68" cy="88" r="1.500" style="--x:7px"/><circle cx="58" cy="90" r="1.300" style="--x:1px"/></g>`, `<g class="sCheek" fill="%P%" opacity=".75"><circle cx="38" cy="64" r="7"/><circle cx="80" cy="64" r="7"/></g>`]
 };
+document.head.append(Object.assign(document.createElement("style"), { textContent: `
+.sAll{transform-origin:60px 122px}.sToss{transform-origin:97px 52px}.sArmR{transform-origin:79px 90px}.sBite{transform-origin:59px 72px}.sCheek{transform-origin:59px 64px}
+@media (prefers-reduced-motion:no-preference){
+:root:not(.still) .moving.play .sAll{animation:none}
+:root:not(.still) .moving.play .sToss{animation:sToss 1.5s cubic-bezier(.45,0,.55,1) infinite}
+:root:not(.still) .moving.play .sArmR{animation:sFling 1.5s ease-in-out infinite}
+:root:not(.still) .moving.play .sEyes{animation:sWatch 1.5s ease-in-out infinite}
+:root:not(.still) .moving.tickle .sAll{animation:sWiggle .9s ease-in-out}
+:root:not(.still) .moving.tickle .sHeart path{animation:sFloat 1.2s ease-out both}
+:root:not(.still) .moving.tickle .sHeart path+path{animation-delay:.25s}
+:root:not(.still) .moving.eat .sAll{animation:none}
+:root:not(.still) .moving.eat .sHead{animation:sChew .34s ease-in-out 5}
+:root:not(.still) .moving.eat .sBite{animation:sBite 1.7s linear both}
+:root:not(.still) .moving.eat .sCheek{animation:sPuffC .34s ease-in-out 5}
+:root:not(.still) .moving.eat .sCrumb circle{animation:sCrumb .7s .35s ease-in 2 both}}
+@keyframes sToss{0%,100%{transform:none}48%{transform:translate(-6px,-38px) rotate(180deg)}52%{transform:translate(-6px,-38px) rotate(200deg)}}
+@keyframes sFling{0%,100%{transform:none}8%{transform:rotate(-14deg)}18%{transform:rotate(4deg)}26%{transform:none}90%{transform:rotate(5deg)}}
+@keyframes sWatch{0%,100%{transform:none}50%{transform:translate(2px,-3px)}}
+@keyframes sWiggle{0%,100%{transform:none}12%{transform:rotate(-7deg) scale(1.05,.95)}28%{transform:rotate(7deg) scale(.97,1.03)}44%{transform:rotate(-5deg) scale(1.04,.96)}60%{transform:rotate(4deg)}78%{transform:rotate(-2deg)}}
+@keyframes sFloat{0%{opacity:0;transform:translateY(10px) scale(.4)}30%{opacity:1}100%{opacity:0;transform:translateY(-24px) scale(1.1)}}
+@keyframes sChew{50%{transform:translateY(2px) scale(1.01,.97)}}
+@keyframes sPuffC{50%{transform:scale(1.15)}}
+@keyframes sBite{0%,20%{transform:none;opacity:1}21%,45%{transform:scale(.78)}46%,70%{transform:scale(.55)}71%,90%{transform:scale(.3);opacity:1}100%{transform:scale(0);opacity:0}}
+@keyframes sCrumb{0%{opacity:0;transform:none}20%{opacity:1}100%{opacity:0;transform:translate(var(--x),16px)}}` }));
 document.styleSheets[document.styleSheets.length - 1].insertRule(".sGone{opacity:0}");
 const head = (eyes, mouth, extra = "") => `%EARS%
 <path d="M59 22c23 0 36 13 36 30S80 80 59 80 23 69 23 52s13-30 36-30z" fill="${FUR}"/><path d="M59 23q-5 9 0 18 5-9 0-18z" fill="${DEEP}"/><path d="M59 57c10-6 26-3 27 6 0 10-12 17-27 17s-27-7-27-17c1-9 17-12 27-6z" fill="${CREAM}"/>
