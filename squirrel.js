@@ -70,9 +70,9 @@ const DESIGNS = {
     EARS: `<g class="sEarL"><path d="M27 41Q19 16 25 1q3 5 7 4 13 9 18 23z" fill="%D%"/><path d="M31 31q-3-10 0-18 7 5 9 13z" fill="%E%"/></g><g class="sEarR"><path d="M91 41Q99 16 93 1q-3 5-7 4-13 9-18 23z" fill="%D%"/><path d="M87 31q3-10 0-18-7 5-9 13z" fill="%E%"/></g>`,
     TAIL: `<path d="M80 118c14 4 30 2 40-6 10-8 14-18 12-28 6-8 6-18 0-26 4-9 2-19-6-25 0-10-8-18-19-18-12 0-20 9-20 20 0 6 3 11 6 15-4 8-3 16 1 23-2 8-1 15 2 21-2 10-7 18-16 24z" fill="%D%"/><path d="M96 106c14-4 22-15 20-30-1-12-8-20-8-33 0-8 3-14 7-18" fill="none" stroke="%T%" stroke-width="8" stroke-linecap="round"/>` }
 };
-let design = DESIGNS.maple;
+let design = DESIGNS.sunny;
 const paint = svg => svg.replace(/%([A-Z]+)%/g, (m, k) => design[k] ?? (k === "BACK" ? "" : m)).replace(/%([A-Z]+)%/g, (m, k) => design[k] ?? m);
-function useDesign(id) { design = DESIGNS[id] || DESIGNS.maple; }
+function useDesign(id) { design = DESIGNS[id] || DESIGNS.sunny; }
 const acorn = (x, y, k = 1) => `<g transform="translate(${x} ${y}) scale(${k})"><path d="M-9 0c0 9 5 13 9 16 4-3 9-7 9-16z" fill="#e6ac5c"/><path d="M-5 3q0 5 3 8" fill="none" stroke="#f6d398" stroke-width="2" stroke-linecap="round"/><path d="M-11.500 1c0-7 5-10 11.500-10s11.500 3 11.500 10z" fill="#7a4a21"/><path d="M0-8q0-4 3-5" fill="none" stroke="#7a4a21" stroke-width="3" stroke-linecap="round"/></g>`;
 const arm = (from, bend, to) => `<path d="M${from}Q${bend} ${to}" fill="none" stroke="${DEEP}" stroke-width="9.500" stroke-linecap="round"/><circle cx="${to.split(" ")[0]}" cy="${to.split(" ")[1]}" r="5.500" fill="${FUR}"/>`;
 const LEFT = "40 90", RIGHT = "79 90", both = arm(LEFT, "38 102", "50 102") + arm(RIGHT, "81 102", "69 102");

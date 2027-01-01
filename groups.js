@@ -71,7 +71,7 @@ var Groups = (() => {
 
   const start = (g, token, code, v, details) => edit(gs => { const rec = { g, token, code, sent: {}, mark: "" }; take(rec, v); gs.list = [...gs.list.filter(r => r.g !== g), rec]; gs.me = { ...gs.me, ...details }; });
   const create = (kind, name, details) => queue(async () => { const g = hex(16), token = hex(32), code = hex(16); await start(g, token, code, await ask({ op: "create", g, token, code, kind, name, details }), details); return g; });
-  const parse = text => { const m = /join=([0-9a-f]{32})([0-9a-f]{32})(?:\.(pg|flat|family|other))?(?![0-9a-f])/.exec(text || ""); return m && { g: m[1], code: m[2], kind: m[3] || "" }; };
+  const parse = text => { const m = /join=([0-9a-f]{32})([0-9a-f]{32})(?:\.(pg|flat|family|colleagues|other))?(?![0-9a-f])/.exec(text || ""); return m && { g: m[1], code: m[2], kind: m[3] || "" }; };
   const peek = ({ g, code }) => ask({ op: "peek", g, code, token: hex(32) });
   const join = ({ g, code }, details) => queue(async () => { const token = hex(32); await start(g, token, "", await ask({ op: "join", g, code, token, details }), details); return g; });
   const act = (g, body, after) => queue(async () => {

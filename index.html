@@ -685,8 +685,8 @@ dialog.full { border-radius: 0; }
 .cheer b { position: relative; font-size: 1.8rem; font-weight: 850; letter-spacing: -.02em; color: var(--ink); text-shadow: 0 2px 0 var(--card), 0 0 18px var(--card); }
 .greet { margin: 0 0 2px; font-weight: 600; }
 .herocard { position: relative; overflow: hidden; }
-.herocard::before { content: ""; position: absolute; right: -60px; top: -70px; width: 200px; height: 200px; border-radius: 50%; background: radial-gradient(circle, rgb(255 190 140 / .45), transparent 70%); pointer-events: none; }
-:root[data-theme=dark] .herocard::before { background: radial-gradient(circle, rgb(255 140 60 / .16), transparent 70%); }
+.herocard { background: radial-gradient(circle 100px at calc(100% - 40px) 30px, rgb(255 190 140 / .45), transparent), var(--hero); }
+:root[data-theme=dark] .herocard { background: radial-gradient(circle 100px at calc(100% - 40px) 30px, rgb(255 140 60 / .16), transparent), var(--hero); }
 .herocard > * { position: relative; }
 #tabs button svg { transition: transform .2s; }
 @media (prefers-reduced-motion:no-preference) {
@@ -706,6 +706,43 @@ dialog.full { border-radius: 0; }
 @keyframes discPop { 40% { transform: scale(1.1); } }
 @keyframes cheerIn { from { opacity: 0; transform: translateY(30px) scale(.6); } }
 @keyframes cheerOut { to { opacity: 0; transform: translateY(-20px) scale(.9); } }
+/* Version 8: reminder preview before the permission prompt */
+.notepreview { display: grid; gap: 2px; text-align: left; background: color-mix(in srgb, var(--card) 88%, transparent); border-radius: 20px; padding: 12px 14px; margin: 16px 0 6px; box-shadow: var(--lift); backdrop-filter: blur(12px); }
+.nphead { display: flex; align-items: center; gap: 8px; font-size: .8rem; font-weight: 600; color: var(--soft); margin-bottom: 4px; } .nphead img { width: 20px; height: 20px; border-radius: 5px; } .nphead .soft { margin-left: auto; font-size: .8rem; }
+.notepreview b { font-size: 1rem; }
+@media (prefers-reduced-motion:no-preference) { :root:not(.still) .notepreview { animation: dropIn .55s .2s cubic-bezier(.2,.9,.3,1.2) backwards; } }
+@keyframes dropIn { from { opacity: 0; transform: translateY(-28px) scale(.96); } }
+/* Version 8: invite sheet, QR and members */
+.acts { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 10px; margin-top: 16px; }
+.acts .act { display: grid; justify-items: center; gap: 6px; background: var(--card); box-shadow: var(--shadow); border-radius: 18px; padding: 12px 4px; min-height: 84px; color: var(--ink); font-size: .85rem; }
+.acts .act svg { width: 44px; height: 44px; padding: 10px; border-radius: 50%; background: var(--tint); color: var(--link); box-sizing: border-box; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.qrwrap { display: grid; justify-items: center; gap: 8px; text-align: center; }
+.qrcard { width: min(230px, 62vw); border-radius: 16px; overflow: hidden; box-shadow: inset 0 0 0 1px var(--line); } .qrcard svg { display: block; width: 100%; height: auto; }
+.mrow { display: flex; align-items: center; gap: 12px; padding: 10px 14px; min-height: 60px; background: var(--card); }
+.avatar { flex: none; width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; font-weight: 800; color: #fff; background: #e8541e; }
+.avatar[data-hue="1"] { background: #0f7c86; } .avatar[data-hue="2"] { background: #7a5bd6; } .avatar[data-hue="3"] { background: #c0457a; } .avatar[data-hue="4"] { background: #3c8a3e; } .avatar[data-hue="5"] { background: #b7791f; }
+.person { border-radius: var(--rb); box-shadow: var(--shadow); margin-top: 8px; } .person button { margin-left: auto; min-height: 44px; }
+@media (prefers-reduced-motion:no-preference) { :root:not(.still) .qrcard { animation: popIn .45s .15s cubic-bezier(.3,.7,.4,1.4) backwards; } }
+.kinds { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0 14px; } .kinds button { min-height: 44px; border-radius: 999px; padding: 0 18px; } .kinds button[aria-pressed="true"] { background: var(--ink); color: var(--bg); }
+/* Version 8: Saved tab */
+.savedhero .row { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 0; }
+.herotext { display: grid; gap: 2px; } .bignum { font-size: 3.2rem; font-weight: 850; line-height: 1; letter-spacing: -.03em; color: var(--link); font-variant-numeric: tabular-nums; }
+.savedhero .sq { width: 110px; } .savedhero .goal { display: block; margin-top: 12px; height: 8px; }
+.tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 14px; }
+.tile { background: var(--card); border-radius: 18px; box-shadow: var(--shadow); padding: 14px 12px; display: grid; gap: 2px; min-width: 0; }
+.tile b { font-size: 1.6rem; font-weight: 800; font-variant-numeric: tabular-nums; } .tile .soft { font-size: .8rem; line-height: 1.25; }
+.weeks h2 { margin: 0 0 6px; } .wlegend { display: flex; gap: 14px; font-size: .85rem; color: var(--soft); margin-bottom: 10px; }
+.wlegend span { display: inline-flex; align-items: center; gap: 6px; } .sw { width: 10px; height: 10px; border-radius: 3px; display: inline-block; }
+.sw.saved, .wbar.saved { background: var(--link); } .sw.thrown, .wbar.thrown { background: var(--edge); }
+.wplot { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; align-items: end; height: 130px; border-bottom: 1px solid var(--line); padding-top: 18px; }
+.wcol { display: grid; grid-template-rows: 1fr auto; height: 100%; text-align: center; gap: 4px; } .wcol .soft { font-size: .75rem; transform: translateY(22px); }
+.wbars { display: flex; justify-content: center; align-items: flex-end; gap: 2px; height: 100%; }
+.wbar { position: relative; width: 14px; height: max(3px, calc(var(--h) * 100%)); border-radius: 4px 4px 0 0; }
+.wbar[data-n]::after { content: attr(data-n); position: absolute; bottom: 100%; left: 50%; transform: translateX(-50%); font-size: .72rem; font-weight: 700; color: var(--ink); font-style: normal; padding-bottom: 2px; }
+.weeks { padding-bottom: 34px; position: relative; } .weeks > .vh { top: 0; left: 0; }
+.allnums summary { font-size: 1.05rem; margin: 22px 0 4px; }
+@media (prefers-reduced-motion:no-preference) { :root:not(.still) .wbar { animation: grow .6s cubic-bezier(.2,.8,.2,1) backwards; transform-origin: bottom; } }
+@keyframes grow { from { transform: scaleY(0); } }
 .vh { position: absolute !important; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 #search { padding-left: 44px !important; background: var(--tag) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2378868a' stroke-width='2.200' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='6.500'/%3E%3Cpath d='M16 16l4.500 4.500'/%3E%3C/svg%3E") 14px center / 20px no-repeat !important; border-radius: 999px !important; }
 .sortrow select { border-radius: 999px !important; min-height: 44px; }
@@ -761,7 +798,7 @@ deviceDark.addEventListener("change", showLook);
   <script>
 // The join screen is drawn here, before the rest of the page has arrived, and the group is asked for at the same moment.
 const Join = (() => {
-  const KIND = { family: "Family", flat: "Flat", pg: "PG", other: "Group" }, SERVER = "https://reminders.expiry-nudge.workers.dev/v1/group";
+  const KIND = { family: "Family", flat: "Flat", pg: "PG", colleagues: "Colleagues", other: "Group" }, SERVER = "https://reminders.expiry-nudge.workers.dev/v1/group";
   const find = () => { const m = /join=([0-9a-f]{32})([0-9a-f]{32})(?:\.(pg|flat|family|other))?(?![0-9a-f])/.exec(location.hash); return m && { g: m[1], code: m[2], kind: m[3] || "" }; };
   const add = (box, tag, text, cls) => { const e = document.createElement(tag); if (text) e.textContent = text; if (cls) e.className = cls; box.append(e); return e; };
   function peek(inv) {
@@ -981,6 +1018,7 @@ const Join = (() => {
 <script src="store.js"></script>
 <script src="art.js"></script>
 <script src="squirrel.js"></script>
+<script src="qr.js"></script>
 <script>
 "use strict";
 for (const b of document.querySelectorAll("#look [data-set]")) b.onclick = () => setLook({ theme: b.dataset.set });
@@ -1095,7 +1133,7 @@ function el(tag, cls, text) {
 const nameOf = item => item.name || "New item";
 const btn = (text, action, cls = "") => { const b = el("button", cls, text); b.type = "button"; b.onclick = action; return b; };
 const put = (e, ...kids) => { e.append(...kids.filter(Boolean)); return e; };
-const ICONS = { Scan: '<path d="M4 8V4h4M16 4h4v4M20 16v4h-4M8 20H4v-4M7.500 9v6M10.500 9v6M13.500 9v6M16.500 9v6"/>', Photo: '<path d="M4 8h3.500L9 5.500h6L16.500 8H20v11H4z"/><circle cx="12" cy="13" r="3.500"/>',
+const ICONS = { Chat: '<path d="M4 12a8 7 0 1 1 3.500 5.800L4 19l1-3.300A6.800 6.800 0 0 1 4 12z"/><path d="M9 11.500h6M9 14h4"/>', Calendar: '<rect x="4" y="5.500" width="16" height="15" rx="2.500"/><path d="M4 10h16M8.500 3.500v4M15.500 3.500v4M8 14h3"/>', Scan: '<path d="M4 8V4h4M16 4h4v4M20 16v4h-4M8 20H4v-4M7.500 9v6M10.500 9v6M13.500 9v6M16.500 9v6"/>', Photo: '<path d="M4 8h3.500L9 5.500h6L16.500 8H20v11H4z"/><circle cx="12" cy="13" r="3.500"/>',
   Type: '<path d="M4 20l1-4L16 5l3 3L8 19zM14 7l3 3"/>', Speak: '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.500 11.500a6.500 6.500 0 0 0 13 0M12 18v3"/>', Reminder: '<path d="M6 16V11a6 6 0 0 1 12 0v5l1.500 2h-15zM10 20.500h4"/>',
   Person: '<circle cx="12" cy="8" r="4"/><path d="M4.5 20.5c.5-4.5 3.500-7 7.500-7s7 2.500 7.500 7"/>',
   Bell: '<path d="M6 16V11a6 6 0 0 1 12 0v5l1.500 2h-15zM10 20.500h4"/>',
@@ -1218,6 +1256,7 @@ function itemPage(id) {
     out.push(acts);
     const menu = el("div", "menu"), entry = (name, text, side, action) => { const b = btn("", action); b.append(icon(name), text); if (side) b.append(el("span", "", side)); menu.append(b); };
     entry("Reminder", "Reminders", !item.reminders ? "My usual" : !item.reminders.length ? "None" : item.reminders.length > 1 ? `${item.reminders.length} set` : sayReminder(item.reminders[0]), () => openReminders(item.id));
+    if (item.date && n >= 0) { entry("Chat", "Share on WhatsApp", "", () => shareReminder(item)); entry("Calendar", "Add to calendar", "", () => calendarFile(item)); }
     entry("Move", "Move to another board", boardName(boardOf(item)), () => openMove(item.id));
     if (groups.length || item.group) entry("People", "Who is it for?", groupOf(item) ? `${groupOf(item).name}, ${item.shared ? "shared" : "mine"}` : "For me", () => openWhere(item.id));
     entry("Edit", "Change date or name", "", () => openEditor(item));
@@ -1241,6 +1280,25 @@ function itemPage(id) {
   const shown = proof(item);
   if (shown.length) { const d = el("details"); d.open = !item.checked && !item.gone; d.append(el("summary", "", "See where I looked"), ...shown); out.push(d); }
   return out;
+}
+
+// ---- Version 8 (PRD 9.3): free channels. WhatsApp by hand, and calendar events that match the reminders. Secret items never reach here. ----
+function shareReminder(item) {
+  if (!item || item.secret || !items.includes(item)) return;
+  const n = daysLeft(item.date), text = `Reminder from NoExpiro: ${nameOf(item)} expires on ${show(item.date)} (${when(n).toLowerCase()}). Let's use it in time! ${LIVE_LINK}`;
+  window.open("https://wa.me/?text=" + encodeURIComponent(text), "_blank", "noopener");
+}
+function calendarFile(item) {
+  if (!item || item.secret || !items.includes(item)) return;
+  const esc = t => String(t).replace(/\\/g, "\\\\").replace(/[;,]/g, m => "\\" + m).replace(/\n/g, "\\n"), utc = t => new Date(t).toISOString().replace(/[-:]/g, "").replace(/\.\d+/, "");
+  const name = nameOf(item), end = lastDayOf(item.date), d0 = end.replace(/-/g, ""), d1 = new Date(Date.parse(end) + 864e5).toISOString().slice(0, 10).replace(/-/g, ""), now = utc(Date.now());
+  const times = Remind.schedule(item.reminders || settings.reminders, item.date).slice(0, 60), ev = [];
+  const one = (uid, start, stop, title, allDay) => ev.push("BEGIN:VEVENT", `UID:${uid}@noexpiro`, `DTSTAMP:${now}`, allDay ? `DTSTART;VALUE=DATE:${start}` : `DTSTART:${start}`, allDay ? `DTEND;VALUE=DATE:${stop}` : `DTEND:${stop}`, `SUMMARY:${esc(title)}`, `DESCRIPTION:${esc("From NoExpiro. " + LIVE_LINK)}`, ...(allDay ? [] : ["BEGIN:VALARM", "ACTION:DISPLAY", `DESCRIPTION:${esc(title)}`, "TRIGGER:PT0M", "END:VALARM"]), "END:VEVENT");
+  one(`${item.id}-end`, d0, d1, `${name} expires today`, true);
+  times.forEach((t, k) => one(`${item.id}-${k}`, utc(t), utc(t + 15 * 60000), `Use ${name} soon (expires ${show(item.date)})`, false));
+  const ics = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//NoExpiro//Reminders//EN", "CALSCALE:GREGORIAN", ...ev, "END:VCALENDAR"].join("\r\n");
+  const a = el("a"), url = URL.createObjectURL(new Blob([ics], { type: "text/calendar" })); a.href = url; a.download = `noexpiro-${plain(name).replace(/ /g, "-") || "item"}.ics`; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 30000);
+  toast(times.length ? `Calendar file ready: ${plural(times.length, "reminder")} and the expiry day.` : "Calendar file ready with the expiry day.", null, "save");
 }
 
 // ---- Search, filter and sort ----
@@ -1708,7 +1766,7 @@ const sendTest = () => noteWork(async () => { noteLast = null; await Remind.sync
 
 // ---- Groups ----
 let groups = [], groupMe = {}, groupsWere = "[]", mineOnly = false, invited = null;
-const KIND = { family: "Family", flat: "Flat", pg: "PG", other: "Group" };
+const KIND = { family: "Family", flat: "Flat", pg: "PG", colleagues: "Colleagues", other: "Group" };
 const groupOf = item => item.group && groups.find(g => g.g === item.group);
 const GROUP_WHY = {
   offline: "I couldn't reach the group. Check your internet, then try again.", busy: WHY.busy, "bad-link": "This invite link doesn't work any more. Ask for a new one.", full: "This group is full.",
@@ -1752,7 +1810,7 @@ const openGroup = id => { openPage(() => {
   const rows = el("div"); rows.append(...list.map(i => groupRow(g, i))); if (!list.length) rows.append(el("p", "pad", "Nothing here yet. Add an item below."));
   out.push(seg, rows, el("h2", "", "Add an item here"), put(el("div", "stack"), iconBtn("Scan", "Scan", openScanner, "main")), ways(), el("h2", "", "People"));
   for (const p of g.people) {
-    const d = el("div", "person"); d.append(el("span", "", label(p, g) + (p.id === g.me ? " (you)" : "") + (p.id === g.creator ? ", runs this group" : "")));
+    const d = member(p, g); d.classList.add("person");
     if (boss && p.id !== g.me) { const b = btn("Remove", () => openSure(`Remove ${p.name}?`, `${p.name} won't see this group any more, and their items leave it.`, "Remove", () => Groups.removePerson(id, p.id), `${p.name} was removed. Reset the invite link too, so the old one can't be used again.`)); b.setAttribute("aria-label", "Remove " + label(p, g)); d.append(b); }
     out.push(d);
   }
@@ -1782,13 +1840,13 @@ function detailBoxes(kind, now) {
 function openGroups() {
   openPage(() => {
     const list = el("div", "menu"); for (const g of groups) { const b = btn("", () => openGroup(g.g)); b.append(icon("People"), g.name, el("span", "", plural(g.people.length, "person").replace("persons", "people"))); list.append(b); }
-    return [el("h1", "", "Groups"), el("p", "soft", "Share items with your family, flat or PG. You can be in several."), groups.length && list, put(el("div", "stack pad"), btn("Start a group", openNewGroup, groups.length ? "" : "main"), btn("Join with a link", openPaste))].filter(Boolean);
+    return [el("h1", "", "Groups"), el("p", "soft", "Share items with your family, flat, PG or colleagues. You can be in several."), groups.length && list, put(el("div", "stack pad"), btn("Start a group", openNewGroup, groups.length ? "" : "main"), btn("Join with a link", openPaste))].filter(Boolean);
   });
 }
 function openNewGroup() {
-  let kind = { PG: "pg", Flatmates: "flat", Family: "family" }[settings.who] || "family", name = "", form;
+  let kind = { PG: "pg", Flatmates: "flat", Family: "family", Colleagues: "colleagues" }[settings.who] || "family", name = "", form;
   openPage(() => {
-    const kinds = el("div", "two pad"), rest = el("div"), f = el("div", "field pad"), l = el("label", "", "Group name"), i = el("input"), go = btn("Start the group", async () => {
+    const kinds = el("div", "chips kinds"), rest = el("div"), f = el("div", "field pad"), l = el("label", "", "Group name"), i = el("input"), go = btn("Start the group", async () => {
       const d = form.read(); if (!d) return; const n = i.value.trim(); if (!n) { form.error.textContent = "Type a name for the group."; i.focus(); return; }
       go.disabled = true; try { const g = await Groups.create(kind, n, d); await loadGroups(); swapPage(() => openInvite(g)); syncReminders(); } catch (e) { form.error.textContent = groupWhy(e); go.disabled = false; }
     }, "main");
@@ -1797,8 +1855,8 @@ function openNewGroup() {
       for (const b of kinds.children) b.setAttribute("aria-pressed", b.dataset.kind === kind);
       if (!name) i.value = kind === "other" ? "" : KIND[kind]; const was = form && form.box; form = detailBoxes(kind, groupMe); rest.replaceChildren(form.box, goesOnline(kind));
     };
-    for (const [k, t] of [["family", "Family"], ["flat", "Flat"], ["pg", "PG"], ["other", "Another name"]]) { const b = btn(t, () => { kind = k; draw(); if (k === "other" && !name) i.focus(); }); b.dataset.kind = k; kinds.append(b); }
-    draw(); return [el("h1", "", "Start a group"), kinds, f, rest, put(el("div", "stack pad"), go)];
+    for (const [k, t] of [["family", "Family"], ["flat", "Flat"], ["pg", "PG"], ["colleagues", "Colleagues"], ["other", "Other"]]) { const b = btn(t, () => { kind = k; draw(); if (k === "other" && !name) i.focus(); }); b.dataset.kind = k; kinds.append(b); }
+    draw(); return [el("h1", "", "Start a group"), el("h2", "", "What's this group for?"), kinds, f, el("p", "soft", "For example Home, Flat 3B or Team pantry."), rest, put(el("div", "stack pad"), go)];
   }, { still: true });
 }
 // Replaces the page that is open, so Back doesn't return to a finished form.
@@ -1808,11 +1866,23 @@ function openInvite(id) {
   openPage(() => {
     const g = groups.find(x => x.g === id); if (!g) return null;
     if (!g.code) return [el("h1", "", "Invite someone"), el("p", "pad", "You run this group now. Make a new invite link to add people."), resetBtn(id, "main")];
-    const link = inviteLink(g), box = el("input"), said = el("p", "soft pad"); said.setAttribute("role", "status"); box.type = "text"; box.readOnly = true; box.value = link; box.setAttribute("aria-label", "Invite link"); box.onfocus = () => box.select();
-    const copy = async () => { try { await navigator.clipboard.writeText(link); said.textContent = "Copied. Paste it in a message."; } catch (e) { box.focus(); said.textContent = "Press and hold the link to copy it."; } };
-    return [el("h1", "", "Invite to " + g.name), talk("", "Send this link to the people you want here."), box, put(el("div", "stack pad"), navigator.share && btn("Send the link", () => navigator.share({ title: "NoExpiro", text: `Join ${g.name} on NoExpiro`, url: link }).catch(() => {}), "main"), btn("Copy the link", copy, navigator.share ? "" : "main")), said,
-      el("p", "warn", "Anyone with this link can join and see the group. If it reaches the wrong person, make a new one."), resetBtn(id)];
+    // Version 8 (PRD 10): one sheet with Share, WhatsApp, Copy link and a QR code for someone next to you.
+    const link = inviteLink(g), said = el("p", "soft pad"), msg = `Join ${g.name} on NoExpiro, so we get reminders before our things expire: ${link}`; said.setAttribute("role", "status");
+    const copy = async () => { try { await navigator.clipboard.writeText(link); said.textContent = "Link copied. Paste it in a message."; buzz("light"); } catch (e) { said.textContent = "Couldn't copy. Use Share or WhatsApp instead."; } };
+    const act = (name, text, go) => { const b = btn("", go, "act"); b.append(icon(name), el("span", "", text)); return b; };
+    const acts = put(el("div", "acts"), navigator.share ? act("People", "Share", () => navigator.share({ title: "NoExpiro", text: msg }).catch(() => {})) : null, act("Chat", "WhatsApp", () => window.open("https://wa.me/?text=" + encodeURIComponent(msg), "_blank", "noopener")), act("Edit", "Copy link", copy));
+    const qr = el("div", "qrcard"); try { qr.innerHTML = QR.svg(link); } catch (e) { qr.hidden = true; }
+    const who = el("div", "group members"); for (const p of g.people) who.append(member(p, g));
+    return [el("h1", "", "Invite to " + g.name), talk("", "Send the link, or let someone next to you scan the code."), acts, said, put(el("div", "panel qrwrap"), qr, el("p", "soft", "Ask them to point their phone camera here.")),
+      el("h2", "", "In this group"), who, el("p", "warn", "Anyone with this link can join and see the group. If it reaches the wrong person, make a new one."), resetBtn(id)];
   });
+}
+// A member with a round picture made from their initial, and their role.
+function member(p, g) {
+  const r = el("div", "mrow"), name = label(p, g), pic = el("span", "avatar", (p.name || "?").trim()[0].toUpperCase()), hue = [...(p.id || p.name || "")].reduce((a, c) => a + c.charCodeAt(0), 0) % 6;
+  pic.dataset.hue = hue; pic.setAttribute("aria-hidden", "true");
+  r.append(pic, put(el("span", "lwords"), el("b", "", name + (p.id === g.me ? " (you)" : "")), el("span", "soft", p.id === g.creator ? "Runs this group" : "Member")));
+  return r;
 }
 const resetBtn = (id, cls = "") => put(el("div", "stack pad"), btn("Make a new link", () => openSure("Make a new link?", "The old link stops working. People already in the group stay.", "Make a new link", () => Groups.reset(id), "New link ready"), cls));
 function openRename(id) {
@@ -2265,7 +2335,7 @@ function openRemTime() {
     }, "main"), btn("Cancel", goBack))], { still: true });
 }
 $("setReminders").onclick = openRemTime;
-const WHO = ["PG", "Flatmates", "Family", "Just me"];
+const WHO = ["Family", "Flatmates", "PG", "Colleagues", "Just me"];
 async function setWho(who) { try { accept(await call("/api/settings", { who })); return true; } catch (e) { problem(e.message); return false; } }
 $("setWho").onclick = () => openPage(() => [el("h1", "", "Who is this for?"), put(el("div", "two pad"), ...WHO.map(w => { const b = btn(w, async () => { if (await setWho(w)) goBack(); }); b.setAttribute("aria-pressed", w === settings.who); if (w === settings.who) b.classList.add("main"); return b; }))]);
 
@@ -2427,15 +2497,39 @@ function savedTip(t) {
   return "Nice work. Keep putting new things in as soon as you buy them.";
 }
 function renderSaved() {
-  const c = counts(), t = savedStats(), box = $("savedBody"), said = JSON.stringify([c, t]); if (said === savedSaid) return; savedSaid = said;
+  const c = counts(), t = savedStats(), box = $("savedBody"), said = JSON.stringify([c, t, weeksOf()]); if (said === savedSaid) return; savedSaid = said;
   const table = (title, total, rows) => { const p = el("div", "panel"), d = el("dl", "counts"); d.append(el("dt", "total", title), el("dd", "total", total)); for (const [t, n] of rows) d.append(el("dt", "", t), el("dd", "", n)); p.append(d); return p; };
-  box.replaceChildren(talk("", `${plural(c.saved, "item")} saved in time.${c.saved ? " Lovely!" : ""}`), el("p", "soft pad", "Items used on or before their expiry date count as saved."),
-    ...(t.done ? [table("Your numbers", "", [["Saved in time, of all finished", `${t.saved} of ${t.done} (${Math.round(100 * t.saved / t.done)}%)`], ["Saved this month", t.month], ...(t.ahead !== null ? [["Used before expiry, on average", t.ahead === 0 ? "on the last day" : plural(t.ahead, "day") + " early"]] : [])])] : []),
-    put(el("div", "panel tipbox"), el("b", "", "Tip"), el("p", "", savedTip(t))),
-    table("Used", c.used, [["Saved in time", c.saved], ["Not counted", c.usedNone], ...(c.notHelped ? [["I didn't help (older answers)", c.notHelped]] : [])]),
-    table("Thrown away", c.thrown, [["Expired", c.expired], ["Went bad early", c.early], ["Other", c.other]]),
-    table("Not answered", c.thrownNone, [["Thrown away", c.thrownNone]]),
+  // Version 8: one hero number, three tiles, a 4-week picture, one tip; the full tables fold away.
+  const hero = el("div", "herocard savedhero"), sq = el("span", "sq"), pct = t.done ? Math.round(100 * t.saved / t.done) : 0, bar = el("span", "goal"), fill = el("i");
+  squirrel(sq, c.saved ? "yes" : "", c.saved ? 2600 : 0); fill.style.setProperty("--f", pct / 100); bar.append(fill); bar.setAttribute("aria-hidden", "true");
+  const big = el("b", "bignum"); countTo(big, c.saved);
+  hero.append(put(el("div", "row"), put(el("div", "herotext"), el("span", "soft", "Saved in time"), big, el("span", "soft", t.done ? `${t.saved} of ${t.done} finished items (${pct}%)` : "Items used on or before their date count here.")), sq), t.done ? bar : null);
+  const tile = (n, label) => put(el("div", "tile"), el("b", "", String(n)), el("span", "soft", label));
+  const tiles = put(el("div", "tiles"), tile(t.month, "saved this month"), tile(t.ahead === null ? "–" : t.ahead, t.ahead === 1 ? "day early, average" : "days early, average"), tile(c.thrown, "thrown away"));
+  box.replaceChildren(hero, tiles, weekChart(), put(el("div", "panel tipbox"), el("b", "", "Tip"), el("p", "", savedTip(t))),
+    put(el("details", "allnums"), el("summary", "", "All numbers"),
+      table("Used", c.used, [["Saved in time", c.saved], ["Not counted", c.usedNone], ...(c.notHelped ? [["I didn't help (older answers)", c.notHelped]] : [])]),
+      table("Thrown away", c.thrown, [["Expired", c.expired], ["Went bad early", c.early], ["Other", c.other]]),
+      table("Not answered", c.thrownNone, [["Thrown away", c.thrownNone]])),
     el("p", "soft pad", `Your answers stay on this ${DEVICE}.`));
+}
+// Saved and thrown away in each of the last 4 weeks (weeks start on Monday), from real items only.
+function weeksOf() {
+  const now = new Date(), mon = new Date(now.getFullYear(), now.getMonth(), now.getDate() - (now.getDay() + 6) % 7), w = [3, 2, 1, 0].map(k => ({ from: +mon - k * 7 * 864e5, saved: 0, thrown: 0 }));
+  for (const i of items) { if (i.sample || !i.goneAt) continue; const at = Date.parse(i.goneAt), b = w.find(x => at >= x.from && at < x.from + 7 * 864e5); if (!b) continue; if (i.gone === "used" && i.answer === "yes") b.saved++; else if (i.gone === "thrown") b.thrown++; }
+  return w;
+}
+function weekChart() {
+  const w = weeksOf(), max = Math.max(1, ...w.flatMap(x => [x.saved, x.thrown])), names = ["3 weeks ago", "2 weeks ago", "Last week", "This week"];
+  const p = el("div", "panel weeks"), plot = el("div", "wplot"), legend = el("div", "wlegend"), tbl = el("table"), hid = el("div", "vh"); hid.append(tbl);
+  legend.append(put(el("span"), el("i", "sw saved"), "Saved in time"), put(el("span"), el("i", "sw thrown"), "Thrown away"));
+  w.forEach((x, k) => {
+    const col = el("div", "wcol"), bars = el("div", "wbars");
+    for (const kind of ["saved", "thrown"]) { const b = el("i", "wbar " + kind), n = x[kind]; b.style.setProperty("--h", n / max); b.title = `${names[k]}: ${n} ${kind === "saved" ? "saved in time" : "thrown away"}`; if (n) b.dataset.n = n; bars.append(b); }
+    col.append(bars, el("span", "soft", names[k].replace(" weeks ago", " wks ago"))); plot.append(col);
+  });
+  tbl.innerHTML = "<caption>Last 4 weeks</caption><tr><th>Week</th><th>Saved in time</th><th>Thrown away</th></tr>" + w.map((x, k) => `<tr><td>${names[k]}</td><td>${x.saved}</td><td>${x.thrown}</td></tr>`).join("");
+  p.append(el("h2", "", "Last 4 weeks"), legend, plot, hid); p.setAttribute("aria-label", "Saved and thrown away in the last 4 weeks"); return p;
 }
 
 // ---- First visit: asleep, awake, first packet, days left, who, where things live ----
@@ -2627,7 +2721,12 @@ function askTest() {
     if (why) { step(5, "notfound", "Let's fix it", why, [], put(el("div", "stack"), btn("Try Again", askTest, "main"), btn("Not now", askWho))); return; }
     const a = getAsk(); step(5, "save", "It's on its way", `Your test reminder comes at about ${say(a ? a.at : Date.now() + 120000)}.` + (Store.PREVIEW ? " This is a preview, so nothing is really sent." : ""), [], btn("Let's Continue", askWho, "main"));
   }, "main"), note = el("p", "soft", `Your ${DEVICE} will ask if I may send notifications.`);
-  step(5, "wave", "Want to see how a reminder looks?", "I'll send a test in about 2 minutes. It's not added to your list.", [note], put(el("div", "stack"), go, btn("Not now", askWho)));
+  // Version 8 (PRD 9.4): show what a reminder looks like before the phone asks for permission.
+  const first = items.filter(i => !i.sample && !i.gone && i.date).sort((x, y) => (x.addedAt || "").localeCompare(y.addedAt || "")).at(-1), n = first ? daysLeft(first.date) : 2;
+  const pv = el("div", "notepreview"), ic = el("img"); ic.src = "icon-192.png"; ic.alt = "";
+  pv.append(put(el("div", "nphead"), ic, el("span", "", "NoExpiro"), el("span", "soft", "now")), el("b", "", first ? `${nameOf(first)} ${n < 0 ? "has expired" : n === 0 ? "expires today" : "expires in " + plural(n, "day")}` : "Curd expires in 2 days"), el("span", "", "Use it soon? Tap to see it."));
+  pv.setAttribute("aria-label", "Example of a reminder");
+  step(5, "wave", "Want to see how a reminder looks?", "I'll send a test in about 2 minutes. It's not added to your list.", [pv, note], put(el("div", "stack"), go, btn("Not now", askWho)));
 }
 const askWho = () => step(0, "", "Who is this for?", "You can change this in Settings.", [put(el("div", "two pad"), ...WHO.map(w => btn(w, async () => { if (await setWho(w)) keepClose(); })))], null);
 function keepClose() {
@@ -3673,7 +3772,7 @@ for (const id of ["pick", "snap"]) $(id).onchange = () => { const f = [...$(id).
 document.addEventListener("visibilitychange", () => { if (document.hidden) stopScan(); else if ($("scanner").open && !scan) startCamera(); });
 
 // ---- Settings and new versions ----
-const APP_VERSION = "8, preview 2";
+const APP_VERSION = "8, preview 3";
 $("voiceLine").textContent = `When you speak, ${IPHONE ? "Apple" : "Google"} turns your voice into words.`; $("voiceLine").hidden = !CAN_SPEAK;
 $("lastReport").onclick = () => openReport(true);
 $("startPreview").onclick = async () => { try { sessionStorage.removeItem("awake"); } catch (e) {} await Store.wipeTest(); location.href = location.pathname + "?preview=1"; };
