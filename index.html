@@ -783,10 +783,12 @@ button { transition: transform .08s ease-out, background .15s; }
 :root[data-theme=dark] .preset[aria-pressed=true]::after { background-color: var(--main); filter: invert(0); }
 .preset small + * { display: none; }
 .yourway { margin: 12px 0 6px; color: var(--soft); font-size: .85rem; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; }
+/* In the guided first item, the reminder step is just the quick picks (the full choice stays for every later item). */
+#confirm.tour #cRem:has(.presets) .remchoice > :not(.presets):not(.remsay) { display: none; }
 /* Guided steps: everything else steps back, the one thing to do glows, and a beacon shows where to tap. */
 #confirm.tour .dim { opacity: .22; filter: saturate(.5) blur(.6px); transition: opacity .3s, filter .3s; }
-#confirm.tour .lit { position: relative; z-index: 1; outline: 0; border-radius: 16px; background: var(--card); box-shadow: 0 0 0 10px var(--card), 0 0 0 12px var(--accent), 0 0 0 18px color-mix(in srgb, var(--accent) 22%, transparent), 0 24px 44px -18px rgb(16 27 51 / .45); transition: box-shadow .3s; }
-#confirm.tour .lit::after { content: ""; position: absolute; top: -14px; right: -14px; width: 14px; height: 14px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 0 color-mix(in srgb, var(--accent) 60%, transparent); pointer-events: none; }
+#confirm.tour .lit { position: relative; z-index: 1; outline: 0; border-radius: 16px; background: var(--card); box-shadow: 0 0 0 6px var(--card), 0 0 0 8px var(--accent), 0 0 0 13px color-mix(in srgb, var(--accent) 22%, transparent), 0 20px 40px -18px rgb(16 27 51 / .45); transition: box-shadow .3s; }
+#confirm.tour .lit::after { content: ""; position: absolute; top: -7px; right: 12px; width: 14px; height: 14px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 0 color-mix(in srgb, var(--accent) 60%, transparent); pointer-events: none; }
 @media (prefers-reduced-motion:no-preference) {
   :root:not(.still) #confirm.tour .lit { animation: litIn .45s cubic-bezier(.2,.9,.3,1.2); }
   :root:not(.still) #confirm.tour .lit::after { animation: beacon 1.6s ease-out infinite; }
