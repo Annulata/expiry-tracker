@@ -142,6 +142,7 @@ const Store = (() => {
   const SETTINGS = { who: v => ["", "PG", "Flatmates", "Family", "Colleagues", "Just me"].includes(v), first: v => typeof v === "boolean", name: v => typeof v === "string" && v.length <= 40,
     picture: v => v === "" || typeof v === "string" && v.length < 90000 && /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(v), animal: v => typeof v === "string" && /^[a-z]{0,12}$/.test(v), reminders: goodReminders,
     // Version 8.1: each person's usual reminder for a board, e.g. { grocery: { mode: "repeat", n: 1, u: "w" } }. New items on that board start with it.
+    weekly: v => typeof v === "boolean",
     boardRem: v => !!v && typeof v === "object" && !Array.isArray(v) && Object.keys(v).length <= 60 && Object.entries(v).every(([k, c]) => /^[a-z0-9-]{1,40}$/.test(k) && c && ["repeat", "once"].includes(c.mode) && Number.isInteger(c.n) && c.n >= 1 && c.n <= 999 && ["h", "d", "w", "m", "y"].includes(c.u) && Object.keys(c).length === 3) };
   const settings = values => edit(state => { for (const [k, v] of Object.entries(values)) { if (!SETTINGS[k] || !SETTINGS[k](v)) throw new Error("That setting could not be saved."); state.settings[k] = v; } });
   // Deleting a board never deletes items: they move to Unsorted. Undo sends back "restore" with the same board, items and cover.

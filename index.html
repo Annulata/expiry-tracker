@@ -774,6 +774,10 @@ button { transition: transform .08s ease-out, background .15s; }
 .ways .ic svg, .acts .act svg { background: var(--accent-soft); color: var(--link); }
 .stage .disc { background: radial-gradient(circle at 50% 38%, #fff6dc 0%, #ffe3a3 55%, #f9cf76 100%); box-shadow: 0 30px 60px -30px rgb(201 138 30 / .55); }
 :root[data-theme=dark] .stage .disc { background: radial-gradient(circle at 50% 38%, #2b3a60 0%, #1d2742 70%); box-shadow: 0 30px 60px -30px rgb(0 0 0 / .8); }
+/* Notification rows */
+.setrow { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 0; border-top: 1px solid var(--line); }
+.setrow label { font-weight: 600; } .setrow .lwords { display: grid; gap: 2px; min-width: 0; }
+.sethead { margin: 18px 0 4px; font-size: .8rem; font-weight: 700; color: var(--soft); text-transform: uppercase; letter-spacing: .06em; }
 /* Reminder presets */
 .presets { display: grid; gap: 8px; margin: 4px 0 6px; }
 .preset { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 52px; padding: 10px 16px; border-radius: 16px; background: var(--card); color: var(--ink); text-align: left; font-weight: 600; box-shadow: inset 0 0 0 1.5px var(--line) !important; }
@@ -921,7 +925,7 @@ const Join = (() => {
     <div class="panel"><h2>Look</h2>
       <div id="look" role="group" aria-label="Look"><div class="pair"><button data-set="light">Light</button><button data-set="dark">Dark</button></div><button id="warm" aria-label="Warm colours">Warm off</button></div><button id="setThemes" style="margin-top:8px;width:100%">Backgrounds</button><button id="lessMove" style="margin-top:8px;width:100%" aria-pressed="false">Less movement: off</button><button id="haptics" style="margin-top:8px;width:100%" aria-pressed="true">Haptics: on</button><p class="soft" id="hapticsNote" hidden>This phone doesn't let apps vibrate, so you'll see Squirro's reactions without vibration.</p></div>
     <div class="panel"><h2>Reminders</h2><p id="remText"></p><div class="stack"><button id="setReminders">Change time</button><button id="setUsual">Usual reminder for each board</button></div></div>
-    <div class="panel"><h2>Notifications</h2><div class="note" data-test></div></div>
+    <div class="panel"><h2>Notifications</h2><div class="note" data-test></div><div id="noteMore"></div></div>
     <div class="panel"><h2>Groups</h2><p id="groupText"></p><button id="openGroups">See groups</button></div>
     <div class="panel"><h2>Who is this for?</h2><p id="whoText"></p><button id="setWho">Change</button></div>
     <div class="panel"><h2>Share and feedback</h2><div class="stack"><button id="setShare">Share with Family &amp; Friends</button><button id="setFeedback">Send Feedback</button></div></div>
@@ -1842,6 +1846,20 @@ function renderSections() {
   const me = btn("For me", () => {}); me.setAttribute("aria-pressed", "true");
   s.replaceChildren(me, ...groups.map(g => btn(g.name, () => openGroup(g.g))), btn("+ Group", openGroups));
   $("groupText").textContent = Store.PREVIEW ? "Not available in the preview." : groups.length ? groups.map(g => g.name).join(", ") : "Share items with your family, flat or PG."; $("openGroups").hidden = Store.PREVIEW;
+  drawNoteMore();
+}
+// Version 8.1 (PRD 9.4): notifications grouped by purpose. Item reminders above; here the weekly summary, group reminders, and what comes later.
+const switchRow = (id, label, sub, on, flip) => { const sw = btn("", flip, "switch"), r = el("div", "setrow"), l = el("label", "", label); sw.setAttribute("role", "switch"); sw.setAttribute("aria-checked", !!on); sw.id = id; sw.append(el("i", "knob")); l.htmlFor = id; r.append(put(el("span", "lwords"), l, sub ? el("span", "soft", sub) : ""), sw); return r; };
+async function setMute(g, on) {
+  try { await Groups.mute(g.g, on); await loadGroups(); syncReminders(); buzz("light"); toast(on ? `${g.name} is muted. You still get reminders for your own items.` : `${g.name} reminders are back on.`); } catch (e) { problem(groupWhy(e)); }
+}
+function drawNoteMore() {
+  const box = $("noteMore"); if (!box) return;
+  const weekly = switchRow("weeklySw", "Weekly summary", "Sundays at 6 PM: what expires in the week ahead.", settings.weekly, async () => { try { accept(await call("/api/settings", { weekly: !settings.weekly })); buzz("light"); toast(settings.weekly ? "Weekly summary on. See you Sunday evening." : "Weekly summary off."); } catch (e) { problem(e.message); } });
+  const rows = [el("h3", "sethead", "Summary"), weekly];
+  if (groups.length && !Store.PREVIEW) { rows.push(el("h3", "sethead", "Group reminders")); for (const g of groups) rows.push(switchRow("mute-" + g.g, g.name, g.mute ? "Muted: only your own items remind you." : "Reminders for items shared here.", !g.mute, () => setMute(g, !g.mute))); }
+  rows.push(el("p", "soft later", "Email, WhatsApp and SMS reminders are coming later. For now you can share one reminder on WhatsApp, or add it to your calendar, from the item."));
+  box.replaceChildren(...rows);
 }
 const isMine = (g, i) => i.o === g.me;
 function groupRow(g, i) {
@@ -1866,6 +1884,7 @@ const openGroup = id => { openPage(() => {
   }
   const menu = el("div", "menu"), entry = (name, text, action) => { const b = btn("", action); b.append(icon(name), text); menu.append(b); };
   if (boss) { entry("People", "Invite someone", () => openInvite(id)); entry("Edit", "Rename group", () => openRename(id)); }
+  entry("Bell", g.mute ? "Unmute this group" : "Mute this group", () => setMute(g, !g.mute));
   entry("Edit", "Change my details", () => openDetails(id)); entry("Delete", "Leave group", () => openSure(`Leave ${g.name}?`, `Your name, details and items are deleted from this group. Your own items stay on this ${DEVICE}, under "For me".${g.people.length === 1 ? " You're the last one, so the group is deleted." : boss ? " Someone else will run the group." : ""}`, "Leave group", () => Groups.leave(id), "You left " + g.name, 2));
   out.push(menu, el("p", "soft pad", "Mine reminds only its owner. Shared reminds everyone here. Only the owner can change an item.")); return out;
 }, { group: id }); syncGroups(); };
@@ -3867,7 +3886,7 @@ for (const id of ["pick", "snap"]) $(id).onchange = () => { const f = [...$(id).
 document.addEventListener("visibilitychange", () => { if (document.hidden) stopScan(); else if ($("scanner").open && !scan) startCamera(); });
 
 // ---- Settings and new versions ----
-const APP_VERSION = "8.1";
+const APP_VERSION = "8.2";
 $("voiceLine").textContent = `When you speak, ${IPHONE ? "Apple" : "Google"} turns your voice into words.`; $("voiceLine").hidden = !CAN_SPEAK;
 $("lastReport").onclick = () => openReport(true);
 $("startPreview").onclick = async () => { try { sessionStorage.removeItem("awake"); } catch (e) {} await Store.wipeTest(); location.href = location.pathname + "?preview=1"; };

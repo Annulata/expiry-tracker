@@ -40,7 +40,7 @@ var Groups = (() => {
     for (const i of state.items) if (i.group === rec.g && !i.gone && !i.sample && i.checked && i.date) out[i.id] = { id: i.id, n: i.estimated ? (i.name || "New item").slice(0, 62) + " (estimated date)" : (i.name || "New item").slice(0, 80), d: i.date, s: !!i.shared, r: i.shared ? Remind.forGroup(i.reminders || usual, i.date) : [] };
     return out;
   }
-  const take = (rec, v) => { for (const k of ["rev", "name", "kind", "me", "creator", "people", "items"]) if (v[k] !== undefined) rec[k] = v[k]; rec.error = ""; };
+  const take = (rec, v) => { for (const k of ["rev", "name", "kind", "me", "creator", "people", "items", "mute"]) if (v[k] !== undefined) rec[k] = v[k]; rec.error = ""; };
   // When someone is no longer in a group, their own items stay on the phone, under "For me".
   const drop = (g, tell) => edit((gs, state) => {
     const rec = gs.list.find(r => r.g === g); if (!rec) return; gs.list = gs.list.filter(r => r !== rec); if (tell) gs.gone.push(rec.name);
@@ -82,11 +82,13 @@ var Groups = (() => {
   const removePerson = (g, person) => act(g, { op: "remove", person });
   const reset = g => { const code = hex(16); return act(g, { op: "reset", code }, r => { r.code = code; }); };
   const details = (g, d) => act(g, { op: "me", details: d }, (r, gs) => { gs.me = { ...gs.me, ...d }; });
+  // Version 8.1: mute a group for this person only. The service then stops waking this phone for it.
+  const mute = (g, on) => act(g, { op: "me", mute: !!on }, r => { r.mute = !!on; });
   const leave = g => queue(async () => {
     const rec = (await info()).list.find(r => r.g === g); if (!rec) return;
     try { await ask({ op: "leave", token: rec.token, g }); } catch (e) { if (e.why !== "not-member") throw e; }
     await drop(g, false);
   });
   const told = () => edit(gs => { gs.gone = []; });
-  return { sync, info, create, parse, peek, join, rename, removePerson, reset, details, leave, told };
+  return { sync, info, create, parse, peek, join, rename, removePerson, reset, details, mute, leave, told };
 })();

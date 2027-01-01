@@ -88,7 +88,8 @@ var Remind = (() => {
         const key = [i.id, i.date, days, time].join("|");
         const group = i.shared && state.groups.find(g => g.g === i.group);
         // Once a group has a shared item, the group's own times wake every phone, this one too.
-        out.set(key, { key, id: i.id, via: !!(group && group.sent[i.id]), t });
+        // A muted group no longer wakes this phone, so this phone reminds its own person about their own shared items.
+        out.set(key, { key, id: i.id, via: !!(group && group.sent[i.id] && !group.mute), t });
       }
     }
     // The Secret board gives only a date and times. Its names are locked, and this file can't read them.
@@ -96,11 +97,25 @@ var Remind = (() => {
       for (const { days, time, t } of moments(i.reminders || usual, i.date)) { const key = ["s", i.id, i.date, days, time].join("|"); out.set(key, { key, id: "s|" + i.id, t }); }
     }
     // What others share with this person.
-    for (const g of state.groups) for (const i of g.items || []) if (i.s && i.o !== g.me) {
+    for (const g of state.groups) if (!g.mute) for (const i of g.items || []) if (i.s && i.o !== g.me) {
       const id = ["g", g.g, i.id].join("|");
       for (const { days, time, t } of moments(i.r, i.d)) { const key = [id, i.d, days, time].join("|"); out.set(key, { key, id, via: true, t }); }
     }
+    // Version 8.1: the weekly summary, Sundays at 6 PM, if the person turned it on. Only the time goes online; the names are filled in here.
+    if (state.settings && state.settings.weekly) for (const t of sundays()) out.set("w|" + t, { key: "w|" + t, id: "weekly", t });
     return out;
+  }
+  function sundays(now = Date.now()) {
+    const d = new Date(now), first = new Date(d.getFullYear(), d.getMonth(), d.getDate() + (7 - d.getDay()) % 7, 18, 0).getTime(), a = first > now ? first : first + 7 * DAY;
+    return [a, new Date(new Date(a).setDate(new Date(a).getDate() + 7)).getTime()];
+  }
+  // What expires in the next 7 days: own items, items others share (not muted groups), and secret items without their names.
+  function weekList(state) {
+    const left = date => { const e = lastDay(date), n = new Date(); return Math.round((Date.UTC(e.getFullYear(), e.getMonth(), e.getDate()) - Date.UTC(n.getFullYear(), n.getMonth(), n.getDate())) / DAY); }, out = [];
+    for (const i of state.items) if (!i.gone && !i.sample && i.checked && i.date) out.push({ name: i.name || "An item", date: i.date });
+    for (const g of state.groups) if (!g.mute) for (const i of g.items || []) if (i.s && i.o !== g.me) out.push({ name: i.n, date: i.d });
+    for (const i of state.secret) if (i.date && !i.off) out.push({ name: "A secret item", date: i.date });
+    return out.filter(x => { const k = left(x.date); return k >= 0 && k <= 7; }).sort((a, b) => lastDay(a.date) - lastDay(b.date));
   }
   // An item of this person's, or one shared with them.
   function find(state, id) {
@@ -132,7 +147,8 @@ var Remind = (() => {
     p.got = now;
     for (const e of due) p.done[e.key] = e.t;
     p.plan = open.filter(e => !p.done[e.key]);
-    const list = [...new Set(due.map(e => e.id))].map(id => find(state, id)).sort((a, b) => lastDay(a.date) - lastDay(b.date));
+    if (due.some(e => e.id === "weekly")) { const w = weekList(state); out.push(w.length ? { title: `This week: ${w.length === 1 ? "1 item expires" : w.length + " items expire"}`, body: w.slice(0, 5).map(words).join("\n") + (w.length > 5 ? `\nand ${w.length - 5} more` : ""), tag: "weekly", item: "" } : { title: "Nothing expires this week", body: "Nice! I'll keep watching.", tag: "weekly", item: "" }); }
+    const list = [...new Set(due.filter(e => e.id !== "weekly").map(e => e.id))].map(id => find(state, id)).filter(Boolean).sort((a, b) => lastDay(a.date) - lastDay(b.date));
     if (list.length === 1) out.push({ title: words(list[0]), body: list[0].group && list[0].id.startsWith("g|") ? `Shared in ${list[0].group}. Tap to see it.` : "Tap to see it.", tag: "item-" + list[0].id, item: list[0].id });
     else if (list.length) out.push({ title: `${list.length} items need a look`, body: list.slice(0, 5).map(words).join("\n") + (list.length > 5 ? `\nand ${list.length - 5} more` : ""), tag: "items-" + now, item: "" });
     // A real reminder that lands just before the test must not be mistaken for it.
