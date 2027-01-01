@@ -2681,7 +2681,7 @@ function askArrived(a) {
 let draft = null;
 $("confirm").addEventListener("close", () => {
   if (!conf || conf.item || conf.sample || tour && tour.held || conf.shots.length || !conf.typed) return;
-  const d = { at: Date.now(), name: $("cName").value, three: [$("cDay").value, $("cMonth").value, $("cYear").value], board: conf.boardChosen ? $("cType").value : null, memo: $("cMemo").value, rem: conf.date && cRem.read(conf.date).value || null };
+  const d = { at: Date.now(), name: $("cName").value, three: [$("cDay").value, $("cMonth").value, $("cYear").value], board: conf.boardChosen ? $("cType").value : null, memo: $("cMemo").value, rem: conf.date && cRem.touched() && cRem.read(conf.date).value || null };
   draft = d.name.trim() || d.three.some(Boolean) || d.memo.trim() ? d : null;
 });
 async function dropSample() { try { accept(await call("/api/sample", { on: false })); if (pages.length) goBack(); } catch (e) { problem(e.message); } }
@@ -3463,7 +3463,7 @@ function reminderChoice(box, id, changed, said = el("div")) {
     }
     mine.replaceChildren(...parts); mine.classList.toggle("amber", how !== "keep" && tooMany(times) && okMany !== JSON.stringify(c)); say();
   }
-  return { read, how: () => how === "keep" ? "keep" : c.mode,
+  return { read, how: () => how === "keep" ? "keep" : c.mode, touched: () => touched,
     draw: d => { const moved = d !== date; date = d; if (moved && !touched && !keep) suggest(); draw(); },
     board: b => { if (b === board) return; board = b; if (!touched && !keep) { suggest(); draw(); } },
     shared: on => { if (on === shared) return; shared = on; draw(); },
@@ -3490,7 +3490,7 @@ function sayReminderTime() {
   else if (!CAN_PUSH || Notification.permission === "denied") off.append(el("p", "warn", "Notifications can't reach you yet. Settings shows why."));
   else { const b = btn(noteBusy ? "Turning on…" : "Turn on notifications", turnOnNotes); b.disabled = noteBusy; off.append(el("p", "warn", noteError || "Notifications are off, so this can't reach you yet."), b); }
 }
-const keepName = () => { if (packet) { packet.name = $("cName").value; packet.board = conf.boardChosen ? $("cType").value : ""; packet.memo = $("cMemo").value; packet.rem = conf.date ? cRem.read(conf.date).value || null : null; } };
+const keepName = () => { if (packet) { packet.name = $("cName").value; packet.board = conf.boardChosen ? $("cType").value : ""; packet.memo = $("cMemo").value; packet.rem = conf.date && cRem.touched() ? cRem.read(conf.date).value || null : null; } };
 $("cMore").onclick = () => { keepName(); $("confirm").close(); openScanner(true); };
 $("cCrop").onclick = () => { keepName(); const s = conf.shots[0]; $("confirm").close(); openCrop(s, true); };
 $("cMade").onclick = () => openFix({ name: $("cName").value.trim() }, date => {
@@ -3772,7 +3772,7 @@ for (const id of ["pick", "snap"]) $(id).onchange = () => { const f = [...$(id).
 document.addEventListener("visibilitychange", () => { if (document.hidden) stopScan(); else if ($("scanner").open && !scan) startCamera(); });
 
 // ---- Settings and new versions ----
-const APP_VERSION = "8, preview 3";
+const APP_VERSION = "8";
 $("voiceLine").textContent = `When you speak, ${IPHONE ? "Apple" : "Google"} turns your voice into words.`; $("voiceLine").hidden = !CAN_SPEAK;
 $("lastReport").onclick = () => openReport(true);
 $("startPreview").onclick = async () => { try { sessionStorage.removeItem("awake"); } catch (e) {} await Store.wipeTest(); location.href = location.pathname + "?preview=1"; };
