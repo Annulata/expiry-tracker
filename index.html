@@ -748,6 +748,54 @@ dialog.full { border-radius: 0; }
 .sortrow select { border-radius: 999px !important; min-height: 44px; }
 .rowitem > .mini { flex: none; width: 50px !important; height: 50px !important; max-width: 50px; border-radius: 14px; overflow: hidden; display: grid; } .rowitem > .mini svg { width: 100%; height: 100%; display: block; }
 [hidden] { display: none !important; }
+/* ===== Version 8.1: posher look. Midnight and saffron on ivory, pressable buttons, a spotlight for guided steps (Mobbin patterns; no screen copied) ===== */
+:root, .preview { --bg: #f6f3ee; --card: #ffffff; --ink: #141c2e; --soft: #586177; --line: #e5dfd4; --edge: #8b91a0; --tag: #efe9de; --heard: #fbf0d9;
+  --main: #1c2d4f; --on-main: #ffffff; --link: #1c2d4f; --focus: #b87708; --accent: #f4b63f; --accent-soft: #fdf0d2;
+  --tint: color-mix(in srgb, var(--main) 7%, var(--card)); --tint2: color-mix(in srgb, var(--main) 13%, var(--card));
+  --shadow: 0 1px 2px rgb(20 28 46 / .05), 0 10px 28px -14px rgb(20 28 46 / .22); --lift: 0 2px 8px rgb(20 28 46 / .08), 0 22px 40px -16px rgb(20 28 46 / .32);
+  --hero: radial-gradient(120% 90% at 100% 0%, #ffe3a3 0%, rgb(255 227 163 / 0) 55%), linear-gradient(170deg, #fff5df 0%, #fbf7f0 60%, #ffffff 100%); }
+:root[data-theme=dark], .preview[data-theme=dark] { --bg: #0d1322; --card: #161e31; --ink: #eef1f7; --soft: #a4adc0; --line: #283249; --edge: #6f7a92; --tag: #1f2840; --heard: #2a2615;
+  --main: #f4b63f; --on-main: #1d1505; --link: #f6c766; --focus: #f6c766; --accent-soft: #2d2714;
+  --hero: radial-gradient(120% 90% at 100% 0%, rgb(244 182 63 / .22) 0%, rgb(244 182 63 / 0) 55%), linear-gradient(170deg, #1d2742 0%, #161e31 100%); }
+:root[data-warm=on] { --accent-soft: #f6e2bd; }
+:root[data-theme=dark][data-warm=on] { --hero: linear-gradient(160deg, #3a2618 0%, #2a2019 50%, var(--card) 100%); --accent-soft: #3d2e20; }
+h1, .top h1 { font-family: ui-serif, "New York", "Iowan Old Style", Georgia, serif; font-weight: 700; letter-spacing: -.015em; }
+#hHome::before { content: ""; display: inline-block; width: 34px; height: 34px; margin-right: 10px; vertical-align: -6px; border-radius: 10px; background: url("logo.svg") center / cover; box-shadow: 0 4px 10px -4px rgb(16 27 51 / .5); }
+.herocard { background: var(--hero) !important; }
+button.main { font-weight: 700; letter-spacing: .01em; box-shadow: 0 4px 0 color-mix(in srgb, var(--main) 60%, #000), 0 12px 24px -14px color-mix(in srgb, var(--main) 80%, transparent); transition: transform .08s ease-out, box-shadow .08s ease-out, background .15s; }
+button.main:active { transform: translateY(3px); box-shadow: 0 1px 0 color-mix(in srgb, var(--main) 60%, #000), 0 4px 10px -8px color-mix(in srgb, var(--main) 80%, transparent); }
+button:not(.main):not(.link):not(.quiet):not(.back) { box-shadow: inset 0 -2px 0 color-mix(in srgb, var(--main) 9%, transparent); }
+button:not(.main):not(.link):active { transform: scale(.97); }
+button { transition: transform .08s ease-out, background .15s; }
+#tabs [aria-current=page] { background: var(--main) !important; color: var(--on-main) !important; }
+#scan i { background: var(--accent); color: #1c2d4f; box-shadow: 0 4px 0 #c98a1e, 0 12px 22px -10px rgb(201 138 30 / .8); }
+#scan:active i { transform: translateY(3px); box-shadow: 0 1px 0 #c98a1e; }
+.goal i, .sbar i { background: linear-gradient(90deg, var(--accent), #f7c86a) !important; }
+.ways .ic svg, .acts .act svg { background: var(--accent-soft); color: var(--link); }
+.stage .disc { background: radial-gradient(circle at 50% 38%, #fff6dc 0%, #ffe3a3 55%, #f9cf76 100%); box-shadow: 0 30px 60px -30px rgb(201 138 30 / .55); }
+:root[data-theme=dark] .stage .disc { background: radial-gradient(circle at 50% 38%, #2b3a60 0%, #1d2742 70%); box-shadow: 0 30px 60px -30px rgb(0 0 0 / .8); }
+/* Reminder presets */
+.presets { display: grid; gap: 8px; margin: 4px 0 6px; }
+.preset { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 52px; padding: 10px 16px; border-radius: 16px; background: var(--card); color: var(--ink); text-align: left; font-weight: 600; box-shadow: inset 0 0 0 1.5px var(--line) !important; }
+.preset small { font-size: .75rem; font-weight: 700; color: var(--accent-ink, #5a3b00); background: var(--accent-soft); padding: 3px 8px; border-radius: 999px; white-space: nowrap; }
+.preset[aria-pressed=true] { box-shadow: inset 0 0 0 2px var(--main), 0 8px 18px -12px color-mix(in srgb, var(--main) 70%, transparent) !important; background: color-mix(in srgb, var(--main) 5%, var(--card)); }
+.preset[aria-pressed=true]::after { content: ""; flex: none; width: 22px; height: 22px; border-radius: 50%; background: var(--main) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 12.5l4 4 8-9'/%3E%3C/svg%3E") center / 14px no-repeat; }
+:root[data-theme=dark] .preset[aria-pressed=true]::after { background-color: var(--main); filter: invert(0); }
+.preset small + * { display: none; }
+.yourway { margin: 12px 0 6px; color: var(--soft); font-size: .85rem; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; }
+/* Guided steps: everything else steps back, the one thing to do glows, and a beacon shows where to tap. */
+#confirm.tour .dim { opacity: .22; filter: saturate(.5) blur(.6px); transition: opacity .3s, filter .3s; }
+#confirm.tour .lit { position: relative; z-index: 1; outline: 0; border-radius: 16px; background: var(--card); box-shadow: 0 0 0 10px var(--card), 0 0 0 12px var(--accent), 0 0 0 18px color-mix(in srgb, var(--accent) 22%, transparent), 0 24px 44px -18px rgb(16 27 51 / .45); transition: box-shadow .3s; }
+#confirm.tour .lit::after { content: ""; position: absolute; top: -14px; right: -14px; width: 14px; height: 14px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 0 color-mix(in srgb, var(--accent) 60%, transparent); pointer-events: none; }
+@media (prefers-reduced-motion:no-preference) {
+  :root:not(.still) #confirm.tour .lit { animation: litIn .45s cubic-bezier(.2,.9,.3,1.2); }
+  :root:not(.still) #confirm.tour .lit::after { animation: beacon 1.6s ease-out infinite; }
+  :root:not(.still) .coach .bubble { animation: popIn .35s cubic-bezier(.3,.7,.4,1.4); }
+}
+@keyframes litIn { from { transform: scale(.96); } }
+@keyframes beacon { 0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--accent) 65%, transparent); } 100% { box-shadow: 0 0 0 14px rgb(244 182 63 / 0); } }
+.coach { border-top: 0; border-radius: 24px 24px 0 0; box-shadow: 0 -10px 30px -12px rgb(16 27 51 / .28); }
+.coach .bubble { background: var(--accent-soft); color: var(--ink); font-weight: 600; }
 </style>
 <script>
 // Set the look before anything is drawn. Until you choose, light or dark follows the device.
@@ -870,7 +918,7 @@ const Join = (() => {
     <h1 id="hSettings">Settings</h1>
     <div class="panel"><h2>Look</h2>
       <div id="look" role="group" aria-label="Look"><div class="pair"><button data-set="light">Light</button><button data-set="dark">Dark</button></div><button id="warm" aria-label="Warm colours">Warm off</button></div><button id="setThemes" style="margin-top:8px;width:100%">Backgrounds</button><button id="lessMove" style="margin-top:8px;width:100%" aria-pressed="false">Less movement: off</button><button id="haptics" style="margin-top:8px;width:100%" aria-pressed="true">Haptics: on</button><p class="soft" id="hapticsNote" hidden>This phone doesn't let apps vibrate, so you'll see Squirro's reactions without vibration.</p></div>
-    <div class="panel"><h2>Reminder time</h2><p id="remText"></p><button id="setReminders">Change time</button></div>
+    <div class="panel"><h2>Reminders</h2><p id="remText"></p><div class="stack"><button id="setReminders">Change time</button><button id="setUsual">Usual reminder for each board</button></div></div>
     <div class="panel"><h2>Notifications</h2><div class="note" data-test></div></div>
     <div class="panel"><h2>Groups</h2><p id="groupText"></p><button id="openGroups">See groups</button></div>
     <div class="panel"><h2>Who is this for?</h2><p id="whoText"></p><button id="setWho">Change</button></div>
@@ -2334,7 +2382,27 @@ function openRemTime() {
       try { accept(await call("/api/settings", { reminders: [{ ...(settings.reminders[0] || { days: 5 }), time: t.value }] })); goBack(); toast(`Saved. New reminders start at ${clock(t.value)}.`); } catch (e) { error.textContent = e.message; }
     }, "main"), btn("Cancel", goBack))], { still: true });
 }
-$("setReminders").onclick = openRemTime;
+// Version 8.1: each board's usual reminder, for this person. Changing it never changes items already saved.
+function openBoardUsual() {
+  openPage(() => {
+    const list = el("div", "group"); for (const b of boards.filter(b => b.id !== "secret")) { const u = boardUsual(b.id), r = btn("", () => openOneUsual(b.id), "lrow"); r.append(mini(b.id, b.name), put(el("span", "lwords"), el("b", "", b.name), el("span", "soft", u ? choiceText(u) : "Suggested for each item"))); list.append(r); }
+    return [el("h1", "", "Usual reminders"), el("p", "soft", "Pick how each board usually reminds you. New items start with it, and you can still change any item. Items you already have keep their reminders."), list];
+  });
+}
+function openOneUsual(id) {
+  let c = boardUsual(id) ? { ...boardUsual(id) } : null;
+  openPage(() => {
+    const save = async v => { const all = { ...(settings.boardRem || {}) }; if (v) all[id] = v; else delete all[id]; try { accept(await call("/api/settings", { boardRem: all })); buzz("one"); goBack(); toast(v ? `${boardName(id)}: ${choiceText(v)}` : `${boardName(id)}: suggested for each item`); } catch (e) { problem(e.message); } };
+    const chips = el("div", "presets"); for (const [label, mode, n, u] of PRESETS[id] || PRESETS.other) { const b = btn("", () => { c = { mode, n, u }; drawPage(); }, "preset"); b.append(el("span", "", label)); b.setAttribute("aria-pressed", !!c && c.mode === mode && c.n === n && c.u === u); chips.append(b); }
+    const own = c || { mode: "once", n: 3, u: "d" }, seg = el("div", "seg"), num = el("input"), unit = el("select"), lab = el("label", "remlabel", own.mode === "repeat" ? "Every" : "How long before");
+    for (const [m, t] of [["repeat", "Repeat"], ["once", "Once"]]) { const b = btn(t, () => { c = { ...own, mode: m }; drawPage(); }); b.setAttribute("aria-pressed", !!c && c.mode === m); seg.append(b); }
+    num.type = "text"; num.inputMode = "numeric"; num.maxLength = 3; num.value = own.n; num.id = lab.htmlFor = "usualN"; num.oninput = () => { num.value = num.value.replace(/\D/g, ""); const v = +num.value; if (v >= 1) c = { ...own, n: v }; };
+    for (const [u, , many] of UNITS2.filter(([u]) => u !== "h")) unit.append(new Option(many, u)); unit.value = own.u === "h" ? "d" : own.u; unit.setAttribute("aria-label", "Days, weeks, months or years"); unit.onchange = () => { c = { ...own, n: +num.value || own.n, u: unit.value }; drawPage(); };
+    return [el("h1", "", boardName(id)), el("p", "soft", "Usual reminder for new items on this board."), chips, el("p", "remlabel yourway", "Or your way"), seg, put(el("div", "remrow amt"), lab, num, unit), el("p", "remsay", c ? `New items: ${choiceText(c).toLowerCase()}.` : "Nothing chosen: I suggest one for each item."),
+      put(el("div", "stack pad"), btn("Save", () => c ? save({ mode: c.mode, n: Math.max(1, Math.min(999, c.n)), u: c.u }) : save(null), "main"), boardUsual(id) ? btn("Go back to suggestions", () => save(null)) : null, btn("Cancel", goBack))];
+  }, { still: true });
+}
+$("setReminders").onclick = openRemTime; $("setUsual").onclick = openBoardUsual;
 const WHO = ["Family", "Flatmates", "PG", "Colleagues", "Just me"];
 async function setWho(who) { try { accept(await call("/api/settings", { who })); return true; } catch (e) { problem(e.message); return false; } }
 $("setWho").onclick = () => openPage(() => [el("h1", "", "Who is this for?"), put(el("div", "two pad"), ...WHO.map(w => { const b = btn(w, async () => { if (await setWho(w)) goBack(); }); b.setAttribute("aria-pressed", w === settings.who); if (w === settings.who) b.classList.add("main"); return b; }))]);
@@ -2478,7 +2546,7 @@ function feed(host, from, then) {
 function cheer(text) {
   if (stillNow()) return;
   const c = el("div", "cheer"), sq = el("span", "sq"); c.setAttribute("aria-hidden", "true"); c.append(el("i", "disc"), sq, el("b", "", text)); document.body.append(c);
-  squirrel(sq, "yes", 0); setTimeout(() => c.classList.add("out"), 1250); setTimeout(() => c.remove(), 1600);
+  squirrel(sq, /^\d/.test(text) ? "glide" : "yes", 0); setTimeout(() => c.classList.add("out"), 1250); setTimeout(() => c.remove(), 1600);
 }
 let savedSaid = "";
 // Version 7, part D: a few numbers and one tip, worked out only from real items (never the samples).
@@ -3312,6 +3380,23 @@ const SUGGEST = { food: [["1 day", 1, "d"], ["2 days", 2, "d"], ["3 days", 3, "d
 const usualTime = () => (settings.reminders[0] || { time: "09:00" }).time;
 const fits = (n, u, date) => !date || Remind.next([makeRule(n, u, usualTime())], date) > 0;
 const suggestFor = (board, date) => (SUGGEST[board] || OTHER_SUGGEST).filter(([, n, u]) => fits(n, u, date));
+// Version 8.1 (PRD 9.1): one-tap presets by board, then "your way". Only presets that fit and don't flood the person are shown.
+const PRESETS = {
+  food: [["Once, 1 day before", "once", 1, "d"], ["Once, 3 days before", "once", 3, "d"], ["Every day until it expires", "repeat", 1, "d"]],
+  grocery: [["Weekly until it expires", "repeat", 1, "w"], ["Once, 1 week before", "once", 1, "w"], ["Once, 3 days before", "once", 3, "d"]],
+  masala: [["Once, 1 month before", "once", 1, "m"], ["Monthly until it expires", "repeat", 1, "m"], ["Once, 3 months before", "once", 3, "m"]],
+  medicine: [["Once, 5 days before", "once", 5, "d"], ["Once, 1 month before", "once", 1, "m"], ["Monthly until it expires", "repeat", 1, "m"]],
+  cosmetics: [["Once, 1 month before", "once", 1, "m"], ["Once, 5 days before", "once", 5, "d"], ["Monthly until it expires", "repeat", 1, "m"]],
+  other: [["Once, 1 day before", "once", 1, "d"], ["Once, 1 week before", "once", 1, "w"], ["Weekly until it expires", "repeat", 1, "w"]]
+};
+const choiceText = c => c.mode === "repeat" ? (c.n === 1 ? { h: "Every hour", d: "Every day", w: "Weekly", m: "Monthly", y: "Yearly" }[c.u] + " until it expires" : `Every ${unitText(c.n, c.u)} until it expires`) : `Once, ${unitText(c.n, c.u)} before`;
+const boardUsual = board => settings.boardRem && settings.boardRem[board] || null;
+function presetsFor(board, date, shared) {
+  const out = [], seen = new Set(), add = (label, c, usual) => { const k = c.mode + c.n + c.u; if (seen.has(k) || shared && c.mode === "repeat" && c.u === "h") return; const r = date && ruleOf({ ...c, time: usualTime(), night: true }, date), t = r ? timesOf([r], date) : []; if (!t.length || tooMany(t)) return; seen.add(k); out.push({ label, c, usual }); };
+  const u = boardUsual(board); if (u) add(choiceText(u), u, true);
+  for (const [label, mode, n, un] of PRESETS[board] || PRESETS.other) add(label, { mode, n, u: un });
+  return out.slice(0, 3);
+}
 const makeRule = (n, unit, time, every) => ({ days: n * { d: 1, w: 7, m: 30 }[unit], time, n, unit, ...(every ? { every } : {}) });
 const whole = (t, min) => /^\d{1,3}$/.test(t.trim()) && Number(t) >= min ? Number(t) : null;
 // One reminder: how long before, what time, and an optional repeat. Calls "changed" after every tap.
@@ -3407,6 +3492,7 @@ function reminderChoice(box, id, changed, said = el("div")) {
   // A new item starts with the board's longest suggestion that fits. If none fits, the latest "hours before" that still can.
   const suggest = () => {
     note = ""; if (!date || old()) { c = { mode: "once", n: 1, u: "d", time: usualTime(), night: true }; return; }
+    const usual = presetsFor(board, date, shared).find(p => p.usual); if (usual) { c = { ...usual.c, time: usualTime(), night: true }; return; }
     const q = suggestFor(board, date); if (q.length) { const [, n, u] = q.at(-1); c = { mode: "once", n, u, time: usualTime(), night: true }; return; }
     const h = maxN({ mode: "once", u: "h" }, date); c = { mode: "once", n: Math.max(h, 1), u: "h", time: usualTime(), night: true }; if (h) note = "It expires soon, so I picked a reminder a few hours before.";
   };
@@ -3437,7 +3523,14 @@ function reminderChoice(box, id, changed, said = el("div")) {
     if (none) { mine.replaceChildren(); say(); return; }
     const seg = el("div", "seg remmode"); seg.setAttribute("role", "group"); seg.setAttribute("aria-label", "How often");
     const modeBtn = (k, t) => { const b = btn(t, () => { if (k === "repeat" && c.mode !== "repeat") { const x = tweak({ ...c, night: c.night !== false }, date, shared); set2(x ? { mode: "repeat", n: x.n, u: x.u } : { mode: "repeat" }); } else set2({ mode: k }); }); b.setAttribute("aria-pressed", how !== "keep" && c.mode === k); b.dataset.how = k; return b; };
-    seg.append(modeBtn("repeat", "Repeat"), modeBtn("once", "Once")); parts.push(seg);
+    seg.append(modeBtn("repeat", "Repeat"), modeBtn("once", "Once"));
+    const ps = presetsFor(board, date, shared);
+    if (ps.length) {
+      const row = el("div", "presets"); row.setAttribute("role", "group"); row.setAttribute("aria-label", "Quick picks");
+      for (const p of ps) { const b = btn("", () => { set2({ mode: p.c.mode, n: p.c.n, u: p.c.u }); if (window.buzz) buzz("light"); }, "preset"); b.append(el("span", "", p.label), p.usual ? el("small", "", "Your usual") : ""); b.setAttribute("aria-pressed", how !== "keep" && c.mode === p.c.mode && c.n === p.c.n && c.u === p.c.u); row.append(b); }
+      parts.push(row, el("p", "remlabel yourway", "Or your way"));
+    }
+    parts.push(seg);
     if (keep) { const k = btn(keep.length ? "Keep: " + keep.map(sayReminder).join("; ") : "Keep: no reminder", () => { touched = true; how = "keep"; draw(); changed(); }, "wide keepbtn"); k.dataset.how = "keep"; k.setAttribute("aria-pressed", how === "keep"); parts.push(k); }
     if (how !== "keep") {
       const fitsU = UNITS2.filter(([u]) => !(shared && c.mode === "repeat" && u === "h") && choiceFits({ ...c, n: 1, u }, date)); if (!fitsU.some(([u]) => u === c.u) && fitsU.length) c = { ...c, u: fitsU[0][0], n: Math.min(c.n, maxN({ ...c, u: fitsU[0][0] }, date) || 1) };
@@ -3772,7 +3865,7 @@ for (const id of ["pick", "snap"]) $(id).onchange = () => { const f = [...$(id).
 document.addEventListener("visibilitychange", () => { if (document.hidden) stopScan(); else if ($("scanner").open && !scan) startCamera(); });
 
 // ---- Settings and new versions ----
-const APP_VERSION = "8";
+const APP_VERSION = "8.1";
 $("voiceLine").textContent = `When you speak, ${IPHONE ? "Apple" : "Google"} turns your voice into words.`; $("voiceLine").hidden = !CAN_SPEAK;
 $("lastReport").onclick = () => openReport(true);
 $("startPreview").onclick = async () => { try { sessionStorage.removeItem("awake"); } catch (e) {} await Store.wipeTest(); location.href = location.pathname + "?preview=1"; };

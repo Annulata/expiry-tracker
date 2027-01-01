@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#22385f"/><stop offset="1" stop-color="#101b33"/></linearGradient></defs>
+<rect width="512" height="512" fill="url(#g)"/>
+<g transform="translate(256 226) rotate(-28) scale(.84)">
+<path d="M0 60C46 74 76 112 66 152C84 184 62 232 0 258C-62 232-84 184-66 152C-76 112-46 74 0 60z" fill="#f4b63f"/><path d="M0 96C26 112 36 140 30 168C38 190 26 214 0 228C-26 214-38 190-30 168C-36 140-26 112 0 96z" fill="#f8cc6c"/>
+<path d="M-116-58Q0-34 116-58Q100 12 94 86Q0 66-94 86Q-100 12-116-58z" fill="#f6e7cf"/>
+<circle cx="-116" cy="-58" r="15" fill="#f6e7cf"/><circle cx="116" cy="-58" r="15" fill="#f6e7cf"/><circle cx="-94" cy="86" r="15" fill="#f6e7cf"/><circle cx="94" cy="86" r="15" fill="#f6e7cf"/>
+<ellipse cx="0" cy="-10" rx="38" ry="62" fill="#ead2ad"/>
+<circle cx="-30" cy="-128" r="16" fill="#f6e7cf"/><circle cx="30" cy="-128" r="16" fill="#f6e7cf"/>
+<ellipse cx="0" cy="-94" rx="46" ry="42" fill="#f6e7cf"/>
+<circle cx="-17" cy="-98" r="7" fill="#101b33"/><circle cx="17" cy="-98" r="7" fill="#101b33"/><ellipse cx="0" cy="-80" rx="6" ry="4.500" fill="#101b33"/>
+</g></svg>
